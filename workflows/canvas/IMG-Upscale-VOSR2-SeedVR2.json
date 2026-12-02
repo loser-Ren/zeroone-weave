@@ -1,0 +1,152 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": { "image": "upscale_input.png" },
+    "_meta": { "title": "输入图片" }
+  },
+  "2": {
+    "class_type": "easy imageSizeByLongerSide",
+    "inputs": { "image": ["1", 0] },
+    "_meta": { "title": "原图长边" }
+  },
+  "3": {
+    "class_type": "GoohaiUniversalSlider",
+    "inputs": { "值": 4096 },
+    "_meta": { "title": "输出长边" }
+  },
+  "4": {
+    "class_type": "数学运算_孤海",
+    "inputs": {
+      "值1": "min(a,6000)/b",
+      "值2": "",
+      "a": ["3", 0],
+      "b": ["2", 0]
+    },
+    "_meta": { "title": "放大倍数 = 输出长边 / 原图长边" }
+  },
+  "5": {
+    "class_type": "VOSR2ModelLoader",
+    "inputs": { "model": "VOSR2", "dtype": "default" },
+    "_meta": { "title": "VOSR2 模型" }
+  },
+  "6": {
+    "class_type": "VOSR2Upscale",
+    "inputs": {
+      "model": ["5", 0],
+      "image": ["1", 0],
+      "upscale": ["4", 0],
+      "seed": 666,
+      "color_alignment": "none",
+      "tile_size": 512,
+      "tile_overlap": 128,
+      "vae_tile_size": 1024,
+      "vae_tile_overlap": 128
+    },
+    "_meta": { "title": "VOSR2 一步放大" }
+  },
+  "7": {
+    "class_type": "LayerFilter: GaussianBlur",
+    "inputs": { "image": ["6", 0], "blur": 1 },
+    "_meta": { "title": "轻度柔化（压 VOSR2 锐化边）" }
+  },
+  "8": {
+    "class_type": "图像缩放V2_孤海",
+    "inputs": {
+      "图像": ["7", 0],
+      "宽度": 512,
+      "高度": 512,
+      "缩放方法": "按长边等比例",
+      "将边缩放到": ["3", 0],
+      "缩放插值": "Lanczos",
+      "缩放模式": "裁剪",
+      "固定方向": "居中",
+      "执行条件": "总是",
+      "填充颜色": "#364254",
+      "整除数": 0
+    },
+    "_meta": { "title": "收口到输出长边" }
+  },
+  "9": {
+    "class_type": "SeedVR2Preprocess",
+    "inputs": { "resized_images": ["8", 0] },
+    "_meta": { "title": "SeedVR2 预处理" }
+  },
+  "10": {
+    "class_type": "VAELoader",
+    "inputs": { "vae_name": "model-vae-6.safetensors" },
+    "_meta": { "title": "SeedVR2 VAE" }
+  },
+  "11": {
+    "class_type": "VAEEncodeTiled",
+    "inputs": {
+      "pixels": ["9", 0],
+      "vae": ["10", 0],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 4096,
+      "temporal_overlap": 8
+    },
+    "_meta": { "title": "分块编码" }
+  },
+  "12": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "model-unet-8.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": { "title": "SeedVR2 7B int8" }
+  },
+  "13": {
+    "class_type": "SeedVR2Conditioning",
+    "inputs": { "model": ["12", 0], "vae_conditioning": ["11", 0] },
+    "_meta": { "title": "SeedVR2 条件" }
+  },
+  "14": {
+    "class_type": "KSamplerAdvanced",
+    "inputs": {
+      "model": ["12", 0],
+      "positive": ["13", 0],
+      "negative": ["13", 1],
+      "latent_image": ["11", 0],
+      "add_noise": "enable",
+      "noise_seed": 666,
+      "steps": 1,
+      "cfg": 1,
+      "sampler_name": "sa_solver",
+      "scheduler": "beta",
+      "start_at_step": 0,
+      "end_at_step": 1000,
+      "return_with_leftover_noise": "disable"
+    },
+    "_meta": { "title": "一步修复采样" }
+  },
+  "15": {
+    "class_type": "VAEDecodeTiled",
+    "inputs": {
+      "samples": ["14", 0],
+      "vae": ["10", 0],
+      "tile_size": 512,
+      "overlap": 64,
+      "temporal_size": 4096,
+      "temporal_overlap": 8
+    },
+    "_meta": { "title": "分块解码" }
+  },
+  "16": {
+    "class_type": "SeedVR2PostProcessing",
+    "inputs": {
+      "images": ["15", 0],
+      "original_resized_images": ["8", 0],
+      "color_correction_method": "none"
+    },
+    "_meta": { "title": "后处理（不改色）" }
+  },
+  "17": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["16", 0],
+      "filename_prefix": "upscale/vosr2-seedvr2"
+    },
+    "_meta": { "title": "保存结果" }
+  }
+}

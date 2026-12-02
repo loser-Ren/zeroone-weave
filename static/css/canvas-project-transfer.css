@@ -1,0 +1,49 @@
+/* 项目级「画布 JSON + 资源」导入导出：独立样式，只作用于本组件追加的 DOM */
+
+/* 导出菜单里的禁用项（没选中项目 / 旧后端时） */
+.menu-pop button:disabled{opacity:.42;cursor:not-allowed}
+.menu-pop button:disabled:hover{background:transparent}
+
+/* 导入菜单里的「导入到」目标项目 */
+.pt-block{
+  display:flex;flex-direction:column;gap:5px;
+  padding:8px 10px 6px;margin:2px 0 0;border-top:1px solid var(--line);
+}
+.pt-block > small{font-size:10.5px;color:var(--text3);letter-spacing:.3px}
+.pt-block label{
+  display:flex;align-items:center;gap:6px;min-height:20px;
+  font-size:11.5px;color:var(--text2);cursor:pointer;
+}
+.pt-block label.off{opacity:.45;cursor:not-allowed}
+.pt-block input[type=radio]{width:12px;height:12px;margin:0;accent-color:var(--accent);flex:none}
+.pt-block b{
+  display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-weight:500;color:var(--text);
+}
+.pt-hint{font-size:10.5px;line-height:1.45;color:var(--text3)}
+
+/* 单画布导出：封面右下角，默认隐藏、hover 卡片才浮出。左上角是「段数/节点」徽标，导出放对角不打架。
+   按钮压在封面图片上，配色不跟主题变量走（纸白主题 --text2 是深灰字压黑底，
+   深色主题又和暗封面糊在一起），固定深底 + 白字 + 细亮边，两种主题都可读。 */
+.card-cover .ct-export{
+  position:absolute;right:9px;bottom:9px;z-index:4;
+  display:inline-flex;align-items:center;gap:5px;
+  height:26px;padding:0 9px;border-radius:8px;
+  background:rgba(12,12,16,.74);border:1px solid rgba(255,255,255,.24);
+  color:rgba(255,255,255,.95);font-size:11px;line-height:1;cursor:pointer;
+  box-shadow:0 2px 10px rgba(0,0,0,.38);
+  backdrop-filter:blur(8px);
+  /* 默认隐身，鼠标移到卡片上才浮出来；键盘聚焦也要看得见 */
+  opacity:0;transition:opacity .15s;
+}
+.card:hover .card-cover .ct-export,
+.card-cover .ct-export:focus-visible{opacity:1}
+.card-cover .ct-export:hover{
+  color:#fff;border-color:rgba(255,255,255,.52);background:rgba(12,12,16,.9);
+}
+.card-cover .ct-export svg{width:13px;height:13px;color:inherit;flex:none}
+.card-cover .ct-export:disabled{opacity:.5;cursor:not-allowed}
+.card-cover .ct-export:disabled:hover{
+  color:rgba(255,255,255,.72);border-color:rgba(255,255,255,.2);
+  background:rgba(12,12,16,.6);
+}

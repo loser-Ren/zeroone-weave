@@ -1,0 +1,305 @@
+/* 流水线执行面板（pipeline-run-panel.js）。
+ *
+ * 位置：画布顶栏下方右侧。从顶栏那条「执行 3/9」展开，所以它读起来是画布的一部分，
+ * 而不是聊天窗口的附属卡（z-index 117 < AI 的 118，AI 抽屉打开时盖住它 —— 那一刻
+ * 用户在看对话，不冲突）。
+ * 配色全部取 --h3-* 并给回退值，普通页（只有 shell 变量）也能看。
+ * 前缀 prp- 与 ga- / ag- 隔离。
+ */
+
+.prp[hidden], .prp-gate[hidden], .prp-notice[hidden],
+.prp-runbar[hidden] {
+  display: none !important;
+}
+
+.prp {
+  position: fixed;
+  right: 22px;
+  top: 62px;
+  bottom: auto;
+  z-index: 117;
+  width: 430px;
+  max-width: calc(100vw - 32px);
+  height: min(620px, calc(100vh - 78px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--h3-line-2, rgba(255, 255, 255, .14));
+  border-radius: 14px;
+  background: var(--h3-panel, var(--card, #15161b));
+  color: var(--h3-text, var(--text, #e8eaf0));
+  font-size: 12.5px;
+  line-height: 1.55;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .48);
+  overflow: hidden;
+  animation: prp-in .18s ease;
+}
+@keyframes prp-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---- 头 ---- */
+.prp-head {
+  display: flex; align-items: center; gap: 9px;
+  padding: 10px 12px 8px;
+  flex: 0 0 auto;
+}
+.prp-pulse {
+  width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--h3-text-3, #6f6f7a);
+}
+.prp-pulse.is-running {
+  background: var(--h3-accent, #5b8cff);
+  box-shadow: 0 0 0 0 rgba(91, 140, 255, .5);
+  animation: prp-pulse 1.5s ease-out infinite;
+}
+.prp-pulse.is-awaiting { background: #e0b054; animation: prp-blink 1.6s ease-in-out infinite; }
+.prp-pulse.is-done { background: var(--h3-ok, #41d19a); }
+.prp-pulse.is-failed { background: var(--h3-danger, #ff5c5c); }
+@keyframes prp-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(91, 140, 255, .5); }
+  100% { box-shadow: 0 0 0 8px rgba(91, 140, 255, 0); }
+}
+@keyframes prp-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.prp-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.prp-title b {
+  font-size: 13px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.prp-title small {
+  color: var(--h3-text-2, #a7a7b0); font-size: 11.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.prp-icon {
+  flex: 0 0 auto; width: 24px; height: 24px; border-radius: 7px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .1));
+  background: transparent; color: var(--h3-text-2, #a7a7b0);
+  cursor: pointer; font-size: 12px; line-height: 1;
+}
+.prp-icon:hover { background: var(--h3-pill, #212126); color: var(--h3-text, #ececef); }
+
+.prp-bar { height: 3px; background: var(--h3-line, rgba(255, 255, 255, .08)); flex: 0 0 auto; }
+.prp-bar i {
+  display: block; height: 100%; width: 0;
+  background: var(--h3-accent, #5b8cff);
+  transition: width .25s ease;
+}
+.prp[data-state="done"] .prp-bar i { background: var(--h3-ok, #41d19a); }
+.prp[data-state="failed"] .prp-bar i { background: var(--h3-danger, #ff5c5c); }
+
+/* ---- 步骤条 ---- */
+.prp-steps {
+  list-style: none; margin: 0; padding: 6px 6px 6px;
+  max-height: 176px; overflow: auto;
+  border-bottom: 1px solid var(--h3-line, rgba(255, 255, 255, .08));
+  flex: 0 0 auto;
+}
+.prp-step {
+  position: relative; display: flex; align-items: center; gap: 7px;
+  padding: 4px 6px; border-radius: 8px; cursor: pointer;
+}
+.prp-step:hover { background: var(--h3-pill, #212126); }
+.prp-st-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--h3-text-3, #6f6f7a);
+}
+.prp-step.is-running .prp-st-dot { background: var(--h3-accent, #5b8cff); animation: prp-blink 1.1s infinite; }
+.prp-step.is-done .prp-st-dot { background: var(--h3-ok, #41d19a); }
+.prp-step.is-failed .prp-st-dot { background: var(--h3-danger, #ff5c5c); }
+.prp-step.is-stale .prp-st-dot { background: #e0b054; }
+.prp-step.is-skipped .prp-st-dot { background: var(--h3-line-2, rgba(255, 255, 255, .2)); }
+.prp-st-name {
+  flex: 1 1 auto; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.prp-step.is-pending .prp-st-name { color: var(--h3-text-2, #a7a7b0); }
+.prp-step.is-running .prp-st-name { color: var(--h3-accent, #5b8cff); }
+.prp-st-tag {
+  flex: 0 0 auto; color: var(--h3-text-3, #6f6f7a); font-size: 11px;
+  white-space: nowrap;
+}
+.prp-step.is-waiting .prp-st-tag { color: #e0b054; }
+.prp-st-caret { color: var(--h3-text-3, #6f6f7a); font-size: 10px; flex: 0 0 auto; }
+
+.prp-chip {
+  flex: 0 0 auto; height: 20px; padding: 0 7px; border-radius: 6px;
+  border: 1px solid var(--h3-line-2, rgba(255, 255, 255, .14));
+  background: transparent; color: var(--h3-text-2, #a7a7b0);
+  font-size: 11px; cursor: pointer;
+}
+.prp-chip:hover { color: var(--h3-text, #ececef); border-color: var(--h3-accent, #5b8cff); }
+.prp-chip:disabled { opacity: .5; cursor: default; }
+
+.prp-st-body {
+  flex: 1 0 100%; margin: 2px 0 2px 14px;
+  max-height: 220px; overflow: auto;
+}
+.prp-st-body pre {
+  margin: 0; padding: 7px 9px; border-radius: 8px;
+  background: var(--h3-card-2, #101013);
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .07));
+  font: 11.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap; word-break: break-word;
+  color: var(--h3-text-2, #c9c9d2);
+}
+.prp-st-err { color: var(--h3-danger, #ff5c5c); font-size: 11.5px; padding: 2px 4px; }
+
+/* 产物缩略图：图像类步骤跑完后要能直接看见，而不是一行 URL */
+.prp-thumbs {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+}
+.prp-thumb {
+  margin: 0; border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .1));
+  background: var(--h3-card-2, #101013);
+}
+.prp-thumb img, .prp-thumb video {
+  display: block; width: 100%; height: 76px; object-fit: cover; background: #000;
+}
+.prp-thumb audio { display: block; width: 100%; margin: 6px 0; }
+.prp-thumb figcaption {
+  display: flex; align-items: center; gap: 4px;
+  padding: 3px 5px; font-size: 10.5px; color: var(--h3-text-3, #8d8d99);
+}
+.prp-thumb figcaption span {
+  flex: 1 1 auto; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.prp-thumb .prp-chip { height: 18px; padding: 0 6px; font-size: 10px; }
+
+/* ---- 确认闸 ---- */
+.prp-gate { padding: 8px 10px 2px; flex: 0 0 auto; max-height: 46%; overflow: auto; }
+.prp-gate-card {
+  border: 1px solid rgba(224, 176, 84, .42);
+  background: rgba(224, 176, 84, .07);
+  border-radius: 10px; padding: 9px 10px 10px;
+}
+.prp-gate-card b { font-size: 12.5px; display: block; margin-bottom: 4px; }
+.prp-gate-note { margin: 0 0 6px; color: var(--h3-text-2, #a7a7b0); font-size: 11.5px; }
+.prp-gate-hint { margin: 0 0 6px; color: #e0b054; font-size: 11px; }
+.prp-json {
+  width: 100%; box-sizing: border-box; min-height: 62px; max-height: 180px;
+  resize: vertical; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--h3-line-2, rgba(255, 255, 255, .14));
+  background: var(--h3-card-2, #101013); color: var(--h3-text, #ececef);
+  font: 11.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.prp-json-big { min-height: 120px; }
+.prp-json:focus { outline: none; border-color: var(--h3-accent, #5b8cff); }
+.prp-gate-acts { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+
+/* ---- 过程流 ---- */
+.prp-live {
+  flex: 1 1 auto; min-height: 90px; overflow: auto;
+  padding: 6px 10px 8px;
+  font: 11.5px/1.62 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.prp-idle { color: var(--h3-text-3, #6f6f7a); padding: 6px 2px; font-size: 11.5px; }
+.prp-ev { display: flex; gap: 5px; align-items: baseline; padding: 1px 0; }
+.prp-ev-t { flex: 0 0 auto; color: var(--h3-text-3, #6f6f7a); font-size: 10.5px; }
+.prp-ev-m { flex: 0 0 12px; text-align: center; color: var(--h3-text-3, #6f6f7a); }
+.prp-ev-x { flex: 1 1 auto; min-width: 0; word-break: break-word; }
+.prp-ev-x em { color: var(--h3-text-3, #6f6f7a); font-style: normal; margin-left: 4px; }
+
+.prp-ev.is-meta .prp-ev-x { color: var(--h3-text-2, #a7a7b0); }
+.prp-ev.is-step .prp-ev-x { color: var(--h3-text, #ececef); font-weight: 600; }
+.prp-ev.is-stage .prp-ev-x { color: var(--h3-text-3, #8d8d99); }
+.prp-ev.is-ok .prp-ev-x, .prp-ev.is-ok .prp-ev-m { color: var(--h3-ok, #41d19a); }
+.prp-ev.is-wait .prp-ev-x, .prp-ev.is-wait .prp-ev-m { color: #e0b054; }
+.prp-ev.is-bad .prp-ev-x, .prp-ev.is-bad .prp-ev-m { color: var(--h3-danger, #ff5c5c); }
+
+.prp-delta {
+  margin: 2px 0 6px 17px; padding: 6px 9px;
+  border-left: 2px solid var(--h3-line-2, rgba(255, 255, 255, .14));
+  background: var(--h3-card-2, #101013);
+  border-radius: 0 8px 8px 0;
+  white-space: pre-wrap; word-break: break-word;
+  color: var(--h3-text, #dfe0e6);
+  font: inherit;
+}
+
+/* ---- 提示条 ---- */
+.prp-notice {
+  flex: 0 0 auto; padding: 5px 12px;
+  background: rgba(91, 140, 255, .12);
+  color: var(--h3-text-2, #a7a7b0);
+  font-size: 11.5px;
+}
+.prp-notice.is-bad { background: rgba(255, 92, 92, .13); color: var(--h3-danger, #ff5c5c); }
+
+/* ---- 底 ---- */
+.prp-foot {
+  flex: 0 0 auto; display: flex; gap: 6px; justify-content: flex-end;
+  padding: 7px 10px 9px;
+  border-top: 1px solid var(--h3-line, rgba(255, 255, 255, .08));
+}
+.prp-btn {
+  height: 27px; padding: 0 11px; border-radius: 8px;
+  border: 1px solid var(--h3-line-2, rgba(255, 255, 255, .14));
+  background: transparent; color: var(--h3-text, #e2e3ea);
+  font-size: 12px; cursor: pointer;
+}
+.prp-btn:hover { background: var(--h3-pill, #212126); }
+.prp-btn.is-primary {
+  border-color: transparent; background: var(--h3-accent, #5b8cff); color: #fff;
+}
+.prp-btn.is-primary:hover { filter: brightness(1.08); }
+.prp-btn.is-danger { color: var(--h3-danger, #ff5c5c); }
+.prp-btn.is-danger:hover { background: rgba(255, 92, 92, .12); }
+
+/* 窄屏：占满宽度，别把画布挤成一条缝 */
+@media (max-width: 720px) {
+  .prp {
+    right: 8px; left: 8px; width: auto;
+    top: 58px; bottom: auto; height: min(70vh, 560px);
+  }
+}
+
+/* ---- 顶栏常驻执行条 ----
+ * 面板是「想看过程时打开」，这条是「不打开也知道它在跑、跑完了也看得见」。
+ * 尺寸对齐顶栏那排 30px 图标按钮，否则顶栏会高低不齐。 */
+.prp-runbar {
+  position: relative; flex: 0 0 auto;
+  display: flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 11px 0 10px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .12));
+  border-radius: 9px;
+  background: transparent;
+  color: var(--h3-text-2, #a7a7b0);
+  cursor: pointer; overflow: hidden;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.prp-runbar:hover { background: rgba(255, 255, 255, .06); color: var(--h3-text, #ececef); }
+.prp-runbar.is-open {
+  border-color: var(--h3-accent, #5b8cff);
+  color: var(--h3-text, #ececef);
+  background: rgba(91, 140, 255, .10);
+}
+.prp-runbar-dot {
+  flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--h3-text-3, #6f6f7a);
+}
+.prp-runbar.is-running .prp-runbar-dot {
+  background: var(--h3-accent, #5b8cff);
+  animation: prp-pulse 1.5s ease-out infinite;
+}
+.prp-runbar.is-awaiting .prp-runbar-dot { background: #e0b054; animation: prp-blink 1.6s ease-in-out infinite; }
+.prp-runbar.is-done .prp-runbar-dot { background: var(--h3-ok, #41d19a); }
+.prp-runbar.is-failed .prp-runbar-dot { background: var(--h3-danger, #ff5c5c); }
+.prp-runbar-text { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.prp-runbar-text b { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.prp-runbar-text em {
+  font-style: normal; font-size: 11px; color: var(--h3-text-3, #6f6f7a);
+  max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.prp-runbar-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; }
+.prp-runbar-line > i {
+  display: block; height: 100%; width: 0;
+  background: var(--h3-accent, #5b8cff);
+  transition: width .3s ease;
+}
+.prp-runbar.is-done .prp-runbar-line > i { background: var(--h3-ok, #41d19a); }
+.prp-runbar.is-failed .prp-runbar-line > i { background: var(--h3-danger, #ff5c5c); }
+/* 顶栏本来就挤：窄屏只留状态点与数字，步骤名让位。 */
+@media (max-width: 1100px) {
+  .prp-runbar-text em { display: none; }
+}

@@ -1,0 +1,566 @@
+/* 设置：全局弹窗（.smodal 一套）+ MCP 服务面板（.mcp-* 一套）。
+   只引用 --card / --line / --text* / --accent 等 shell 令牌，不写死颜色，
+   这样换主题（canvas-themes.css）时设置跟着变，不会留一块突兀的深色。
+
+   早先这里是「一整个设置页」的样式（概览条、四张入口卡、整页分区标题）。
+   设置改成浮层之后那些结构没有了，样式一并删掉——留着不用的类名，下一个人
+   会以为还有一页在用。   MCP 面板与开关是唯一被整块保留的部分：它与后加的「访问鉴权」面板一起
+   构成弹窗「常规」那一栏的全部内容；鉴权只是复用 .mcp-* 骨架 + .auth-input。 */
+
+/* ------------------------------------------------------------- MCP 开关 */
+/* 这一块是「开关 + 一张说明牌」，不是表单：只有两个勾选项与三个按钮。
+   故意不做成设置项表格——它只有一个决定（开不开），其余的读一眼就够。 */
+.mcp-panel {
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r);
+  padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 16px;
+  transition: border-color .16s;
+}
+.mcp-panel.is-on { border-color: var(--accent); }
+.mcp-hero { display: flex; align-items: center; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+.mcp-state { display: flex; align-items: center; gap: 9px; }
+.mcp-state b { font-size: 15px; font-weight: 600; color: var(--text); }
+.mcp-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--text3); flex: none;
+  transition: background .16s, box-shadow .16s;
+}
+.is-on .mcp-dot { background: var(--ok); box-shadow: 0 0 0 4px var(--accent-soft); }
+.mcp-badge {
+  font-size: 10.5px; padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+  border: 1px solid var(--line2); color: var(--text3);
+}
+.mcp-badge.write { color: var(--tone-warn); }
+.mcp-sub { font-size: 11.8px; line-height: 1.7; color: var(--text3); margin: 7px 0 0; max-width: 640px; }
+
+/* 开关本体：轨道 + 滑块，命中区 52×28，鼠标不用瞄 */
+.st-switch { position: relative; display: inline-flex; cursor: pointer; flex: none; }
+.st-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.st-switch-track {
+  width: 52px; height: 28px; border-radius: 20px; display: block;
+  background: var(--pill); border: 1px solid var(--line2);
+  transition: background .16s, border-color .16s;
+}
+.st-switch-track i {
+  display: block; width: 22px; height: 22px; border-radius: 50%; margin: 2px;
+  background: var(--text3); transition: transform .16s, background .16s;
+}
+.st-switch input:checked + .st-switch-track { background: var(--accent-soft); border-color: var(--accent); }
+.st-switch input:checked + .st-switch-track i { transform: translateX(24px); background: var(--accent); }
+.st-switch input:focus-visible + .st-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 地址与令牌：等宽 + 可横向滚，长令牌不换行把版心撑开 */
+.mcp-rows { display: grid; gap: 10px; }
+.mcp-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; }
+.mcp-row > label { font-size: 11.5px; color: var(--text3); }
+.mcp-copy { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.mcp-copy code {
+  flex: 1; min-width: 0; overflow: auto; white-space: nowrap;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.8px;
+  background: var(--card2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; color: var(--text2);
+}
+.mcp-copy .btn { padding: 4px 10px; font-size: 11.5px; height: 30px; flex: none; }
+
+/* 鉴权面板复用 mcp-panel 的骨架，只是把「地址/令牌」两个 code 换成输入框 */
+.auth-input {
+  flex: 1; min-width: 0; font: inherit; font-size: 12.5px; height: 36px;
+  background: var(--card2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; color: var(--text); outline: none;
+  transition: border-color .16s;
+}
+.auth-input:focus { border-color: var(--accent); }
+.auth-input::placeholder { color: var(--text3); }
+
+.mcp-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(256px, 1fr)); gap: 10px; }
+.mcp-opt {
+  display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card2);
+  border-radius: 10px; padding: 11px 13px;
+}
+.mcp-opt input { margin-top: 3px; accent-color: var(--accent); flex: none; }
+.mcp-opt b { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.mcp-opt span { font-size: 11.5px; line-height: 1.65; color: var(--text3); }
+
+.mcp-tools-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.mcp-tools-head b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.mcp-tools-head span { font-size: 11.5px; color: var(--text3); }
+.mcp-tool-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.mcp-tool {
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
+  padding: 3px 8px; border-radius: 6px; background: var(--pill);
+  border: 1px solid var(--line2); color: var(--text2);
+}
+.mcp-tool.write { color: var(--tone-warn); border-style: dashed; }
+
+.mcp-snippet-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.mcp-snippet-head b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.mcp-snippet-head span { font-size: 11.5px; color: var(--text3); flex: 1; min-width: 180px; }
+.mcp-snippet-head .btn { padding: 4px 10px; font-size: 11.5px; height: 28px; }
+.mcp-snippet pre {
+  margin: 0; padding: 12px 14px; max-height: 220px; overflow: auto;
+  background: var(--card2); border: 1px solid var(--line); border-radius: 10px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+  line-height: 1.6; color: var(--text2);
+}
+.mcp-foot-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mcp-foot-row .btn { padding: 5px 12px; font-size: 12px; height: 32px; }
+.mcp-check { font-size: 11.5px; line-height: 1.65; color: var(--text3); }
+.mcp-check.ok { color: var(--tone-ok); }
+.mcp-check.bad { color: var(--tone-danger); }
+
+/* 服务监听：下拉与数字框复用 .auth-input 的骨架，只补原生控件在深色下的细节——
+   select 的默认箭头在深色背景上几乎看不见，number 的上下箭头会把窄输入框挤花。 */
+select.auth-input {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text3) 50%),
+                    linear-gradient(135deg, var(--text3) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 15px, calc(100% - 10px) 15px;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+select.auth-input option { background: var(--card); color: var(--text); }
+input.auth-input[type="number"] { -moz-appearance: textfield; }
+input.auth-input[type="number"]::-webkit-outer-spin-button,
+input.auth-input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none; margin: 0;
+}
+
+/* 风险提醒：常驻在鉴权面板下方，不做成弹窗或勾选框。
+   这里提醒的是「拦不住的事」——明文传输、账号扩散、额度被消耗，
+   这些都是打开鉴权之后仍然存在的，点一次「知道了」就消失的提示起不到作用。 */
+.auth-risk {
+  margin-top: 12px; padding: 12px 14px 13px;
+  border: 1px solid var(--line); border-left: 3px solid var(--tone-warn);
+  border-radius: 10px; background: var(--card2);
+}
+.auth-risk h4 {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--text);
+}
+.auth-risk h4 .auth-risk-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--tone-warn); flex: none;
+}
+.auth-risk ul { margin: 0; padding-left: 18px; }
+.auth-risk li { font-size: 11.5px; line-height: 1.75; color: var(--text3); }
+.auth-risk li + li { margin-top: 4px; }
+.auth-risk b { font-weight: 600; color: var(--text2); }
+.auth-risk .auth-risk-note {
+  display: block; margin-top: 9px; padding-top: 8px;
+  border-top: 1px dashed var(--line2);
+  font-size: 11px; line-height: 1.7; color: var(--text3);
+}
+
+/* 免责条款：关于栏的收尾。用编号列表而不是长段落——逐条读得下去，
+   也方便对「哪一条说了什么」；字号比正文小一档，不抢「本机环境」的信息。 */
+.sm-terms { margin: 8px 0 0; padding-left: 20px; }
+.sm-terms li { font-size: 12px; line-height: 1.8; color: var(--text2); }
+.sm-terms li + li { margin-top: 7px; }
+.sm-terms b { font-weight: 600; color: var(--text); }
+.sm-terms code { font-size: 11.5px; }
+
+/* ============================================================ 设置弹窗
+   设置不再是「一页」，是一层：任何页面按 Ctrl+, 或点侧栏 / 顶栏的设置，
+   都在当前页面之上浮起这层。左上标题、左栏分类、右栏内容——三条边就够，
+   不再有第二套顶栏和「返回」按钮。
+
+   为什么是弹窗而不是继续做整页：接入类页面（模型 / ComfyUI / 互通）各自都是
+   一整页，几个页面来回跳会丢掉「我刚才在看哪」；收进一层
+   之后，切换分类不动脚下这页画布，关掉就回到原位。
+   右栏的接入分类用 iframe 载入原页面（?embed=1 里侧栏已被 app-nav 隐藏），
+   功能一字不改：一遍实现，两处入口，不再各长一半。 */
+/* 尺寸随窗口走（4.32）：以前是写死的 `min(1020, 95vw) × min(690, 89vh)`，
+   1080×720 的窗口上只剩 640 高，右栏内容到「编辑执行端」就被切掉。现在窗口能占
+   的位置全部占满，只在超宽屏上封顶 1200×900——大屏不至于拉成一条，小屏不浪费。
+   窄屏 / 矮屏（<=860 宽或 <=620 高）整层铺满，不做圆角，等于临时全屏。 */
+.smodal {
+  position: fixed; inset: 0; z-index: 260;
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(8px, 1.6vh, 20px) clamp(8px, 1.6vw, 20px);
+}
+.smodal[hidden] { display: none; }
+
+/* 画布页（h3.html）没有引 shell.css：`--card` / `--line` / `--st-overlay` 这些名字在那边
+   根本不存在——canvas-themes.css 只在「非原味」主题下才把 --h3-* 映射过来，原味主题
+   一条规则都不写。于是弹窗在 /h3 上会整块透明（实测：窗口和遮罩都看不见，画布直接
+   透出来）。这里给一套自带兜底的变量，全部走画布自己的 --h3-*，原味主题也有值，
+   换主题时跟着一起变。加不加由 settings-modal.js 按 `--card` 是否为空判定。 */
+.smodal.sm-bare,
+.sm-toast.sm-bare {
+  /* 只映射「画布皮肤一定有」的那批色板量：--h3-* 会随主题变，所以这两条规则
+     同时管住了原味和纸白/星图/霓虹等六套主题。 */
+  --bg: var(--h3-bg, #0a0a0b);
+  --bg2: var(--h3-bg-2, #0e0e10);
+  --card: var(--h3-card, #151518);
+  --card2: var(--h3-card-2, #101013);
+  --line: var(--h3-line, rgba(255, 255, 255, .075));
+  --line2: var(--h3-line-2, rgba(255, 255, 255, .13));
+  --text: var(--h3-text, #ececef);
+  --text2: var(--h3-text-2, #a7a7b0);
+  --text3: var(--h3-text-3, #6f6f7a);
+  --accent: var(--h3-accent, #5b8cff);
+  --accent-soft: var(--h3-accent-soft, rgba(91, 140, 255, .16));
+  --pill: var(--h3-pill, #212126);
+  --pill-hi: var(--h3-pill-hi, #2c2c33);
+  --danger: var(--h3-danger, #ff5c5c);
+  --ok: var(--h3-ok, #41d19a);
+  --r: 14px;
+
+  /* 下面这几个在画布皮肤里没有对应变量，给的是「深底浅底都成立」的中性值：
+     遮罩和阴影本来就该是暗的；hover 底色用中性灰叠加，深色上略亮、浅色上略暗，
+     两边都有反馈。--st-on-accent / --st-on-primary 直接跟着正文字色走。
+     注意：不要在这里写 rgba(255,255,255,...) —— 纸白主题下那等于没有。 */
+  --st-overlay: rgba(0, 0, 0, .55);
+  --st-shadow: rgba(0, 0, 0, .5);
+  --st-wash: rgba(127, 127, 127, .12);
+  --st-thumb: rgba(127, 127, 127, .28);
+  --st-on-accent: var(--h3-text, #ececef);
+  --st-on-primary: var(--h3-bg, #0a0a0b);
+}
+.smodal-mask {
+  position: absolute; inset: 0; background: var(--st-overlay);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.smodal-win {
+  position: relative; display: flex; flex-direction: column;
+  width: min(1200px, 100%); height: min(900px, 100%);
+  min-height: 320px; min-width: 0;
+  --sm-nav-w: clamp(176px, 15vw, 212px);
+  background: var(--card); border: 1px solid var(--line2); border-radius: 16px;
+  box-shadow: 0 34px 90px var(--st-shadow); overflow: hidden;
+  animation: sm-pop .15s ease-out;
+}
+@keyframes sm-pop { from { opacity: 0; transform: translateY(10px) scale(.994); } }
+@media (prefers-reduced-motion: reduce) { .smodal-win { animation: none; } }
+
+.smodal-head {
+  flex: none; display: flex; align-items: center; gap: 10px;
+  height: 52px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line);
+}
+.smodal-head > b { font-size: 13.5px; font-weight: 600; letter-spacing: .2px; }
+.smodal-head > span { font-size: 11px; color: var(--text3); }
+.smodal-head .spacer { flex: 1; }
+.smodal-x {
+  width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
+  color: var(--text3); flex: none;
+}
+.smodal-x:hover { background: var(--st-wash); color: var(--text); }
+.smodal-x svg { width: 15px; height: 15px; }
+
+.smodal-body { flex: 1; display: flex; min-height: 0; position: relative; }
+
+/* 左栏：分类列表 + 底部版本行。选中项用主题强调色底，不用左边框——
+   参考的几套主流设置面板都是「整块浅底」，这里跟着走。
+   4.32 起按「应用 / 接入与扩展 / 其它」分段：七条平铺时用户得一条条读完才知道
+   哪几条是同一个事，分段只要扫三个小标题。 */
+.smodal-nav {
+  width: var(--sm-nav-w); flex: none; display: flex; flex-direction: column;
+  background: var(--bg2); border-right: 1px solid var(--line); padding: 8px 8px 10px;
+}
+.smodal-nav-list {
+  flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.smodal-nav-cap {
+  font-size: 10px; letter-spacing: .4px; color: var(--text3);
+  padding: 12px 10px 5px; margin: 0; white-space: nowrap; opacity: .85;
+}
+.smodal-nav-cap:first-child { padding-top: 2px; }
+.smodal-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; flex: none;
+  padding: 0 10px; border-radius: 9px; color: var(--text2); font-size: 12.5px;
+  text-align: left; white-space: nowrap; border: 0; background: none;
+}
+.smodal-item svg { width: 15px; height: 15px; opacity: .8; flex: none; }
+.smodal-item:hover { background: var(--st-wash); color: var(--text); }
+.smodal-item.on { background: var(--accent-soft); color: var(--st-on-accent); }
+.smodal-item.on svg { opacity: 1; }
+/* 打开弹窗会把焦点放到当前分类上，浏览器默认的白色描边在深色底上像多画了一个框；
+   换成主题色内描边，键盘用户仍然看得见焦点在哪。 */
+.smodal-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.smodal-item:focus:not(:focus-visible) { outline: none; }
+.smodal-item > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.smodal-item em { font-style: normal; font-size: 10.5px; color: var(--text3); }
+.smodal-item.on em { color: var(--st-on-accent); opacity: .75; }
+.smodal-nav-foot {
+  flex: none; display: flex; align-items: center; gap: 7px; padding: 9px 10px 2px;
+  border-top: 1px solid var(--line); margin-top: 8px;
+  font-size: 10.5px; color: var(--text3); white-space: nowrap;
+}
+.smodal-nav-foot .dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--text3); flex: none;
+}
+.smodal-nav-foot .dot.ok { background: var(--ok); }
+
+/* 右栏：分类内容。普通分类自带内边距并滚动；iframe 分类自己撑满（不要双层滚动条）。
+   滚动条给足 10px 并常显：内容超出一屏时，得先让用户看见「下面还有」——
+   「设不了」有一半是「不知道还能滚」。 */
+.smodal-pane {
+  flex: 1; min-width: 0; min-height: 0;
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: clamp(14px, 1.7vh, 20px) clamp(16px, 1.8vw, 26px) 30px;
+}
+.smodal-pane::-webkit-scrollbar { width: 10px; height: 10px; }
+.smodal-pane::-webkit-scrollbar-thumb {
+  background: var(--st-thumb); border-radius: 8px;
+  border: 2px solid transparent; background-clip: padding-box;
+}
+.smodal-pane::-webkit-scrollbar-thumb:hover { background: var(--line2); background-clip: padding-box; }
+
+/* 底部渐变：只有「还能往下滚」时才出现，滚到底自己消失。
+   由 settings-modal.js 按滚动位置加 .more，纯 CSS 做不了（要读 scrollHeight）。 */
+.smodal-fade {
+  position: absolute; left: var(--sm-nav-w); right: 10px; bottom: 0; height: 34px;
+  pointer-events: none; z-index: 2; opacity: 0; transition: opacity .16s;
+  background: linear-gradient(to bottom, transparent, var(--card));
+}
+.smodal-fade.more { opacity: 1; }
+.smodal-fade[hidden] { display: none; }
+.sm-tab[hidden] { display: none !important; }
+
+.sm-sec + .sm-sec { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+.sm-sec > h3 { margin: 0 0 5px; font-size: 13px; font-weight: 600; color: var(--text); }
+.sm-sec > p { margin: 0 0 13px; font-size: 11.8px; line-height: 1.72; color: var(--text3); max-width: 760px; }
+.sm-sec > p code, .sm-hint code {
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px;
+  background: var(--pill); border-radius: 5px; padding: 1px 5px;
+}
+.sm-hint { font-size: 11px; line-height: 1.7; color: var(--text3); margin: 10px 0 0; }
+
+/* AI 助手栏（2026-11-28）：从 iframe 载 /pipelines 改成弹窗内直接管理。
+   一行一个助手：名字 + 模型数（+ 来源）+ 地址 + 编辑/测试/删除；
+   下面是同一段里的编辑表单，切进表单时列表先收起来，省得两截并排。 */
+.sm-ag-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.sm-ag-headacts { margin: 0; flex: none; }
+.sm-ag-list { display: grid; gap: 8px; margin-top: 4px; }
+.sm-ag-card {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card2);
+}
+.sm-ag-card.off { opacity: .68; }
+.sm-ag-main { flex: 1; min-width: 0; }
+.sm-ag-name { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.sm-ag-name b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.sm-ag-badge {
+  font-size: 10px; padding: 1px 7px; border-radius: 12px;
+  border: 1px solid var(--line2); color: var(--text3); white-space: nowrap;
+}
+.sm-ag-badge.link { color: var(--accent); border-color: var(--accent); }
+.sm-ag-main code {
+  display: block; margin-top: 5px; word-break: break-all;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px; color: var(--text3);
+}
+.sm-ag-acts { display: flex; gap: 6px; flex: none; }
+
+.sm-ag-form { display: grid; gap: 10px; max-width: 580px; margin-top: 4px; }
+.sm-ag-field {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center; gap: 10px;
+}
+.sm-ag-field > span { font-size: 12px; color: var(--text3); }
+.sm-ag-field input {
+  width: 100%; height: 32px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--line2); background: var(--card2); color: var(--text);
+  font: inherit; font-size: 12px;
+}
+.sm-ag-field input:focus { outline: none; border-color: var(--accent); }
+.sm-ag-caps {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 4px 0 2px 94px;
+}
+.sm-ag-caps > b { font-size: 12px; font-weight: 600; color: var(--text2); }
+.sm-ag-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+.sm-ag-check input { accent-color: var(--accent); }
+.sm-ag-msg { font-size: 11.5px; color: var(--text3); }
+.sm-ag-msg.bad { color: var(--danger, #d9534f); }
+
+/* 「拉取模型」：输入框和按钮同一行，拉回来的清单占满整行（2026-11-28）。
+   清单是临时的勾选面板，勾选结果直接写回上面的输入框，不另存一份。 */
+.sm-ag-modelrow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sm-ag-modelrow input { flex: 1; min-width: 0; }
+.sm-ag-fetch { flex: none; white-space: nowrap; }
+.sm-ag-fetch[hidden] { display: none; }
+.sm-ag-field .sm-ag-note,
+.sm-ag-field .sm-ag-models { grid-column: 1 / -1; }
+.sm-ag-note { margin: 0; font-size: 11.5px; line-height: 1.6; color: var(--text3); }
+.sm-ag-note:empty { display: none; }
+.sm-ag-note.bad { color: var(--danger, #d9534f); }
+.sm-ag-models {
+  border: 1px solid var(--line2); border-radius: 9px; background: var(--card2);
+  padding: 8px 10px; max-height: 232px; overflow: auto;
+}
+.sm-ag-models[hidden] { display: none; }
+.sm-ag-mhead {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 6px; font-size: 11.5px; color: var(--text3);
+}
+.sm-ag-mhead b { font-size: 11.5px; font-weight: 600; color: var(--text2); }
+.sm-ag-mrow {
+  display: flex; align-items: center; gap: 8px; padding: 4px 6px;
+  border-radius: 7px; font-size: 12px; color: var(--text2); cursor: pointer;
+}
+.sm-ag-mrow:hover { background: var(--card); }
+.sm-ag-mrow.on { background: var(--card); color: var(--text); }
+.sm-ag-mrow input {
+  width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--accent);
+  border: 0; background: none; padding: 0;
+}
+.sm-ag-mrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-ag-mrow code {
+  flex: none; font-size: 10.5px; color: var(--text3); max-width: 45%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sm-ag-mrow em {
+  flex: none; font-style: normal; font-size: 10.5px; color: var(--text3);
+  border: 1px solid var(--line2); border-radius: 5px; padding: 0 4px;
+}
+@media (max-width: 560px) {
+  .sm-ag-field { grid-template-columns: 1fr; gap: 4px; }
+  .sm-ag-caps { padding-left: 0; }
+}
+
+/* 一行按钮（安装包下载用）：主按钮 + 复制，宽度按内容，不铺满。
+   ★ 不依赖 shell.css 的 `.btn`：设置弹窗在画布页也会打开，而画布页不载 shell.css，
+   只写 `.btn` 会退化成两段裸文字（实测「打开网盘 / 复制链接」没有边框和底色）。 */
+.sm-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.sm-acts > .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 13px; border-radius: 9px; cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 1;
+  border: 1px solid var(--line2); background: var(--card); color: var(--text2);
+  transition: background .15s, border-color .15s, color .15s;
+}
+.sm-acts > .btn:hover { background: var(--pill); color: var(--text); }
+.sm-acts > .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+.sm-acts > .btn.primary:hover { filter: brightness(1.07); }
+.sm-acts > .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 更新进度：只在下载阶段出现，未知总长时不画条（免得假装知道进度） */
+.sm-upd-bar { height: 4px; border-radius: 3px; background: var(--pill);
+  overflow: hidden; margin: 10px 0 12px; }
+.sm-upd-bar > i { display: block; width: 0; height: 100%; border-radius: 3px;
+  background: var(--accent); transition: width .18s linear; }
+
+/* iframe 分类：右栏整块交给页面。刷新 / 新标签打开在弹窗头部右侧
+   （.smodal-acts），所以这里不画第二条工具条——页面自己的顶栏就是工具栏。 */
+.smodal-pane.has-frame { padding: 0; overflow: hidden; }
+.smodal-pane.has-frame .sm-tab { height: 100%; }
+.sm-frame { width: 100%; height: 100%; border: 0; background: var(--bg); display: block; }
+.smodal-acts { display: flex; align-items: center; gap: 6px; }
+.smodal-acts .btn { height: 27px; padding: 0 10px; font-size: 11.5px; }
+
+/* 外观：主题格子。色块直接用主题自带的 bg/accent 画，点一下全站生效。
+   6 套主题排 3×2：两列会把长名字挤成省略号，四列又会剩半行孤零零一个。 */
+.sm-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sm-theme {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--card2);
+  text-align: left; width: 100%;
+}
+.sm-theme:hover { border-color: var(--line2); background: var(--card); }
+.sm-theme.on { border-color: var(--accent); }
+.sm-sw { width: 26px; height: 26px; flex: none; border-radius: 7px; border: 1px solid var(--line2); }
+.sm-theme div { min-width: 0; }
+.sm-theme b { display: block; font-size: 12px; font-weight: 600; color: var(--text); }
+.sm-theme span { font-size: 10.5px; color: var(--text3); }
+
+/* 外观：应用窗口大小。上面一条比例分段（浅底槽 + 选中块），下面三档尺寸卡片。
+   和主题格子同一套令牌：--card2 打底、--accent-soft 标选中，六套主题都成立。
+   卡片不是 .btn：这里要上下两行（尺寸 + 档名），用 .btn 会把文字挤成一行。 */
+.sm-wratio {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px;
+  padding: 4px; border-radius: 10px;
+  background: var(--card2); border: 1px solid var(--line);
+}
+.sm-wratio button {
+  height: 30px; border: 0; border-radius: 7px; background: none; cursor: pointer;
+  font: inherit; font-size: 12px; color: var(--text2);
+  transition: background .15s, color .15s;
+}
+.sm-wratio button:hover { background: var(--st-wash); color: var(--text); }
+.sm-wratio button.on { background: var(--accent-soft); color: var(--st-on-accent); }
+.sm-wratio button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.sm-wsize { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.sm-wstep {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 11px 6px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card2);
+  font: inherit; color: var(--text2); transition: border-color .15s, background .15s;
+}
+.sm-wstep:hover { border-color: var(--line2); background: var(--card); }
+.sm-wstep.on { border-color: var(--accent); background: var(--accent-soft); }
+.sm-wstep b { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.sm-wstep span { font-size: 10.5px; color: var(--text3); }
+.sm-wstep.on b { color: var(--st-on-accent); }
+.sm-wstep:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 560px) {
+  .sm-wsize { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 关于：一行一条，键淡值亮，等宽显示路径 */
+.sm-rows { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.sm-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; padding: 9px 12px; background: var(--card); font-size: 12px; }
+.sm-row > span { color: var(--text3); }
+.sm-row > b {
+  font-weight: 500; color: var(--text2); word-break: break-all;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+}
+/* 行内带操作（目前只有「数据目录 → 更改」）：多留一列给按钮，不挤路径。
+   同样不依赖 shell.css 的 .btn —— 画布页打开设置时没有那份样式。 */
+.sm-row.with-act { grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; }
+.sm-mini {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 24px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+  font: inherit; font-size: 11.5px; line-height: 1;
+  border: 1px solid var(--line2); background: var(--card); color: var(--text2);
+  transition: background .15s, color .15s;
+}
+.sm-mini:hover { background: var(--pill); color: var(--text); }
+.sm-mini:disabled { opacity: .5; cursor: default; }
+
+/* 弹窗内提示：贴弹窗底部，不遮内容 */
+.sm-toast {
+  position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
+  max-width: min(520px, 88vw); padding: 9px 15px; border-radius: 10px; z-index: 270;
+  background: var(--card); border: 1px solid var(--line2); color: var(--text);
+  font-size: 12.5px; line-height: 1.6; box-shadow: 0 14px 38px var(--st-shadow);
+}
+.sm-toast[hidden] { display: none; }
+
+/* 窄屏 / 矮屏：整层铺满，一个像素都不留给遮罩。1080×720 这种小笔记本窗口
+   以前只剩 640 高，右栏里「编辑执行端」的表单只露半截；铺满后靠右栏自己滚。 */
+@media (max-width: 860px), (max-height: 620px) {
+  .smodal { padding: 0; }
+  .smodal-win {
+    width: 100%; height: 100%; max-height: none; min-height: 0;
+    border-radius: 0; border: 0;
+  }
+}
+/* 图标条：文字与分段标题一起收掉（分段标题只剩空行会是噪音） */
+@media (max-width: 820px) {
+  .smodal-win { --sm-nav-w: 64px; }
+  .smodal-nav { padding: 8px 6px; }
+  .smodal-item { justify-content: center; padding: 0; gap: 0; }
+  .smodal-item > span, .smodal-item em { display: none; }
+  .smodal-nav-cap { padding: 8px 0 4px; text-align: center; }
+  .smodal-nav-cap:not(:first-child) { border-top: 1px solid var(--line); }
+  .smodal-nav-cap span { display: none; }
+  .smodal-nav-cap::after { content: '···'; font-size: 10px; opacity: .6; }
+  .smodal-nav-foot { display: none; }
+  .smodal-fade { left: 64px; right: 6px; }
+  .smodal-pane { padding: 14px 14px 22px; }
+  .sm-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* 矮屏再收一档：头部与分类行都压薄，把高度让给内容 */
+@media (max-height: 620px) {
+  .smodal-head { height: 44px; }
+  .smodal-item { height: 30px; }
+  .smodal-nav-cap { padding: 8px 10px 3px; }
+}
+
+@media (max-width: 760px) {
+  .mcp-row { grid-template-columns: 1fr; gap: 6px; }
+}

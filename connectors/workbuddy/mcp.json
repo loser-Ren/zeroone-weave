@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "zeroone-weave": {
+      "type": "stdio",
+      "command": "__PYTHON__",
+      "args": ["-X", "utf8", "__CANVAS_ROOT__/scripts/listening_bridge.py", "mcp"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "LISTENING_API_URL": "http://127.0.0.1:__PORT__"
+      }
+    }
+  }
+}

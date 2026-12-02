@@ -1,0 +1,25 @@
+/* 顶部载入进度条样式（补丁层 追加，见 static/js/canvas-boot-boost.js） */
+.bb-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 3000;
+  pointer-events: none;
+  background: transparent;
+}
+.bb-topbar .bb-fill {
+  display: block;
+  height: 100%;
+  width: 8%;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, #4f8cff, #7b5cff);
+  box-shadow: 0 0 8px rgba(90, 120, 255, .55);
+  transition: width .18s ease-out;
+}
+.bb-topbar.bb-done .bb-fill { opacity: 0; transition: opacity .45s ease .12s, width .2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-topbar .bb-fill { transition: none; }
+}

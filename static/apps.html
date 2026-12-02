@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>AI 应用</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/apps.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">AI 应用 · 模型统一管控</div>
+      </div>
+    </div>
+    <div class="side-scroll" id="appNav"></div>
+    <div class="side-foot">
+      <div class="side-meta"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>AI 应用</h1>
+      <span class="count" id="appCount">读取应用中…</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="importWfBtn" title="拖一份 ComfyUI json，接入后自动出现在这里（参数需要在这里调）">导入工作流</button>
+      <button class="btn ghost" id="importAppBtn" title="导入一个 .libapp 应用包：参数、工作流、封面一次装好，不用再单独导工作流">导入应用</button>
+      <input type="file" id="importAppFile" accept=".libapp" hidden>
+      <button class="btn primary" id="studioBtn" title="进阶：把外接 API 模型或已有工作流补上应用契约（只是导入工作流不用走这里）">＋ 制作应用</button>
+    </header>
+
+    <div class="ap-content">
+      <div class="ap-hero">
+        <div class="ap-hero-title">
+          <h2>导入的工作流自动成为应用，这一页只管好用。</h2>
+          <p>ComfyUI 工作流在 <a href="/workflow-exchange?direction=import&amp;from=apps">工作流互通</a> 导入一次，
+            就同时能在画布和这里用，不用再「制作应用」；厂商、模型与协议在 <a href="/model-providers">模型接入</a> 登记。
+            设为默认、转内置、调试运行、移除都在这一页。</p>
+        </div>
+        <div class="ap-hero-stat">
+          <div><b id="statApps">0</b><span>应用</span></div>
+          <div><b id="statVendors">0</b><span>厂商</span></div>
+          <div><b id="statExternal">0</b><span>外部 API</span></div>
+          <div><b id="statBuiltin">0</b><span>已转内置</span></div>
+        </div>
+      </div>
+
+      <div class="ap-alert" id="backendAlert" hidden>画布服务是旧进程，应用库的部分能力需重启后生效。</div>
+
+      <div class="ap-work">
+        <aside class="ap-side">
+          <div class="ap-side-head">
+            <div class="ap-search-wrap">
+              <svg class="ap-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="searchBox" class="ap-search" type="search" placeholder="搜应用名 / 说明 / 标签" autocomplete="off">
+              <kbd class="ap-kbd">/</kbd>
+            </div>
+            <div class="ap-filters" id="catFilters"></div>
+            <div class="ap-side-selects">
+              <!-- 来源这一维按「厂商」筛，不再列内置/本地/云端/已接入/外部 API：
+                   那些是执行方式，用户认不出谁家的应用（2026-11-16）。选项由
+                   apps.js 按 /api/apps 的 vendors 动态生成，带每家条数。 -->
+              <select id="sourceFilter" class="ap-tagselect" title="按厂商筛选">
+                <option value="all">全部厂商</option>
+              </select>
+              <select id="tagFilter" class="ap-tagselect" title="按标签筛选"><option value="">全部标签</option></select>
+            </div>
+            <div class="ap-side-meta"><span id="listCount">读取中…</span></div>
+          </div>
+
+          <!-- 批量操作条：勾选任意一行后出现（隐藏 / 转内置 / 删除都走站内弹窗确认） -->
+          <div class="ap-bulk" id="bulkBar" hidden>
+            <div class="ap-bulk-head">
+              <span class="ap-bulk-count" id="bulkCount">已选 0 个</span>
+              <button class="ap-bulk-x" type="button" data-bulk="clear" title="取消选择（Esc）" aria-label="取消选择">×</button>
+            </div>
+            <div class="ap-bulk-acts">
+              <button class="ap-bulk-btn" type="button" data-bulk="all" title="勾选当前筛选下的全部应用">全选当前</button>
+              <button class="ap-bulk-btn" type="button" data-bulk="hide" title="从左栏与画布模型菜单里摘掉，可在下方「已移除」区恢复">隐藏</button>
+              <button class="ap-bulk-btn" type="button" data-bulk="promote" title="把「已接入」的应用转成内置，所有画布都能用">设为内置</button>
+              <button class="ap-bulk-btn danger" type="button" data-bulk="del" title="按每条自己的删除策略执行：可恢复的进「已移除」，导入应用撤下登记">删除</button>
+            </div>
+          </div>
+
+          <div class="ap-list" id="groups" role="listbox" aria-label="应用列表"></div>
+
+          <!-- 已移除 / 已隐藏：从列表和应用库里摘掉，但文件还在，可一键恢复 -->
+          <section class="ap-hidden" id="hiddenBlock" hidden>
+            <div class="ap-hidden-head" id="hiddenToggle" role="button" tabindex="0" aria-expanded="false">
+              <b>已移除 / 已隐藏 <span id="hiddenCount">0</span></b>
+              <span>旧画布绑定的节点仍可生成；展开后点「恢复显示」放回列表。</span>
+              <i class="ap-hidden-caret" aria-hidden="true">▶</i>
+            </div>
+            <div class="ap-hidden-list" id="hiddenList"></div>
+          </section>
+        </aside>
+
+        <!-- 右栏：选中应用的详情与配置（由 apps.js 渲染） -->
+        <section class="ap-detail" id="appDetail" aria-live="polite"></section>
+      </div>
+
+      <div class="ap-empty ap-empty-hero" id="emptyState" hidden>
+        <div class="ap-empty-main">
+          <div class="ap-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.6"/><path d="M17.5 14v7M14 17.5h7"/>
+            </svg>
+          </div>
+          <strong>还没有 AI 应用</strong>
+          <p>手上有一个 <b>.libapp</b> 应用包（别人配好参数分享的），直接导入就能用；手上是 ComfyUI
+            工作流，导入后也会自动出现在这里。外部 API 模型先去
+            <a href="/model-providers">模型接入</a> 登记，登记完也会出现在列表里。</p>
+          <div class="ap-empty-cta">
+            <button class="ap-btn primary" id="emptyPackBtn">导入应用包</button>
+            <button class="ap-btn" id="emptyComfyBtn">去导入工作流</button>
+            <button class="ap-btn" id="emptyExternalBtn">去模型接入</button>
+          </div>
+          <small class="ap-hint">插件安装的应用会自动显示在这里。</small>
+        </div>
+        <div class="ap-empty-skeleton" aria-hidden="true">
+          <div class="ap-sk-card"><i class="ap-sk-cover"></i><i class="ap-sk-line w70"></i><i class="ap-sk-line w40"></i></div>
+          <div class="ap-sk-card"><i class="ap-sk-cover"></i><i class="ap-sk-line w60"></i><i class="ap-sk-line w45"></i></div>
+          <div class="ap-sk-card"><i class="ap-sk-cover"></i><i class="ap-sk-line w75"></i><i class="ap-sk-line w35"></i></div>
+          <div class="ap-sk-card"><i class="ap-sk-cover"></i><i class="ap-sk-line w55"></i><i class="ap-sk-line w40"></i></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 编辑应用门面：封面 / 名称 / 说明 / 分类标签 -->
+<div class="ap-modal" id="editModal" hidden>
+  <div class="ap-modal-mask" data-act="close"></div>
+  <div class="ap-modal-card">
+    <div class="ap-modal-head"><strong>编辑应用</strong><button class="ap-x" data-act="close" type="button">×</button></div>
+    <div class="ap-modal-body">
+      <label class="ap-field"><span>应用名称</span><input id="edLabel" type="text" maxlength="60"></label>
+      <label class="ap-field"><span>说明（它解决什么问题）</span><textarea id="edDesc" rows="3" maxlength="300" placeholder="比如：电商白底图一键生成，冷色调专业布光"></textarea></label>
+      <label class="ap-field"><span>分类标签（逗号分隔，二级分组）</span><input id="edTags" type="text" placeholder="文生图, 海报, 电商"></label>
+      <div class="ap-field"><span>自定义封面 / 效果展示图</span>
+        <div class="ap-cover-row">
+          <div class="ap-cover-preview" id="edCoverPreview"><span>无封面</span></div>
+          <div class="ap-cover-tools">
+            <label class="btn ghost ap-upload">上传图片<input type="file" id="edCoverFile" accept="image/*" hidden></label>
+            <button class="btn ghost" type="button" id="edCoverClear">清除封面</button>
+            <small>也可在应用页「立即运行」后，把本次结果设为效果示例。</small>
+          </div>
+        </div>
+        <input type="hidden" id="edCover">
+      </div>
+    </div>
+    <div class="ap-modal-foot">
+      <button class="btn ghost" type="button" data-act="close">取消</button>
+      <button class="btn primary" type="button" id="edSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 转内置成功：设默认就在本页完成，不再跳配置页 -->
+<div class="ap-modal" id="promoteModal" hidden>
+  <div class="ap-modal-mask" data-act="close-promote"></div>
+  <div class="ap-modal-card ap-promote-done">
+    <div class="ap-modal-head"><strong>已转为内置模型</strong><button class="ap-x" data-act="close-promote" type="button">×</button></div>
+    <div class="ap-modal-body">
+      <p class="ap-done-lead"><b id="promoteName"></b> 已进入内置清单，画布提示词面板会按它自己的参数动态显示。</p>
+      <p class="ap-done-hint">想让新建画布节点默认就用它，在这里一步设好，不必再去别的页面找槽位。</p>
+      <div class="ap-done-check"><label><input type="checkbox" id="promoteSetDefault" checked><span>顺带设为该能力槽位的默认</span></label></div>
+    </div>
+    <div class="ap-modal-foot">
+      <button class="btn ghost" type="button" data-act="close-promote">稍后再说</button>
+      <button class="btn primary" type="button" id="promoteGo">设为默认</button>
+    </div>
+  </div>
+</div>
+
+<div class="ap-toast" id="toast" hidden></div>
+<!-- 应用工厂向导由 app-studio.js 挂到 #studioMount（三步弹层，见 AGENTS.md 4.4） -->
+<div id="studioMount"></div>
+<script src="/static/js/app-nav.js"></script>
+  <!-- 全站确认弹窗：删除/批量操作统一走它，不再弹系统 confirm -->
+  <script src="/static/js/canvas-dialog.js"></script>
+  <script src="/static/js/apps.js"></script>
+  <script src="/static/js/dependency-panel.js"></script>
+  <script src="/static/js/app-exec.js"></script>
+  <script src="/static/js/app-studio.js"></script>
+  <!-- 全局导入弹窗：应用页就地打开，不再跳到互通页（AGENTS 10.3） -->
+  <script src="/static/js/import-simple.js"></script>
+  <link rel="stylesheet" href="/static/css/app-nav.css">
+  <link rel="stylesheet" href="/static/css/app-exec.css">
+  <link rel="stylesheet" href="/static/css/app-studio.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

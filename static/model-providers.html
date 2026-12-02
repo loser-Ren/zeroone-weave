@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>模型接入 · 厂商与协议</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/app-nav.css">
+<link rel="stylesheet" href="/static/css/model-providers.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">模型接入 · 厂商与协议</div>
+      </div>
+    </div>
+    <div class="side-scroll" id="appNav"></div>
+    <div class="side-foot">
+      <div class="side-meta"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>模型接入</h1>
+      <span class="count" id="mpCount">读取中…</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" type="button" id="mpMigrate"
+              title="把老 external_models.json 里登记的服务商与模型导进来（可重复点，不会重复导入）">
+        导入旧配置
+      </button>
+      <button class="btn ghost" type="button" data-act="new-adv"
+              title="不用预设，直接填完整表单（协议 JSON、多模态声明、认证细节）">
+        手动填写
+      </button>
+      <button class="btn primary" type="button" data-act="new"
+              title="先挑厂商：地址、认证与策略按内置预设带出来，只需填 Key">
+        ＋ 新建连接
+      </button>
+    </header>
+
+    <div class="mp-body">
+      <div class="mp-intro">
+        <div>
+          <h2>一家厂商 = 一条连接 + 若干模型 + 一份协议。</h2>
+          <p>连接管「这家是谁、怎么鉴权、根地址在哪」，模型管「它下面哪个型号干什么用」，
+            协议管「这一次生成要发什么、结果从哪里取」。三样分开之后，加一家中转站只需要填一条连接，
+            不用改代码。<b>Key 只写不读</b>：保存后界面只回显末四位，任何接口都不会返回明文。</p>
+        </div>
+        <div class="mp-stat">
+          <div><b id="statProviders">0</b><span>连接</span></div>
+          <div><b id="statModels">0</b><span>模型</span></div>
+          <div><b id="statKeys">0</b><span>已配 Key</span></div>
+        </div>
+      </div>
+
+      <div class="mp-alert" id="backendAlert" hidden>服务是旧进程，缺少模型接入能力，请重启服务后再试。</div>
+      <div class="mp-alert" id="genWired" hidden>这个服务进程还没把「模型接入」接进生成链路：登记完的连接和模型，画布与 AI 应用里暂时看不到。重启服务后自动生效。</div>
+
+      <div id="mpForm"></div>
+
+      <div class="mp-filter" id="mpDomains"></div>
+
+      <div class="mp-list-head">
+        <b>全部连接</b>
+        <span class="mp-list-hint" id="mpListHint"></span>
+      </div>
+      <div id="mpList" class="mp-list"><div class="mp-empty">读取中…</div></div>
+
+      <p class="mp-foot">
+        协议里的密钥变量在保存时会被拒绝——Key 只在发请求那一刻由后端注入，模板里永远不出现。
+        「本地预览」不联网、不打厂商接口，跑的是生产同一套渲染，用来核对地址与字段。
+        这是模型与协议的唯一边界：执行端（原「渠道」页）只管 ComfyUI 机器，插件只管扩展，
+        AI 应用只管消费。历史上散在别处的登记用上面的「导入旧配置」一次性搬进来，旧表保留只读。
+      </p>
+    </div>
+  </main>
+</div>
+
+<div class="pm-toast" id="toast" hidden></div>
+<script src="/static/js/app-nav.js"></script>
+<script src="/static/js/provider-wizard.js"></script>
+<script src="/static/js/canvas-dialog.js"></script>
+<script src="/static/js/model-providers.js"></script>
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

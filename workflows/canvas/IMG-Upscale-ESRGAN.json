@@ -1,0 +1,49 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example_input_image.png"
+    },
+    "_meta": {
+      "title": "输入图片"
+    }
+  },
+  "2": {
+    "class_type": "UpscaleModelLoader",
+    "inputs": {
+      "model_name": "model-upscale-1.safetensors"
+    },
+    "_meta": {
+      "title": "超分模型"
+    }
+  },
+  "3": {
+    "class_type": "ImageUpscaleWithModel",
+    "inputs": {
+      "upscale_model": [
+        "2",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "超分放大"
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "upscale/%year%%month%%day%-%hour%%minute%%second%"
+    },
+    "_meta": {
+      "title": "保存超分结果"
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "$comment": "壳能力契约表：前端据此判断「这个能力现在有没有、没有时怎么退」。前端只读本文件，不硬编码命令名——命令改名只需改这里和 Rust 两处。新增原生命令时三处要同步：commands.rs、src-tauri/build.rs 的 commands 列表、本文件。命名约定见 commands.rs 头注释：desktop_ 前缀 = 壳自身状态，动词短语 = 动用户资产。",
+  "version": 1,
+  "bridge": "__TINGYIN_CANVAS_DESKTOP__",
+  "readyEvent": "tingyin-canvas-desktop-ready",
+  "commands": {
+    "info": {
+      "tauriCommand": "desktop_info",
+      "returns": "{ isDesktop, version, backendUrl, dataRoot, dataRootSource, platform }",
+      "scopes": ["read"],
+      "webFallback": "返回 null：浏览器里没有壳信息，页面按原逻辑判断",
+      "status": "stable"
+    },
+    "ping": {
+      "tauriCommand": "desktop_ping",
+      "returns": "string",
+      "scopes": ["diagnostics"],
+      "webFallback": "不调用（bridge 不存在）",
+      "status": "stable"
+    },
+    "windowSize": {
+      "tauriCommand": "desktop_window_size",
+      "args": "req: { width, height, ratio? } | null（null = 只读当前档位）",
+      "returns": "{ targetWidth, targetHeight, width, height, ratio, hasPrefs }",
+      "scopes": ["window.size"],
+      "webFallback": "不调用：浏览器窗口尺寸由浏览器决定，设置页那一块整块 hidden",
+      "status": "stable"
+    },
+    "revealPath": {
+      "tauriCommand": "reveal_path",
+      "args": "path: string（绝对路径，必须在白名单根内）",
+      "scopes": ["fs.reveal"],
+      "webFallback": "无对应能力：改为在页面里展示路径文本，提示用户手动打开",
+      "status": "stable"
+    },
+    "pickFiles": {
+      "tauriCommand": "pick_files",
+      "args": "opts: { multiple?, directory?, name?, extensions? }",
+      "returns": "string[]（取消为空数组）",
+      "scopes": ["fs.pick"],
+      "webFallback": "退回 <input type=file>；拿不到真实路径时只上传文件内容",
+      "status": "stable"
+    },
+    "saveTextAs": {
+      "tauriCommand": "save_text_as",
+      "args": "opts: { defaultName, content, extension? }",
+      "returns": "string | null（取消为 null）",
+      "scopes": ["fs.write.user-chosen"],
+      "webFallback": "退回 Blob + <a download> 下载，落在浏览器下载目录",
+      "status": "stable"
+    },
+    "openExternal": {
+      "tauriCommand": "open_external",
+      "args": "url: string（仅 http/https）",
+      "scopes": ["shell.open-url"],
+      "webFallback": "window.open(url, '_blank')",
+      "status": "stable"
+    },
+    "checkUpdate": {
+      "tauriCommand": "check_update",
+      "returns": "{ available, current, version, notes }",
+      "scopes": ["update.read"],
+      "webFallback": "不调用：浏览器里没有安装包可换，设置弹窗的「更新」整块不显示",
+      "status": "stable"
+    },
+    "installUpdate": {
+      "tauriCommand": "install_update",
+      "returns": "Promise<void>（成功即被安装器重启，通常不会 resolve）",
+      "events": ["desktop://update-progress → { downloaded, total }"],
+      "scopes": ["update.install"],
+      "webFallback": "无对应能力",
+      "status": "stable"
+    }
+  },
+  "dataRootPolicy": {
+    "$comment": "壳启动时按此优先级决定 SIMPLE_HOME，详见 src-tauri/src/home.rs。",
+    "order": ["backend.homeOverride", "已有画布的应用数据目录", "旧数据根（reuseLegacy）", "全新应用数据目录"],
+    "note": "复用旧数据根而不是复制：画布 JSON 只存相对路径，素材在 assets/ 下，拷贝必然裂图。"
+  },
+  "pending": {
+    "$comment": "M4 还要补的扩展点，先占位，实现后移到 commands。",
+    "driverPlugin": "resource_spec.DRIVERS 里 driver=plugin 的 handler 仍是 toast 占位，需要 iframe 分派 + effect 委托",
+    "jobControl": "长任务（跑片）缺桌面通知与托盘进度，M4 再做"
+  }
+}

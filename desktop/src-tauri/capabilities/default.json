@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "加载页（壳内本地源）的权限。远程画布页的权限在 canvas-remote.json，两者刻意分开：本地源能用的，远程源不一定该有。",
+  "windows": ["main"],
+  "permissions": ["core:default", "desktop:default"]
+}

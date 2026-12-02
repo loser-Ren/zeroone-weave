@@ -1,0 +1,971 @@
+{
+  "spec_version": 2,
+  "description": "标准变量字典（唯一真相源）。工作流只能声明自己支持其中哪些变量，不得自造语义重复的新变量；确实需要工作流特有的参数，只能进 custom 层（每个工作流 ≤ 3 个）。",
+  "rules": {
+    "custom_quota": 2,
+    "standard_quota": 24,
+    "id_pattern": "^[a-z][a-z0-9_]{1,31}$",
+    "locked_reason_required": true,
+    "kinds_note": "kinds = 这个变量对哪些产物才有意义（image / video / audio）。出图片的工作流不会出现「时长」，出视频的不会出现「批量」；没写 kinds 的变量不按产物限制（跨模态通用项）。"
+  },
+  "groups": {
+    "text": "文本",
+    "media": "媒体输入",
+    "size": "尺寸",
+    "time": "时长与帧",
+    "sampling": "采样",
+    "post": "后处理"
+  },
+  "vars": [
+    {
+      "id": "prompt",
+      "kinds": [
+        "image",
+        "video",
+        "audio"
+      ],
+      "group": "text",
+      "type": "text",
+      "label": "提示词",
+      "note": "主提示词。全项目只有一个主提示词槽，六段式/分镜表都写在这里。",
+      "max_len": 8000,
+      "aliases": [
+        "value",
+        "text",
+        "prompt",
+        "global_prompt",
+        "instruction",
+        "positive"
+      ],
+      "classes": [
+        "PrimitiveStringMultiline",
+        "CLIPTextEncode",
+        "Text Multiline",
+        "PrimitiveString",
+        "String Literal",
+        "PrimitiveStringMultiline //Inspire"
+      ],
+      "hint_aliases": [
+        "场景",
+        "角色",
+        "画面",
+        "正向",
+        "剧情",
+        "negative",
+        "负面",
+        "system"
+      ],
+      "strong_aliases": [
+        "prompt",
+        "global_prompt",
+        "instruction",
+        "positive"
+      ]
+    },
+    {
+      "id": "negative_prompt",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "text",
+      "type": "text",
+      "label": "负面提示词",
+      "note": "没有独立负面槽时留空，禁止把负面词塞进 prompt 里用括号写。",
+      "max_len": 4000,
+      "aliases": [
+        "text",
+        "value",
+        "negative"
+      ],
+      "classes": [
+        "CLIPTextEncode"
+      ],
+      "hint_aliases": [
+        "negative",
+        "负面"
+      ],
+      "strong_aliases": [
+        "negative_prompt"
+      ]
+    },
+    {
+      "id": "system_prompt",
+      "group": "text",
+      "type": "text",
+      "label": "系统提示词",
+      "note": "仅 LLM 类工作流使用。",
+      "max_len": 4000,
+      "aliases": [
+        "system_prompt"
+      ],
+      "classes": []
+    },
+    {
+      "id": "input_image",
+      "kinds": [
+        "image"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "输入图",
+      "note": "单图编辑/放大的底图。多图场景用 ref_image_N。",
+      "slot": {
+        "kind": "image",
+        "index": 0,
+        "loader": "LoadImage",
+        "node_input": "image"
+      },
+      "aliases": [
+        "image"
+      ],
+      "classes": [
+        "LoadImage"
+      ]
+    },
+    {
+      "id": "mask",
+      "kinds": [
+        "image"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "蒙版",
+      "note": "约定：透明区=重绘区（alpha 语义），白/黑语义由适配层转换，不在工作流里改。",
+      "slot": {
+        "kind": "image",
+        "index": 1,
+        "loader": "LoadImage",
+        "node_input": "image"
+      },
+      "aliases": [
+        "image",
+        "mask"
+      ],
+      "classes": [
+        "LoadImage"
+      ]
+    },
+    {
+      "id": "source_video",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "video",
+      "label": "源视频",
+      "note": "超分/转绘/口型重制的输入视频。",
+      "slot": {
+        "kind": "video",
+        "index": 0,
+        "loader": "LoadVideo",
+        "node_input": "file"
+      },
+      "aliases": [
+        "file",
+        "video"
+      ],
+      "classes": [
+        "LoadVideo",
+        "VHS_LoadVideo"
+      ],
+      "strong_aliases": [
+        "source_video"
+      ]
+    },
+    {
+      "id": "context_video",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "video",
+      "label": "接续源视频",
+      "note": "上一段成片，只取其尾部若干帧钉进新段开头（段间锚点），不当 <Video N> 参考内容用。与 source_video（超分/转绘的输入视频）语义不同：这个决定接缝，那个决定内容。",
+      "slot": {
+        "kind": "video",
+        "index": 0,
+        "loader": "LoadVideo",
+        "node_input": "file"
+      },
+      "aliases": [
+        "context_video"
+      ],
+      "classes": [
+        "LoadVideo"
+      ],
+      "strong_aliases": [
+        "context_video"
+      ]
+    },
+    {
+      "id": "source_audio",
+      "kinds": [
+        "audio",
+        "video"
+      ],
+      "group": "media",
+      "type": "audio",
+      "label": "源音频",
+      "note": "音色克隆/配音驱动。",
+      "slot": {
+        "kind": "audio",
+        "index": 0,
+        "loader": "LoadAudio",
+        "node_input": "audio"
+      },
+      "aliases": [
+        "audio"
+      ],
+      "classes": [
+        "LoadAudio"
+      ]
+    },
+    {
+      "id": "drive_audio",
+      "kinds": [
+        "audio",
+        "video"
+      ],
+      "group": "media",
+      "type": "audio",
+      "label": "口型驱动音频",
+      "note": "lock_source 模式下口型唯一跟随的音频轨，必须与成片音轨同源。",
+      "slot": {
+        "kind": "audio",
+        "index": 0,
+        "loader": "LoadAudio",
+        "node_input": "drive_audio"
+      },
+      "aliases": [
+        "drive_audio"
+      ],
+      "classes": [],
+      "strong_aliases": [
+        "drive_audio"
+      ]
+    },
+    {
+      "id": "first_frame",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "首帧图",
+      "note": "软条件，不是硬关键帧；必须与 aspect_ratio 同比例，否则首帧会被拉伸。",
+      "slot": {
+        "kind": "image",
+        "index": 0,
+        "loader": "LoadImage",
+        "node_input": "image"
+      },
+      "aliases": [
+        "first_frame"
+      ],
+      "classes": [],
+      "strong_aliases": [
+        "first_frame"
+      ]
+    },
+    {
+      "id": "last_frame",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "尾帧图",
+      "note": "软条件；本地实现是 cover-crop，比例不一致会被裁切。",
+      "slot": {
+        "kind": "image",
+        "index": 1,
+        "loader": "LoadImage",
+        "node_input": "image"
+      },
+      "aliases": [
+        "last_frame"
+      ],
+      "classes": [],
+      "strong_aliases": [
+        "last_frame"
+      ]
+    },
+    {
+      "id": "ref_image_1",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 1",
+      "note": "对应提示词里的 <Picture 1>。序号从 1 起，按类型各自编号。",
+      "slot": {
+        "kind": "ref_image",
+        "index": 0,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_0"
+      },
+      "aliases": [
+        "ref_images.ref_image_0"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_2",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 2",
+      "slot": {
+        "kind": "ref_image",
+        "index": 1,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_1"
+      },
+      "aliases": [
+        "ref_images.ref_image_1"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_3",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 3",
+      "slot": {
+        "kind": "ref_image",
+        "index": 2,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_2"
+      },
+      "aliases": [
+        "ref_images.ref_image_2"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_4",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 4",
+      "slot": {
+        "kind": "ref_image",
+        "index": 3,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_3"
+      },
+      "aliases": [
+        "ref_images.ref_image_3"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_5",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 5",
+      "slot": {
+        "kind": "ref_image",
+        "index": 4,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_4"
+      },
+      "aliases": [
+        "ref_images.ref_image_4"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_6",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 6",
+      "slot": {
+        "kind": "ref_image",
+        "index": 5,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_5"
+      },
+      "aliases": [
+        "ref_images.ref_image_5"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_7",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 7",
+      "slot": {
+        "kind": "ref_image",
+        "index": 6,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_6"
+      },
+      "aliases": [
+        "ref_images.ref_image_6"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_8",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 8",
+      "slot": {
+        "kind": "ref_image",
+        "index": 7,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_7"
+      },
+      "aliases": [
+        "ref_images.ref_image_7"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_9",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "media",
+      "type": "image",
+      "label": "参考图 9",
+      "slot": {
+        "kind": "ref_image",
+        "index": 8,
+        "loader": "LoadImage",
+        "node_input": "ref_images.ref_image_8"
+      },
+      "aliases": [
+        "ref_images.ref_image_8"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_video_1",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "video",
+      "label": "参考视频 1",
+      "note": "对应 <Video 1>。2-15s、≥5 帧。",
+      "slot": {
+        "kind": "ref_video",
+        "index": 0,
+        "loader": "LoadVideo",
+        "node_input": "ref_videos.ref_video_0"
+      },
+      "aliases": [
+        "ref_videos.ref_video_0"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_video_2",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "video",
+      "label": "参考视频 2",
+      "slot": {
+        "kind": "ref_video",
+        "index": 1,
+        "loader": "LoadVideo",
+        "node_input": "ref_videos.ref_video_1"
+      },
+      "aliases": [
+        "ref_videos.ref_video_1"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_video_3",
+      "kinds": [
+        "video"
+      ],
+      "group": "media",
+      "type": "video",
+      "label": "参考视频 3",
+      "slot": {
+        "kind": "ref_video",
+        "index": 2,
+        "loader": "LoadVideo",
+        "node_input": "ref_videos.ref_video_2"
+      },
+      "aliases": [
+        "ref_videos.ref_video_2"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_audio_1",
+      "kinds": [
+        "video",
+        "audio"
+      ],
+      "group": "media",
+      "type": "audio",
+      "label": "参考音频 1",
+      "note": "对应 <Audio 1>；口型贴轨场景改用 drive_audio。",
+      "slot": {
+        "kind": "ref_audio",
+        "index": 0,
+        "loader": "LoadAudio",
+        "node_input": "ref_audios.ref_audio_0"
+      },
+      "aliases": [
+        "ref_audios.ref_audio_0"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_audio_2",
+      "kinds": [
+        "video",
+        "audio"
+      ],
+      "group": "media",
+      "type": "audio",
+      "label": "参考音频 2",
+      "slot": {
+        "kind": "ref_audio",
+        "index": 1,
+        "loader": "LoadAudio",
+        "node_input": "ref_audios.ref_audio_1"
+      },
+      "aliases": [
+        "ref_audios.ref_audio_1"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_audio_3",
+      "kinds": [
+        "video",
+        "audio"
+      ],
+      "group": "media",
+      "type": "audio",
+      "label": "参考音频 3",
+      "slot": {
+        "kind": "ref_audio",
+        "index": 2,
+        "loader": "LoadAudio",
+        "node_input": "ref_audios.ref_audio_2"
+      },
+      "aliases": [
+        "ref_audios.ref_audio_2"
+      ],
+      "classes": []
+    },
+    {
+      "id": "aspect_ratio",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "size",
+      "type": "enum",
+      "label": "画面比例",
+      "note": "枚举值必须是 ComfyUI 下拉的逐字全文，不能用 16:9 这种简写，否则 value not in list。",
+      "default": "16:9 (Widescreen)",
+      "options": [
+        "16:9 (Widescreen)",
+        "9:16 (Portrait Widescreen)",
+        "1:1 (Square)",
+        "4:3 (Standard)",
+        "3:4 (Portrait Standard)",
+        "21:9 (Ultrawide)",
+        "2:3 (Portrait Photo)",
+        "3:2 (Photo)"
+      ],
+      "aliases": [
+        "aspect_ratio"
+      ],
+      "classes": [
+        "ResolutionSelector"
+      ]
+    },
+    {
+      "id": "megapixels",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "size",
+      "type": "float",
+      "label": "百万像素",
+      "default": 0.7,
+      "min": 0.1,
+      "max": 16,
+      "step": 0.1,
+      "aliases": [
+        "megapixels",
+        "mode.megapixels"
+      ],
+      "classes": [
+        "ResolutionSelector",
+        "MiniMaxH3TiledSampler",
+        "ImageScaleToTotalPixels"
+      ]
+    },
+    {
+      "id": "width",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "size",
+      "type": "int",
+      "label": "宽",
+      "default": 1024,
+      "min": 64,
+      "max": 4096,
+      "step": 8,
+      "note": "与 aspect_ratio/megapixels 互斥；同时给以宽高为准。",
+      "aliases": [
+        "width"
+      ],
+      "classes": []
+    },
+    {
+      "id": "height",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "size",
+      "type": "int",
+      "label": "高",
+      "default": 1024,
+      "min": 64,
+      "max": 4096,
+      "step": 8,
+      "aliases": [
+        "height"
+      ],
+      "classes": []
+    },
+    {
+      "id": "batch_size",
+      "kinds": [
+        "image"
+      ],
+      "group": "size",
+      "type": "int",
+      "label": "批量",
+      "default": 1,
+      "min": 1,
+      "max": 8,
+      "step": 1,
+      "note": "16GB 显存先单张串行，>1 需实测。",
+      "aliases": [
+        "batch_size"
+      ],
+      "classes": [
+        "EmptyLatentImage",
+        "EmptySD3LatentImage",
+        "EmptySdxlLatentImage"
+      ]
+    },
+    {
+      "id": "duration_seconds",
+      "kinds": [
+        "video"
+      ],
+      "group": "time",
+      "type": "float",
+      "label": "时长（秒）",
+      "default": 5,
+      "min": 1,
+      "max": 15,
+      "step": 0.5,
+      "note": "秒是唯一对外单位；内部帧数按 scale 换算器落到 17k+5 网格，禁止让用户填帧数。",
+      "aliases": [
+        "value",
+        "duration",
+        "seconds"
+      ],
+      "classes": [
+        "PrimitiveFloat",
+        "PrimitiveInt",
+        "FloatConstant",
+        "INTConstant",
+        "Float",
+        "Int",
+        "PrimitiveNode"
+      ],
+      "hint_aliases": [
+        "duration",
+        "second",
+        "秒"
+      ],
+      "strong_aliases": [
+        "duration",
+        "seconds"
+      ]
+    },
+    {
+      "id": "total_frames",
+      "kinds": [
+        "video"
+      ],
+      "group": "time",
+      "type": "int",
+      "label": "总帧数",
+      "min": 5,
+      "max": 2000,
+      "step": 1,
+      "note": "只有分镜表类工作流暴露；单段工作流用 duration_seconds。",
+      "aliases": [
+        "total_frames"
+      ],
+      "classes": [],
+      "strong_aliases": [
+        "total_frames"
+      ]
+    },
+    {
+      "id": "fps",
+      "kinds": [
+        "video"
+      ],
+      "group": "time",
+      "type": "int",
+      "label": "帧率",
+      "default": 24,
+      "min": 8,
+      "max": 60,
+      "step": 1,
+      "note": "H3 原生 24fps；改帧率会改变时长语义，除超分/转码外锁定。",
+      "aliases": [
+        "frame_rate",
+        "fps"
+      ],
+      "classes": [
+        "CreateVideo",
+        "VHS_VideoCombine"
+      ]
+    },
+    {
+      "id": "seed",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "sampling",
+      "type": "int",
+      "label": "随机种子",
+      "default": -1,
+      "min": -1,
+      "max": 9007199254740991,
+      "step": 1,
+      "random": true,
+      "note": "-1 = 每次随机（后端落地成真实随机数）；显式给值必须原样使用，不许被随机化覆盖。",
+      "aliases": [
+        "seed",
+        "noise_seed"
+      ],
+      "classes": [
+        "KSampler",
+        "KSamplerAdvanced",
+        "RandomNoise",
+        "Seed (rgthree)",
+        "Seed"
+      ]
+    },
+    {
+      "id": "steps",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "sampling",
+      "type": "int",
+      "label": "采样步数",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "note": "turbo LoRA 下 4-8 步；改步数必须同时改 scheduler，故多数工作流锁定。",
+      "aliases": [
+        "steps"
+      ],
+      "classes": [
+        "KSampler",
+        "KSamplerAdvanced",
+        "BasicScheduler",
+        "RandomNoise"
+      ]
+    },
+    {
+      "id": "cfg",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "sampling",
+      "type": "float",
+      "label": "引导强度",
+      "min": 0,
+      "max": 30,
+      "step": 0.1,
+      "aliases": [
+        "cfg"
+      ],
+      "classes": [
+        "KSampler",
+        "KSamplerAdvanced",
+        "BasicGuider"
+      ]
+    },
+    {
+      "id": "denoise",
+      "kinds": [
+        "image",
+        "video"
+      ],
+      "group": "sampling",
+      "type": "float",
+      "label": "重绘幅度",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "aliases": [
+        "denoise"
+      ],
+      "classes": []
+    },
+    {
+      "id": "ref_image_size",
+      "kinds": [
+        "video"
+      ],
+      "group": "post",
+      "type": "enum",
+      "label": "参考图精度档",
+      "default": "match",
+      "note": "match=按生成像素缩（快）；max=2048 短边（身份最准，大图慢数倍）。",
+      "options": [
+        "match",
+        "max"
+      ],
+      "aliases": [
+        "ref_image_size"
+      ],
+      "classes": []
+    },
+    {
+      "id": "upscale",
+      "kinds": [
+        "image"
+      ],
+      "group": "post",
+      "type": "float",
+      "label": "放大倍数",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 0.5,
+      "aliases": [
+        "resize_type.multiplier",
+        "upscale_by"
+      ],
+      "classes": [
+        "ResizeImageMaskNode",
+        "ImageScaleBy",
+        "LatentUpscaleBy"
+      ]
+    },
+    {
+      "id": "upscale_enabled",
+      "kinds": [
+        "image"
+      ],
+      "label": "二采升格",
+      "type": "bool",
+      "default": true,
+      "note": "开=先一采再 latent 放大做二次采样，出高清；关=一采 latent 直接解码，省 2-3 倍时间。只有带二采链的工作流支持。"
+    },
+    {
+      "id": "sharpen",
+      "kinds": [
+        "image"
+      ],
+      "group": "post",
+      "type": "float",
+      "label": "锐化",
+      "default": 0,
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "aliases": [
+        "sharpen"
+      ],
+      "classes": [
+        "ImageSharpen"
+      ]
+    }
+  ],
+  "profiles": {
+    "libtv": {
+      "title": "H3 默认开放面（对齐 LibTV 视频节点）",
+      "note": "LibTV 视频节点上能点的只有：提示词、时长、画幅、清晰度、参考素材顺序、接续源。采样步数/CFG/denoise/参考精度档/总帧数/输出设置一律固定，要放开必须显式登记例外。",
+      "custom_quota": 2,
+      "expose": [
+        "prompt",
+        "duration_seconds",
+        "aspect_ratio",
+        "megapixels",
+        "seed",
+        "first_frame",
+        "last_frame",
+        "drive_audio",
+        "context_video",
+        "ref_image_*",
+        "ref_video_*",
+        "ref_audio_*"
+      ]
+    },
+    "full": {
+      "title": "全量开放（自建或图像模板）",
+      "note": "不按开放面收窄：仍受标准变量字典、类型范围与 custom 配额约束。",
+      "custom_quota": 2,
+      "expose": [
+        "*"
+      ]
+    }
+  }
+}

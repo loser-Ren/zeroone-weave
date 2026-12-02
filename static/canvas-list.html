@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>画布管理</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/canvas-list.css">
+<link rel="stylesheet" href="/static/css/canvas-project-transfer.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">画布管理 · 无限画布</div>
+      </div>
+    </div>
+
+    <div class="side-scroll">
+      <!-- 两级信息架构：项目（本页主对象）+ 全局导航。两块之间用 .nav-divider 分隔，
+           避免「新建项目」和导航项挤成一条平铺的长名单（用户 2026-11-17 反馈无层级）。 -->
+      <div class="side-group">项目</div>
+      <button class="side-item on" data-project="" id="projectAll">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+        <span>全部画布</span><em id="projectAllCount">0</em>
+      </button>
+      <div id="projectList"></div>
+      <button class="side-item side-add" id="newProjectBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg>
+        <span>新建项目</span>
+      </button>
+      <!-- 项目对象区 / 全局导航区之间的分隔线 -->
+      <div class="nav-divider"></div>
+      <!-- data-hide-current：上面已有「全部画布」，导航里同一页的条目不再重复 -->
+      <div id="appNav" data-hide-current="1"></div>
+    </div>
+
+    <div class="side-foot">
+      <button class="side-item" id="trashEntry">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
+        <span>回收站</span><em id="trashCount">0</em>
+      </button>
+      <div class="side-meta" title="版本与作者由服务端 /api/status 提供">
+        <span id="appVersion">v0.1.0</span>
+        <span class="side-meta-dot">·</span>
+        <span id="appAuthor">getway</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="boardTitle">全部画布</h1>
+      <span class="count" id="boardCount">0 台</span>
+      <div class="spacer"></div>
+      <label class="field" style="width:210px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="searchInput" placeholder="搜索画布标题" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="menu-wrap">
+        <!-- 主按钮直接开 .zip 选择器（默认口径：画布 + 素材一起走包）；
+             右侧小箭头才是「换一种导入方式」，JSON 降级为高级选项。 -->
+        <button class="btn ghost split-main" id="importBtn" title="导入 .zip 画布包（画布 + 素材）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11M8 11l4 4 4-4M4 19h16"/></svg>导入
+        </button>
+        <button class="btn ghost split-caret" id="importMoreBtn" aria-haspopup="true"
+                aria-expanded="false" title="更多导入方式">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="menu-pop" id="importMenu" hidden>
+          <button data-import="zip">
+            <b>全量导入包（.zip）<em class="tag-ok">推荐</em></b>
+            <small>画布 + 素材一起恢复，整机迁移 / 交接都用这个</small>
+          </button>
+          <button data-import="json">
+            <b>单个画布 JSON</b>
+            <small>旧文件或只要画布结构；不含素材，图片会缺</small>
+          </button>
+          <div class="menu-sep"></div>
+          <button data-import="history">
+            <b>导入记录</b>
+            <small>查看历史导入、失败明细；刷新页面也不会丢</small>
+          </button>
+        </div>
+      </div>
+      <div class="menu-wrap" id="exportWrap">
+        <!-- 主按钮走默认口径：选了项目就导本项目，没选就导全部；
+             右侧小箭头展开「换一种范围」，单画布在菜单里直接挑。 -->
+        <button class="btn ghost split-main" id="exportBtn" title="导出当前范围（当前项目或全部画布）的画布 + 素材（.zip）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20V9M8 13l4-4 4 4M4 5h16"/></svg>导出
+        </button>
+        <button class="btn ghost split-caret" id="exportMoreBtn" aria-haspopup="true"
+                aria-expanded="false" title="更多导出范围">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="menu-pop" id="exportMenu" hidden>
+          <button data-export="all">
+            <b>全部画布 + 素材 <em class="tag-ok">.zip</em></b>
+            <small>所有画布的完整 JSON 与引用素材，整机备份</small>
+          </button>
+          <button data-export="project" id="exportProjectItem">
+            <b>当前项目 + 素材</b>
+            <small id="exportProjectDesc">先在左侧选中一个项目</small>
+          </button>
+          <button data-export="canvas" id="exportCanvasItem">
+            <b>单画布 + 素材 <em class="tag-ok">.zip</em></b>
+            <small id="exportCanvasDesc">从画布列表里选一台导出</small>
+          </button>
+        </div>
+      </div>
+      <button class="btn primary" id="createBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>新建画布
+      </button>
+    </header>
+
+    <div class="content">
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="emptyState" hidden>
+        <b>还没有画布</b>
+        <small>新建一块画布，或从旧工程导入</small>
+        <button class="btn primary" id="emptyCreate" style="margin-top:6px">新建画布</button>
+      </div>
+    </div>
+
+    <div class="trash-panel" id="trashPanel" hidden>
+      <div class="trash-head">
+        <b>回收站</b>
+        <span>30 天后自动清理</span>
+        <div class="spacer"></div>
+        <button class="icon-btn" id="trashClose" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="trash-list" id="trashList"></div>
+    </div>
+
+    <div class="trash-panel" id="historyPanel" hidden>
+      <div class="trash-head">
+        <b>导入记录</b>
+        <span>服务端执行，刷新页面不会丢；保留最近 100 条</span>
+        <div class="spacer"></div>
+        <button class="icon-btn" id="historyClose" title="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="trash-list" id="historyList"></div>
+    </div>
+  </main>
+</div>
+
+<div class="import-dock" id="importDock" hidden>
+  <div class="dock-head">
+    <b id="dockTitle">导入中…</b>
+    <span id="dockPct">0%</span>
+    <button class="icon-btn" id="dockClose" title="隐藏进度（任务仍在后台继续）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="dock-bar"><i id="dockBar"></i></div>
+  <div class="dock-meta" id="dockMeta"></div>
+  <div class="dock-actions">
+    <button class="btn ghost" id="dockHistory">导入记录</button>
+  </div>
+</div>
+
+<div class="cover-modal" id="coverModal" hidden>
+  <div class="cm-card" role="dialog" aria-modal="true" aria-labelledby="cmTitle">
+    <div class="cm-head">
+      <b id="cmTitle">换封面</b>
+      <div style="flex:1"></div>
+      <button class="icon-btn" id="cmClose" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="cm-body">
+      <div class="cm-sub" id="cmSub"></div>
+      <div class="cm-crop" id="cmCrop" title="按住图片拖动，选择封面上显示的部分">
+        <img id="cmCropImg" alt="封面取景预览">
+        <div class="cm-crop-lines" aria-hidden="true"></div>
+        <span class="cm-crop-empty" id="cmCropEmpty">还没有封面</span>
+      </div>
+      <div class="cm-crop-bar">
+        <span class="cm-crop-tip">按住图片拖动取景，卡片按 16:9 显示</span>
+        <div class="cm-crop-actions">
+          <button type="button" class="btn ghost cm-tool" id="cmFull">查看整图</button>
+          <button type="button" class="btn ghost cm-tool" id="cmCenter">重置居中</button>
+        </div>
+      </div>
+      <div class="cm-label">上传本地图片</div>
+      <label class="btn ghost cm-upload" id="cmUploadBtn">选择图片（PNG / JPG / WebP）<input type="file" id="cmFile" accept="image/*" hidden></label>
+      <div class="cm-label">或从这台画布的素材里选</div>
+      <div class="cm-grid" id="cmGrid"></div>
+    </div>
+    <div class="cm-foot">
+      <button class="btn ghost" id="cmAuto" hidden>恢复自动封面</button>
+      <div style="flex:1"></div>
+      <button class="btn ghost" id="cmCancel">取消</button>
+      <button class="btn" id="cmSave" disabled>保存封面</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" multiple hidden>
+<input type="file" id="importZip" accept=".zip,application/zip" hidden>
+<script src="/static/js/app-nav.js"></script>
+  <script src="/static/js/canvas-dialog.js"></script>
+  <script src="/static/js/canvas-list.js"></script>
+<script src="/static/js/canvas-project-transfer.js"></script>
+<script src="/static/js/side-dist.js"></script>
+  <link rel="stylesheet" href="/static/css/app-nav.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

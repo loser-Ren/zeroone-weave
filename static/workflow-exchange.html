@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>工作流互通</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/workflow-exchange.css">
+<link rel="stylesheet" href="/static/css/workflow-graph-view.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">ComfyUI ⇄ 画布 · 工作流互通</div>
+      </div>
+    </div>
+
+    <div class="side-scroll" id="appNav"></div>
+
+    <div class="side-foot">
+      <div class="side-meta" id="engineState"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+      <div class="side-meta"><span id="appVersion">v0.1.0</span><span class="side-meta-dot">·</span><span id="appAuthor">getway</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>工作流互通</h1>
+      <span class="count" id="sourceCount">读取来源中…</span>
+      <div class="spacer"></div>
+      <div class="we-seg" id="modeSeg" title="切换用户模式，数据不会丢">
+        <button class="on" data-mode="guide">引导模式</button>
+        <button data-mode="expert">专家模式</button>
+      </div>
+      <button class="btn ghost" id="refreshBtn" title="重新读取来源与执行端状态">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v4h-4"/></svg>刷新
+      </button>
+      <a class="btn ghost" href="#models" id="modelAnchor" title="已接入的模型：上线到画布 / 导出回 ComfyUI">已接入模型</a>
+    </header>
+
+    <div class="content we-content">
+      <!-- 方向切换：两个方向共用同一套分析器 -->
+      <section class="we-hero">
+        <div class="we-hero-text">
+          <strong>ComfyUI 和画布之间，来回转</strong>
+          <span id="heroDesc">导入：把 ComfyUI 导出的 JSON 变成一个能在画布里用的模型。全程不用懂节点。</span>
+        </div>
+        <div class="we-tabs" id="dirTabs">
+          <button class="on" data-dir="import">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4M7 9l5-5 5 5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+            ComfyUI → 画布
+          </button>
+          <button data-dir="export">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v12M7 11l5 5 5-5M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+            画布 → ComfyUI
+          </button>
+        </div>
+      </section>
+
+      <!-- 深链提示：从 AI 应用库 / 制作应用向导跳过来时由 exchange.js 显示。
+           讲清「导入只有这一个落点，接进来自动就是应用」，免得用户回去再导一次。 -->
+      <div class="we-from-note" id="fromNote" hidden>
+        <b>只在这里导一次</b>
+        <span>拖一份 ComfyUI json 接进来，画布与 AI 应用库会同时出现它，不用再回应用页「制作应用」。</span>
+      </div>
+
+      <!-- ============================= 导入 ============================= -->
+      <section id="paneImport">
+        <!-- 4.29：导入整个收进全局弹窗（import-simple.js），页面只留一个入口条。
+             「详细导入」切到下面原有的分析 / 映射 / 节点图，专家模式一行不改。 -->
+        <div class="we-card we-import-entry" id="importEntry">
+          <div class="we-card-head"><b>1</b><h2>把工作流接进来</h2>
+            <small>一个弹窗搞定：选类型、拖 json、参数自动配好</small></div>
+          <p class="we-note">在任何页面点「导入工作流」都会弹出同一个窗口；接完画布、模型应用、
+            AI 应用库同时出现，是同一条记录，不用再「制作应用」。要逐参数调、要看节点图，进详细导入。</p>
+          <div class="we-actions">
+            <span class="we-tip">一份 json 只导一次；要定制参数，导入后去「参数面板」</span>
+            <div class="spacer"></div>
+            <button class="btn ghost" id="weDetailBtn" type="button">详细导入</button>
+            <button class="btn primary" id="weImportBtn" type="button" data-import-open>＋ 导入工作流</button>
+          </div>
+        </div>
+        <button class="btn ghost we-back-simple" id="simpleBack" type="button">← 收起详细导入</button>
+
+        <div class="we-card we-legacy">
+          <div class="we-card-head"><b>1</b><h2>给我一份 ComfyUI 工作流</h2><small>两种方式随便挑，一次一份 · 导入后画布与 AI 应用库同时可用</small></div>
+          <div class="we-input-grid">
+            <div class="we-drop" id="drop">
+              <input type="file" id="fileInput" accept=".json,application/json" hidden>
+              <div class="we-drop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg></div>
+              <strong>把 .json 拖到这里，或 <button class="link" id="dropPick">点这里选文件</button></strong>
+              <p>界面格式（nodes/links）与 API 格式（节点号/class_type）都认 · 不超过 8 MB</p>
+            </div>
+            <div class="we-paste">
+              <strong>没有文件？直接粘贴 JSON 文本</strong>
+              <p>粘进来后点「读懂它」，右侧立刻出现工作流预览。</p>
+              <button class="btn ghost" id="pasteToggle">展开粘贴框</button>
+              <div id="pasteWrap" hidden>
+                <textarea id="pasteBox" spellcheck="false" placeholder='把 ComfyUI 导出的 JSON 全文粘进来，例如 {"1": {"class_type": "..."}}'></textarea>
+                <button class="btn primary" id="pasteAnalyze">读懂它</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="we-card we-legacy" id="anCard" hidden>
+          <div class="we-card-head"><b>2</b><h2>我读懂了，先看一眼</h2><small id="anFile">—</small>
+            <div class="spacer"></div><span class="we-link-hint">点参数 ↔ 点节点，左右自动对上</span>
+            <span class="we-summary" id="anSummary"></span>
+          </div>
+
+          <!-- 左侧操作 / 右侧常驻预览：两边共用同一次分析结果，选择状态双向联动 -->
+          <div class="we-an-layout">
+          <div class="we-an-main">
+
+          <!-- 小白：一句话结论 + 风险（引导模式的第一屏，先给结论再看细节） -->
+          <div class="guide-only">
+            <div class="we-verdict" id="verdict"><span class="we-badge" id="verdictBadge">—</span><p id="verdictText">正在分析…</p></div>
+            <ul class="we-bullets" id="bullets"></ul>
+            <div class="we-warn" id="warnList" hidden></div>
+          </div>
+
+          <!-- 引导模式只收起「参数映射」；右侧工作流预览常驻，点节点会自动展开并定位左侧参数 -->
+          <div class="we-foldbar guide-only" id="foldBar">
+            <span id="foldText">参数映射已收起，不影响接入结果；右侧工作流预览一直都在</span>
+            <div class="spacer"></div>
+            <button class="link" id="foldToggle" type="button">展开细看</button>
+          </div>
+
+          <!-- 接入后画布上会出现的控件；节点图放在右侧常驻预览栏 -->
+          <div class="we-preview-grid" id="pvGrid">
+            <div class="we-pv-col we-pv-preview">
+              <div class="we-pv-head">
+                <strong>接入后你会拿到这些控件</strong>
+                <small>这就是画布上会显示的表单，改左边即时反映。</small>
+              </div>
+              <div class="we-live" id="pvLive">
+                <div class="we-live-empty">在参数映射里勾选「开放」后，这里会出现对应的输入框</div>
+              </div>
+              <div class="we-live-foot" id="pvLiveFoot" hidden></div>
+            </div>
+          </div>
+
+          <!-- 参数映射：一行一个字段，勾选=开放给用户，中文名/默认值/类型都能改 -->
+          <div class="we-map-card" id="mapCard">
+            <div class="we-map-head">
+              <div>
+                <strong>参数映射</strong>
+                <small>决定哪些参数让你调、叫什么名字、默认填什么。不勾就是固定值，接入后改不了。</small>
+              </div>
+              <div class="spacer"></div>
+              <span class="we-map-stat" id="mapStat">—</span>
+              <button class="btn mini" id="mapReset" type="button">恢复建议</button>
+            </div>
+            <div class="we-map-legend">
+              <span><i class="dot open"></i>开放给用户</span>
+              <span><i class="dot fixed"></i>固定（模板原值）</span>
+              <span><i class="dot link"></i>由连线决定，不能改</span>
+            </div>
+            <div class="we-map-list" id="mapList"></div>
+            <div class="we-map-empty" id="mapEmpty" hidden>这份工作流没有可配置的字段，所有输入都来自连线。</div>
+          </div>
+
+          <!-- 高级：节点表 + 映射表 + 可编辑契约 / 原始 JSON -->
+          <div class="expert-only">
+            <div class="we-subtabs" id="expertTabs">
+              <button class="on" data-tab="nodes">节点表</button>
+              <button data-tab="mapping">参数映射</button>
+              <button data-tab="contract">契约 JSON</button>
+              <button data-tab="raw">工作流 JSON</button>
+            </div>
+            <div class="we-tabpane" id="tabNodes">
+              <p class="we-note">每个字段归哪一层：<em>standard</em>=按标准名字调、<em>custom</em>=模板私有参数、<em>locked</em>=固定不可改、<em>free</em>=未暴露。改契约请去「契约 JSON」。</p>
+              <div class="we-table-wrap"><table class="we-table" id="nodeTable"></table></div>
+            </div>
+            <div class="we-tabpane" id="tabMapping" hidden>
+              <p class="we-note">接入后能按这些名字传参；<code>绑定</code>列是它落到哪个节点的哪个输入。</p>
+              <div class="we-table-wrap"><table class="we-table" id="mappingTable"></table></div>
+            </div>
+            <div class="we-tabpane" id="tabContract" hidden>
+              <p class="we-note">改动会随导入一起落盘（先按契约规则校验）。留空 = 用自动反推的结果。</p>
+              <textarea class="we-code" id="contractBox" spellcheck="false"></textarea>
+            </div>
+            <div class="we-tabpane" id="tabRaw" hidden>
+              <p class="we-note">这是转换后的 API 格式。改完点「重新分析」，接入时用的是这份。</p>
+              <textarea class="we-code" id="rawBox" spellcheck="false"></textarea>
+              <button class="btn ghost" id="reAnalyze">按这份 JSON 重新分析</button>
+            </div>
+          </div>
+
+          <div class="we-form">
+            <label class="we-field"><span>接入后叫什么名字</span><input id="imTitle" placeholder="比如：Krea2 单图精修" maxlength="40"></label>
+            <label class="we-field expert-only"><span>模型 id（可选）</span><input id="imId" placeholder="custom/krea2-edit" spellcheck="false"></label>
+            <label class="we-field expert-only"><span>开放面 profile</span><select id="imProfile"><option value="">自动判断</option></select></label>
+            <label class="we-field"><span>绑定到画布节点（可选）</span><select id="imBind"><option value="">先不绑定，之后在画布里选</option></select></label>
+            <label class="we-field expert-only"><span>分类标记</span><input id="imTags" placeholder="人像, 电影感" maxlength="60"></label>
+            <label class="we-field expert-only"><span>一句话说明</span><input id="imDesc" maxlength="120"></label>
+            <label class="we-check expert-only"><input type="checkbox" id="imOverwrite"><span>覆盖同名模型</span></label>
+            <label class="we-check"><input type="checkbox" id="imAutoDesign" checked><span>自动适配参数面板（通用 / 自定义分组 + 固定结构类值，接入后直接可用）</span></label>
+          </div>
+
+          <div class="we-actions">
+            <span class="we-tip" id="imTip">引导模式：只做必要的一步，细节都替你定好了</span>
+            <div class="spacer"></div>
+            <button class="btn ghost expert-only" id="imValidate">校验自定义契约</button>
+            <button class="btn primary" id="imConfirm">接入模型</button>
+          </div>
+          </div><!-- /.we-an-main -->
+
+          <!-- 右侧常驻预览：节点图 + 当前节点 / 参数详情。引导模式也不折叠。 -->
+          <aside class="we-an-aside" id="anAside">
+            <div class="we-an-aside-head">
+              <div>
+                <strong>工作流预览</strong>
+                <small>点节点 / 点参数左右自动对上 · 滚轮缩放 · 拖拽平移 · 框选放大</small>
+              </div>
+              <div class="spacer"></div>
+              <button class="btn mini" id="anFocusClear" type="button" title="清除高亮并恢复全图">清除选择</button>
+            </div>
+
+            <div class="we-pv-col we-pv-graph">
+              <div class="we-pv-head">
+                <strong>节点图</strong>
+                <small>方框是节点，箭头是连线；点方框会在左侧定位这个节点的参数。</small>
+              </div>
+              <div class="we-graph" id="pvGraph">
+                <div class="we-graph-empty" id="pvGraphEmpty">选一份工作流，这里会出现节点图</div>
+                <svg id="pvGraphSvg" hidden></svg>
+              </div>
+              <div class="we-graph-foot">
+                <span id="pvGraphInfo">—</span>
+                <div class="spacer"></div>
+                <button class="btn mini" id="pvGraphFit" type="button">适应窗口</button>
+              </div>
+            </div>
+
+            <div class="we-node-card" id="ndCard">
+              <div class="we-nd-head">
+                <strong id="ndTitle">当前选择</strong>
+                <span class="we-nd-chip" id="ndChip">未选中</span>
+                <div class="spacer"></div>
+                <button class="link" id="ndLocate" type="button" title="在左侧参数映射里定位并聚焦输入框">在左侧定位</button>
+              </div>
+              <div class="we-nd-body" id="ndBody">
+                <p class="we-note">点节点图里的方框，或点左侧任意参数，这里会显示它属于哪个节点、当前值是多少。</p>
+              </div>
+            </div>
+          </aside>
+          </div><!-- /.we-an-layout -->
+        </div>
+
+        <div class="we-card we-done" id="doneCard" hidden>
+          <div class="we-card-head we-ok"><b>✓</b><h2>已经接进来了</h2></div>
+          <p id="doneText"></p>
+          <div class="we-warn" id="doneWarn" hidden></div>
+          <div class="we-actions">
+            <a class="btn primary" id="doneParams" href="#">① 设置参数面板</a>
+            <a class="btn ghost" id="doneApp" href="#">② 去模型应用试跑</a>
+            <a class="btn ghost" id="doneApps" href="/apps" title="已在 AI 应用库同步建好：按分类浏览、配封面说明、设为内置">③ 去 AI 应用库</a>
+            <a class="btn ghost" id="doneCanvas" href="#">回画布</a>
+            <button class="btn ghost" id="doneExport">把这份导出去 ComfyUI</button>
+            <button class="btn ghost" id="doneAgain" type="button" data-import-open>再导入一份</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================= 导出 ============================= -->
+      <section id="paneExport" hidden>
+        <div class="we-card">
+          <div class="we-card-head"><b>1</b><h2>要导出哪一份工作流</h2><small>模型目录 / 原始文件 / 画布节点里内置的图</small></div>
+          <label class="we-field we-wide"><span>来源</span><select id="exSource"></select></label>
+          <div class="we-note" id="exSourceInfo">选一个来源，下面会说明它是什么。</div>
+        </div>
+
+        <!-- 规范化可选参数：引导模式和专家模式共用同一套下拉，留空即模板默认 -->
+        <div class="we-card" id="exParamCard">
+          <div class="we-card-head"><b>2</b><h2>参数（全部可选）</h2><small>和模型应用页同一套下拉，留空就用模板默认</small>
+            <div class="spacer"></div>
+            <button class="btn ghost" id="exPanelBtn" type="button" title="像画布一样看节点、逐项决定开放/固定">图形化调参</button>
+          </div>
+          <div class="we-note" id="exParamNote">选好来源后，这里会列出这份工作流真正能改的参数；置灰的说明在节点图里找不到落点。</div>
+          <div class="we-param-grid" id="exParamFields"></div>
+          <div class="we-param-more" id="exParamMore" hidden>
+            <button class="link" id="exParamMoreBtn" type="button">更多参数（契约变量）</button>
+            <div class="we-param-grid" id="exParamAdvanced" hidden></div>
+          </div>
+          <label class="we-check we-param-apply"><input type="checkbox" id="exParamApply" checked><span>把填了的参数写进导出的工作流</span></label>
+          <div class="we-note">不勾就是原样导出；勾选后会附带一份 <code>.params.json</code> 参数卡，标明每个参数在 ComfyUI 里对应哪个节点。不填任何参数时不会改动工作流。</div>
+        </div>
+
+        <div class="we-card expert-only">
+          <div class="we-card-head"><b>3</b><h2>高级设置</h2><small>不动这些就是「原样导出」</small></div>
+          <div class="we-switch-grid">
+            <label class="we-check"><input type="checkbox" id="exLocalize" checked><span>把模型占位符换成本机真实文件名</span></label>
+            <label class="we-check"><input type="checkbox" id="exStrip" checked><span>去掉画布私有字段（_meta 等）</span></label>
+            <label class="we-check"><input type="checkbox" id="exContract"><span>附带 .config.json（方便再导回来）</span></label>
+            <label class="we-check"><input type="checkbox" id="exFreeze"><span>把下面的参数值固化进节点</span></label>
+          </div>
+          <label class="we-field we-wide"><span>固化参数（JSON 对象，可选）</span><input id="exParams" placeholder='{"seed": 8901, "megapixels": 0.7}' spellcheck="false"></label>
+          <label class="we-field we-wide"><span>导出文件名（不含后缀）</span><input id="exName" placeholder="留空按来源命名" spellcheck="false"></label>
+          <div class="we-note">节点勾选：留空 = 全部导出。只勾一部分时会自动清掉指向被删节点的连线。</div>
+          <div class="we-table-wrap"><table class="we-table" id="exNodeTable"></table></div>
+          <details class="we-details">
+            <summary>直接编辑导出的 JSON / 契约</summary>
+            <p class="we-note">填了就优先用你写的版本（所见即所得）。</p>
+            <span class="we-label">工作流 API JSON</span>
+            <textarea class="we-code" id="exWorkflowJson" spellcheck="false" placeholder="留空 = 用上面的设置生成"></textarea>
+            <span class="we-label">契约 config.json（勾选「附带契约」时才生效）</span>
+            <textarea class="we-code" id="exContractJson" spellcheck="false" placeholder="留空 = 用模板自带契约"></textarea>
+          </details>
+        </div>
+
+        <div class="we-card">
+          <div class="we-card-head"><b class="guide-only">3</b><b class="expert-only">4</b><h2>生成并下载</h2><small>导出的是 ComfyUI 的 API 格式</small></div>
+          <div class="we-actions">
+            <span class="we-tip" id="exTip">一键拿到能在 ComfyUI 里直接打开/提交的工作流文件</span>
+            <div class="spacer"></div>
+            <button class="btn primary" id="exRun">生成 ComfyUI 工作流</button>
+          </div>
+          <div id="exResult" hidden>
+            <div class="we-verdict" id="exVerdict"></div>
+            <ul class="we-bullets" id="exNotes"></ul>
+            <div class="we-howto" id="exHowto"></div>
+            <div class="we-actions">
+              <button class="btn primary" id="exDownload">下载工作流 .json</button>
+              <button class="btn ghost" id="exDownloadCard" hidden>下载参数卡 .params.json</button>
+              <button class="btn ghost" id="exDownloadCfg" hidden>下载契约 .config.json</button>
+              <button class="btn ghost" id="exCopy">复制 JSON</button>
+              <button class="btn ghost expert-only" id="exReimport">把导出结果导回来验证</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 已接入的模型（原「模型接入」页并入这里） ====================
+           一行一个模型：上线到画布（enabled 开关）/ 参数面板 / 试跑 / 导出回 ComfyUI / 编辑 / 移除。
+           导入仍在上面的两个方向里，这里只管已经进来的那些。 -->
+      <section class="we-models" id="models">
+        <div class="we-card">
+          <div class="we-card-head">
+            <b>◎</b><h2>已接入的模型</h2>
+            <small>上线到画布、导出回 ComfyUI、改门面，都在这一行里</small>
+            <div class="spacer"></div>
+            <span class="we-summary" id="wmSummary">读取中…</span>
+            <button class="btn ghost" id="wmRefresh" type="button">刷新</button>
+            <button class="btn primary" id="wmImport" type="button" data-import-open>再导一个</button>
+          </div>
+          <div class="wm-filter" id="wmFilter">
+            <button class="chip toggle on" data-kind="">全部</button>
+            <button class="chip toggle" data-kind="video">视频</button>
+            <button class="chip toggle" data-kind="image">图片</button>
+            <button class="chip toggle" data-kind="audio">音频</button>
+          </div>
+          <div class="wm-list" id="wmList"></div>
+          <div class="we-models-empty" id="wmEmpty" hidden>
+            <b>还没有接入任何模型</b>
+            <small>把 ComfyUI 导出的 .json 拖到上面的导入区，接完就会出现在这里。</small>
+          </div>
+          <p class="we-note">「上线到画布」= 画布模型菜单里可见可选；关掉后接口也会拒绝调用，
+            工作流文件保留（想彻底删再点「移除」）。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 编辑模型门面：名称 / 分类标记 / 一句话说明（工作流与契约不动） -->
+<div class="modal" id="wmEditModal" hidden>
+  <div class="modal-card" style="width:min(460px,92vw)">
+    <div class="modal-head">
+      <h3>编辑模型</h3>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="wmEditClose" type="button" title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="we-form">
+        <label class="we-field"><span>名称</span><input id="wmLabel" maxlength="40"></label>
+        <label class="we-field"><span>分类标记（逗号分隔）</span><input id="wmTags" maxlength="60" placeholder="人像, 电影感"></label>
+        <label class="we-field"><span>一句话说明</span><input id="wmDesc" maxlength="120"></label>
+      </div>
+      <p class="modal-note">改的只是画布/模型应用里显示的门面；工作流与参数契约不动。</p>
+    </div>
+    <div class="we-actions" style="padding:0 16px 16px;margin:0">
+      <div class="spacer"></div>
+      <button class="btn ghost" id="wmEditCancel" type="button">取消</button>
+      <button class="btn primary" id="wmEditSave" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/js/app-nav.js"></script>
+  <script src="/static/js/canvas-dialog.js"></script>
+  <script src="/static/js/workflow-graph-view.js"></script>
+<!-- 组件要先于 workflow-exchange.js：后者的 applyImportDeepLink() 会直接调 __importOpen() -->
+<script src="/static/js/dependency-panel.js"></script>
+<script src="/static/js/import-simple.js"></script>
+<script src="/static/js/workflow-exchange.js"></script>
+<script src="/static/js/workflow-models.js"></script>
+<script src="/static/js/side-dist.js"></script>
+  <link rel="stylesheet" href="/static/css/app-nav.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

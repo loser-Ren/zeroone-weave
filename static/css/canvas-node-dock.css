@@ -1,0 +1,1301 @@
+/* 节点下方轻提示词条 · 样式（补丁层 追加，不改基线 h3-canvas.css）
+ * 参考 LibTV 选中态布局（用户 2026-11-08 截图）：固定宽度、节点正下方、
+ * 顶部工具行（上传/画布参考/运镜 + 放大在右上角）、固定高度文本区、底部生成行。
+ * 全走上游 CSS 变量，挂 body 的 fixed 浮层。
+ */
+
+.nd-dock {
+  position: fixed;
+  z-index: 117;                        /* 工具条 118 之下、合成面板 110 之上 */
+  width: 640px;                        /* 固定宽度，不随节点/内容变 */
+  max-width: calc(100vw - 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .28));
+  border-radius: 14px;
+  background: var(--h3-panel, #fff);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .2);
+  user-select: none;
+}
+.nd-dock[hidden] { display: none; }
+/* [hidden] 必须真的隐藏：工具栏/底栏按钮与提示词框都有显式 display，
+   UA 样式表的 [hidden]{display:none} 会被它们压掉——素材卡精简后
+   按钮仍然留在屏幕上就是这个原因（JS 侧 hidden=true，界面照旧）。 */
+.nd-dock button[hidden],
+.nd-dock .nd-prompt[hidden],
+.nd-dock .nd-count[hidden],
+.nd-dock .nd-prompt-wrap[hidden],
+.nd-dock .nd-params[hidden] { display: none !important; }
+
+/* 右上角放大 */
+.nd-expand {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--h3-text-2, #8a8a92);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.nd-expand:hover {
+  background: var(--h3-accent-soft, rgba(90, 130, 255, .14));
+  color: var(--h3-accent, #3d6ce0);
+}
+.nd-expand svg { width: 15px; height: 15px; }
+
+/* 顶部工具行 */
+.nd-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 30px;                 /* 给右上角放大让位 */
+}
+.nd-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .26));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--h3-text-2, #6a6a72);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+  white-space: nowrap;
+}
+.nd-tools button svg { width: 13px; height: 13px; }
+.nd-tools button:hover {
+  background: var(--h3-accent-soft, rgba(90, 130, 255, .14));
+  color: var(--h3-accent, #3d6ce0);
+  border-color: var(--h3-accent, #3d6ce0);
+}
+
+/* 文本区：固定高度，内部滚动（固定尺寸的关键——不随内容撑开） */
+.nd-prompt-wrap { position: relative; }
+
+/* 参考缩略图条（提示词上方，对齐 LibTV 的「图 1」缩略图行） */
+.nd-refstrip {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.nd-refstrip[hidden] { display: none; }
+.nd-ref {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .3));
+  background: color-mix(in srgb, var(--h3-text, #000) 6%, transparent);
+  /* flex:none + aspect-ratio：面板被拉高/压矮时缩略图始终是正方形，
+     不会被 flex 挤成「只露中间一条」的扁条（2026-11-08 大版截图问题） */
+  flex: 0 0 auto;
+  cursor: zoom-in;
+  transition: border-color .12s, transform .12s;
+}
+.nd-ref:hover { border-color: var(--h3-accent, #3d6ce0); transform: translateY(-1px); }
+.nd-ref img, .nd-ref video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.nd-ref-media { display: grid; place-items: center; }
+.nd-ref-ico {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--h3-text-2, #8a8a92);
+  font-size: 16px;
+}
+.nd-ref em {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0 3px;
+  background: rgba(15, 15, 20, .62);
+  color: #fff;
+  font-size: 8.5px;
+  font-style: normal;
+  line-height: 1.5;
+  border-radius: 0 4px 0 0;
+}
+/* 音频/视频的时长角标（右上角，与左下角编号对角）：
+   LibTV 的参考槽是「♪ 音频4 · 7.2s」，时长一眼可见——
+   dock 之前只有 A1/V1 编号，连了驱动音频不知道它多长。 */
+.nd-ref .nd-ref-dur {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 0 3px;
+  background: rgba(15, 15, 20, .62);
+  color: #fff;
+  font-size: 8.5px;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1.5;
+  border-radius: 4px 0 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 音频 chip 的 ♪ 底色带一点音色语义（与图片/视频区分开） */
+.nd-ref-audio { background: color-mix(in srgb, #7aa2ff 14%, transparent); }
+.nd-ref-audio .nd-ref-ico { color: #9cb8ff; }
+.nd-prompt {
+  width: 100%;
+  height: 120px;                       /* 固定高 */
+  min-height: 120px;
+  max-height: 120px;
+  resize: none;
+  padding: 9px 11px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .24));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--h3-text, #000) 3%, transparent);
+  color: var(--h3-text, #3a3a40);
+  font-size: 12.5px;
+  line-height: 1.6;
+  font-family: inherit;
+  outline: none;
+  overflow-y: auto;
+  box-sizing: border-box;
+  user-select: text;
+}
+.nd-prompt:focus { border-color: var(--h3-accent, #3d6ce0); }
+
+/* 引用胶囊覆盖层：盖在 textarea 上，把 {{Mixed 3}} 那串字盖成「缩略图 + P3」。
+   pointer-events:none —— 点击、选中、输入全部落到下面的 textarea，编辑手感不变。 */
+.nd-ovl {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 10px;
+}
+.nd-ovl[hidden] { display: none !important; }
+.nd-oc {
+  position: absolute;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;      /* 胶囊按原文宽度铺满，内容居中才不像「半个空框」 */
+  gap: 3px;
+  padding: 0 4px;
+  border-radius: 5px;
+  /* 底色必须不透明：半透明会让底下的原文透出来，看着像叠字 */
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 15%, var(--h3-panel, #fff));
+  border: 1px solid color-mix(in srgb, var(--h3-accent, #3d6ce0) 38%, transparent);
+  color: var(--h3-accent, #3d6ce0);
+  font-size: 10px;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.nd-oc img {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  object-fit: cover;
+  display: block;
+}
+.nd-oc i { font-style: normal; font-size: 9px; opacity: .75; }
+.nd-oc b { font-weight: 600; }
+.nd-oc.is-missing {
+  border-style: dashed;
+  color: var(--h3-warn, #d99a2b);
+  background: color-mix(in srgb, var(--h3-warn, #d99a2b) 14%, var(--h3-panel, #fff));
+  border-color: color-mix(in srgb, var(--h3-warn, #d99a2b) 55%, transparent);
+}
+/* 量尺寸用的镜像：不可见、不可点，只借它的字体流算折行位置 */
+.nd-ovl-mirror {
+  position: absolute;
+  left: -99999px;
+  top: 0;
+  box-sizing: content-box;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.nd-count {
+  position: absolute;
+  right: 9px;
+  bottom: 7px;
+  font-size: 10px;
+  color: var(--h3-text-2, #9a9aa2);
+  background: color-mix(in srgb, var(--h3-panel, #fff) 82%, transparent);
+  padding: 0 5px;
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 3;                 /* 压在引用胶囊之上，字数永远看得见 */
+}
+
+/* 引用预览条：textarea 里只有 <Picture 1> 这种字面量，看不出接没接上素材。
+   这里把正文引用逐条摆出来：缩略图 + 编号 + 出现次数，缺素材的走虚线告警。
+   （与上方 .nd-refstrip 的分工：那条是「这个节点接了什么」，这条是
+     「这段提示词用了什么、对不对得上」。） */
+.nd-refbar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--h3-text, #000) 4%, transparent);
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .18));
+}
+.nd-refbar[hidden] { display: none; }
+.nd-rb-label {
+  font-size: 10px;
+  color: var(--h3-text-2, #9a9aa2);
+  margin-right: 1px;
+}
+.nd-rb {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 5px 0 2px;
+  border-radius: 9px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .3));
+  background: color-mix(in srgb, var(--h3-text, #000) 6%, transparent);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--h3-text, #3a3a40);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .12s, color .12s;
+}
+.nd-rb:hover { border-color: var(--h3-accent, #3d6ce0); color: var(--h3-accent, #3d6ce0); }
+.nd-rb img {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  object-fit: cover;
+  display: block;
+}
+.nd-rb-ico {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  background: color-mix(in srgb, #7aa2ff 20%, transparent);
+  color: #9cb8ff;
+}
+.nd-rb em { font-style: normal; font-weight: 600; }
+.nd-rb b { font-weight: 400; opacity: .55; }
+.nd-rb.is-missing {
+  border-style: dashed;
+  border-color: var(--h3-warn, #d99a2b);
+  color: var(--h3-warn, #d99a2b);
+}
+.nd-rb.is-missing .nd-rb-ico {
+  background: color-mix(in srgb, var(--h3-warn, #d99a2b) 22%, transparent);
+  color: var(--h3-warn, #d99a2b);
+}
+.nd-rb-warn { font-size: 10px; color: var(--h3-warn, #d99a2b); }
+.nd-rb-conv {
+  margin-left: auto;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .3));
+  background: transparent;
+  color: var(--h3-text-2, #9a9aa2);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.nd-rb-conv:hover { color: var(--h3-text, #3a3a40); }
+.nd-rb-conv.on {
+  color: var(--h3-accent, #3d6ce0);
+  border-color: var(--h3-accent, #3d6ce0);
+}
+.nd-count.warn { color: var(--h3-warn, #d99a2b); }
+
+/* ---------------------- @ 选素材弹层 ----------------------
+   挂在 body 上（position:fixed），锚点由 JS 按 textarea 的 rect 算；
+   颜色全走 --h3-* 主题变量，浅色/深色画布都不用另写一套。 */
+.nd-mention {
+  position: fixed;
+  z-index: 130;                        /* 高于 dock(117) 与工具条(118) */
+  display: flex;
+  flex-direction: column;
+  max-height: 272px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .28));
+  border-radius: 12px;
+  background: var(--h3-panel, #fff);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .28);
+  overflow: hidden;
+  user-select: none;
+}
+.nd-mention[hidden] { display: none !important; }
+.nd-mh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px 6px;
+  font-size: 10.5px;
+  color: var(--h3-text-2, #8a8a92);
+  border-bottom: 1px solid var(--h3-line, rgba(120, 120, 130, .18));
+}
+.nd-mh span { flex: none; opacity: .8; }
+.nd-ml { overflow-y: auto; padding: 4px; }
+.nd-me {
+  padding: 11px 11px 13px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--h3-text-2, #8a8a92);
+}
+.nd-mi {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.nd-mi.sel { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); }
+.nd-mi:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .1)); }
+.nd-mi-th {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(120, 120, 130, .14);
+  display: grid;
+  place-items: center;
+}
+.nd-mi-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nd-mi-ico { font-size: 11px; color: var(--h3-text-2, #8a8a92); }
+.nd-mi.is-v .nd-mi-ico { color: #c98a2b; }
+.nd-mi.is-a .nd-mi-ico { color: #4a86c8; }
+.nd-mi-code {
+  flex: none;
+  width: 20px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--h3-accent, #3d6ce0);
+}
+.nd-mi-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--h3-text, #3a3a40);
+}
+.nd-mi-tok {
+  flex: none;
+  font-size: 10px;
+  color: var(--h3-text-2, #8a8a92);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  opacity: .85;
+}
+.nd-mf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--h3-line, rgba(120, 120, 130, .18));
+  font-size: 10px;
+  color: var(--h3-text-2, #8a8a92);
+}
+.nd-mf button {
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .3));
+  background: transparent;
+  color: var(--h3-text-2, #6a6a72);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.nd-mf button:hover { color: var(--h3-accent, #3d6ce0); border-color: var(--h3-accent, #3d6ce0); }
+
+/* 底部行：生成 + 参数 + 标题 */
+.nd-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nd-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border: 1px solid var(--h3-accent, #3d6ce0);
+  border-radius: 8px;
+  background: var(--h3-accent, #3d6ce0);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: filter .12s, transform .12s;
+}
+.nd-foot button svg { width: 13px; height: 13px; }
+.nd-foot button:hover { filter: brightness(1.12); }
+.nd-foot button:active { transform: translateY(1px); }
+.nd-foot button:disabled { opacity: .45; cursor: progress; }
+
+/* ---------------------- 生成参数 pill 行（2026-11-08） ----------------------
+   视频：⚒工作流 ▭比例 ▣分辨率 ⏱时长 ⇥衔接；图片：⚒模型 ▭比例 ▣分辨率 ×数量。
+   素材卡 / 提示词节点整行隐藏。pill 点击弹参数弹层。 */
+.nd-params {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.nd-params[hidden] { display: none; }
+.nd-nd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .26));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--h3-text, #000) 4%, transparent);
+  color: var(--h3-text-2, #6a6a72);
+  font-size: 10.5px;
+  line-height: 20px;
+  white-space: nowrap;
+  flex: none;                          /* 一排塞不下时换行，不要压窄文字 */
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+  font-variant-numeric: tabular-nums;
+}
+.nd-nd:hover {
+  background: var(--h3-accent-soft, rgba(90, 130, 255, .14));
+  color: var(--h3-accent, #3d6ce0);
+  border-color: var(--h3-accent, #3d6ce0);
+}
+/* 执行渠道：钉住某渠道时用主色描边，与「跟随（灰）」区分开 */
+.nd-nd.nd-channel.on {
+  border-color: color-mix(in srgb, var(--h3-accent, #3d6ce0) 45%, transparent);
+  color: var(--h3-accent, #3d6ce0);
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 10%, transparent);
+}
+/* 钉住的渠道节点全被停用：后端会回落本机，这里必须显眼告警 */
+.nd-nd.nd-channel.warn,
+.nd-nd.nd-channel.warn:hover {
+  border-color: rgba(214, 138, 42, .55);
+  color: #b7791f;
+  background: rgba(214, 138, 42, .12);
+}
+/* 衔接帧开启态：绿点常亮，一眼看到「这段接上了」 */
+.nd-nd.nd-anchor.on {
+  border-color: rgba(79, 195, 155, .55);
+  color: #3fae87;
+  background: rgba(79, 195, 155, .12);
+}
+.nd-nd.nd-anchor.on::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4fc39b;
+}
+
+/* ---------------------- 参数弹层（pill 点开） ---------------------- */
+.nd-param-pop {
+  position: fixed;
+  z-index: 125;                        /* dock 117 之上、预览 130 之下 */
+  min-width: 200px;
+  max-width: 320px;
+  max-height: min(56vh, 420px);
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .3));
+  border-radius: 12px;
+  background: var(--h3-panel, #fff);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .28);
+}
+.nd-param-pop[hidden] { display: none; }
+.ndpp-sec > label {
+  display: block;
+  font-size: 10.5px;
+  color: var(--h3-text-3, #9a9aa2);
+  margin-bottom: 7px;
+}
+.ndpp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.ndpp-opt {
+  height: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--h3-text, #000) 5%, transparent);
+  color: var(--h3-text-2, #6a6a72);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.ndpp-opt:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); color: var(--h3-accent, #3d6ce0); }
+.ndpp-opt.on { background: var(--h3-accent, #3d6ce0); color: #fff; }
+.ndpp-opt i { display: block; border: 1.2px solid currentColor; border-radius: 2px; opacity: .8; }
+.ndpp-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--h3-text-2, #6a6a72);
+  cursor: pointer;
+  transition: background .12s;
+}
+.ndpp-item:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); }
+.ndpp-item.on { background: rgba(61, 108, 224, .16); }
+.ndpp-item.on b { color: var(--h3-accent, #3d6ce0); }
+.ndpp-item b { display: block; font-size: 11.5px; font-weight: 500; color: var(--h3-text, #3a3a40); }
+.ndpp-item span {
+  display: block;
+  font-size: 10px;
+  color: var(--h3-text-3, #9a9aa2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.ndpp-item:disabled { opacity: .4; cursor: not-allowed; }
+.ndpp-item:disabled b { color: var(--h3-text-3, #9a9aa2); }
+/* 渠道弹层：机器状态圆点（绿=闲置 / 橙=排队 / 红=离线） + 「实时探测」提示。
+   颜色只在圆点上，不去染整行文字——状态是附加信息，别抢名字的视觉优先级。 */
+.ndpp-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  flex: none;
+  background: var(--h3-text-3, #9a9aa2);
+}
+.ndpp-dot.st-idle { background: #35a06a; }
+.ndpp-dot.st-busy { background: #d08b2c; }
+.ndpp-dot.st-off { background: #c2503c; }
+.ndpp-sec > label .ndpp-hint {
+  margin-left: 6px;
+  font-size: 9.5px;
+  opacity: .65;
+}
+/* 衔接候选的版本角标（vN）与最终版标记 */
+.ndpp-item b i { display: inline-flex; vertical-align: 1px; font-style: normal; }
+.ndpp-ver {
+  margin-left: 4px; padding: 0 5px; height: 14px; align-items: center;
+  border-radius: 999px; font-size: 9.5px; line-height: 14px; font-weight: 600;
+  color: #6f9dff; border: 1px solid #6f9dff; background: rgba(111, 157, 255, .1);
+}
+.ndpp-final {
+  margin-left: 4px; padding: 0 5px; height: 14px; align-items: center;
+  border-radius: 999px; font-size: 9.5px; line-height: 14px; font-weight: 600;
+  color: #2fa876; border: 1px solid #2fa876; background: rgba(79, 195, 155, .12);
+}
+.ndpp-item.on .ndpp-ver { color: #fff; border-color: #fff; background: rgba(255, 255, 255, .18); }
+.ndpp-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: none; }
+.ndpp-slider::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--h3-text, #000) 12%, transparent);
+}
+.ndpp-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--h3-accent, #3d6ce0); margin-top: -5px; cursor: pointer;
+}
+/* 滑块与精确输入同一行：滑块给手拖的粗调，数字框给 1–30s 的准值。
+   数字框固定宽，两三位数都不抖，单位小字贴着它。 */
+.ndpp-dur-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.ndpp-dur-row .ndpp-slider { flex: 1 1 auto; min-width: 0; }
+.ndpp-dur-num {
+  flex: 0 0 44px; width: 44px; height: 22px; padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--h3-text, #000) 16%, transparent);
+  border-radius: 6px; background: transparent; text-align: center;
+  color: var(--h3-text, #3a3a40); font-size: 11px; font-variant-numeric: tabular-nums;
+}
+.ndpp-dur-num:focus { outline: none; border-color: var(--h3-accent, #3d6ce0); }
+.ndpp-dur-num::-webkit-outer-spin-button,
+.ndpp-dur-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ndpp-dur-unit { flex: 0 0 auto; font-size: 10px; color: var(--h3-text-3, #9a9aa2); }
+.ndpp-slider-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--h3-text-3, #9a9aa2); }
+.ndpp-slider-row b { color: var(--h3-text, #3a3a40); font-size: 11px; }
+.ndpp-note {
+  font-size: 10px;
+  color: var(--h3-text-3, #9a9aa2);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.ndpp-note.on { color: #3fae87; }
+.ndpp-x {
+  border: 0;
+  background: transparent;
+  color: #e84a4a;
+  font-size: 10px;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.ndpp-list { max-height: 220px; overflow-y: auto; margin-top: 4px; }
+
+/* ---------------------- 执行渠道弹层：左列厂商 / 右列机器范围 ----------------------
+   2026-11-28 用户：「左侧还是做成相当于渠道厂商，选择后右边的范围变小」。
+   原来是「跟随全局 + 一串渠道」的单列表，选谁都得上下翻，也看不到一家下面有几台。
+   现在左列就是渠道清单（含两档特殊项），右列只显示选中那一家的详情与机器。
+   宽度用 data-act 选择器挂在弹层本体上（dataset.act 在每次开放时写），
+   这样别的弹层（比例/参数/历史）不会继承这套宽度，也不必手工移除类名。 */
+.nd-param-pop[data-act="channel"] {
+  padding: 8px;
+  width: 452px;
+  max-width: min(92vw, 452px);
+  overflow: hidden;
+}
+/* 第一层：执行厂商。上面一条定「跑 ComfyUI 还是外部 API」，下面是它的第二层
+   （ComfyUI 的两档策略 + 执行端，或外部 API 的哪一家）。 */
+.ndch { display: flex; flex-direction: column; gap: 7px; }
+.ndch-vendor {
+  display: flex;
+  gap: 4px;
+  padding: 0 0 7px;
+  border-bottom: 1px solid var(--h3-line, rgba(120, 120, 130, .22));
+}
+.ndch-vendor > span {
+  flex: none;
+  align-self: center;
+  padding-right: 3px;
+  font-size: 9.5px;
+  color: var(--h3-text-3, #9a9aa2);
+  letter-spacing: .02em;
+}
+.ndch-vendor button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 8px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .22));
+  border-radius: 7px;
+  background: transparent;
+  color: var(--h3-text-2, #6a6a72);
+  text-align: left;
+  cursor: pointer;
+}
+.ndch-vendor button b { font-size: 11.5px; font-weight: 500; line-height: 1.2; }
+.ndch-vendor button em {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1.3;
+  color: var(--h3-text-3, #9a9aa2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ndch-vendor button:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); }
+.ndch-vendor button.on {
+  border-color: rgba(61, 108, 224, .55);
+  background: rgba(61, 108, 224, .16);
+}
+.ndch-vendor button.on b { color: var(--h3-accent, #3d6ce0); }
+.ndch-main { display: flex; gap: 8px; align-items: stretch; }
+.ndch-cats {
+  flex: none;
+  width: 148px;
+  max-height: min(52vh, 372px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-right: 5px;
+  border-right: 1px solid var(--h3-line, rgba(120, 120, 130, .22));
+}
+.ndch-lab {
+  padding: 4px 6px 3px;
+  font-size: 9.5px;
+  color: var(--h3-text-3, #9a9aa2);
+  letter-spacing: .02em;
+}
+.ndch-lab .ndpp-hint { margin-left: 5px; opacity: .6; }
+.ndch-cat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--h3-text-2, #6a6a72);
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.ndch-cat:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); }
+.ndch-cat.on { background: rgba(61, 108, 224, .16); }
+.ndch-cat.on b { color: var(--h3-accent, #3d6ce0); }
+.ndch-cat b {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ndch-cat em {
+  flex: none;
+  font-style: normal;
+  font-size: 9.5px;
+  color: var(--h3-text-3, #9a9aa2);
+  font-variant-numeric: tabular-nums;
+}
+.ndch-cat.dead b { color: var(--h3-text-3, #9a9aa2); }
+.ndch-cat.dead em { color: #b7791f; }
+/* 外部 API 厂商：不是执行端，用侧边小竖条区分「这一家跑不了 ComfyUI 任务」，
+   颜色只做提示，条目本身仍可点开看地址/模型清单。 */
+.ndch-cat.ext { position: relative; }
+.ndch-cat.ext::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 40%, transparent);
+}
+.ndch-cat.ext em { color: #b7791f; }
+.ndch-cat:disabled { opacity: .45; cursor: default; }
+/* 右列：详情 + 机器清单。margin-top:auto 把「用这个渠道」压到底部，
+   机器少的时候按钮不会吊在半空。 */
+.ndch-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: min(52vh, 372px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 2px 0;
+}
+.ndch-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ndch-head b {
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--h3-text, #3a3a40);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ndch-badge {
+  flex: none;
+  padding: 0 6px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  color: #2fa876;
+  border: 1px solid rgba(47, 168, 118, .5);
+  background: rgba(79, 195, 155, .12);
+}
+/* 「外部 API」徽标：蓝色系，与「全局默认」的绿色区分开 */
+.ndch-badge.ext {
+  color: var(--h3-accent, #3d6ce0);
+  border-color: color-mix(in srgb, var(--h3-accent, #3d6ce0) 45%, transparent);
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 10%, transparent);
+}
+.ndch-st { margin-top: 3px; font-size: 10.5px; color: var(--h3-text-3, #9a9aa2); }
+.ndch-sub { margin: 9px 0 4px; font-size: 9.5px; color: var(--h3-text-3, #9a9aa2); }
+.ndch-machines { display: flex; flex-direction: column; gap: 2px; }
+.ndch-m {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--h3-text, #000) 4%, transparent);
+  font-size: 10.5px;
+}
+.ndch-m b {
+  flex: 0 1 auto;
+  max-width: 55%;
+  font-weight: 500;
+  color: var(--h3-text, #3a3a40);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ndch-m span {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--h3-text-3, #9a9aa2);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* ComfyUI 端点的配置行：地址 · 并发 · 要不要 Token。单独占一行、等宽字体、
+   弱化颜色 —— 它要能读清（长域名折行不截断），但不能抢走上面那行名字。 */
+.ndch-ep {
+  flex: 1 0 100%;
+  font-style: normal;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--h3-text-3, #9a9aa2);
+  overflow-wrap: anywhere;
+}
+/* 外部厂商的模型行是可点的（点一下就把节点换成这个模型）：要看起来像控件，
+   但仍保持机器清单那种「一行一件事」的密度，不抢右栏标题的层级。 */
+.ndch-m.ndch-mp {
+  width: 100%;
+  border: 1px solid transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ndch-m.ndch-mp:hover {
+  border-color: color-mix(in srgb, var(--h3-accent, #3d6ce0) 40%, transparent);
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 9%, transparent);
+}
+.ndch-m.ndch-mp.on {
+  border-color: color-mix(in srgb, var(--h3-accent, #3d6ce0) 55%, transparent);
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 13%, transparent);
+}
+.ndch-m.ndch-mp.on span { color: var(--h3-accent, #3d6ce0); }
+.ndch-m.ndch-mp:disabled { opacity: .45; cursor: default; }
+.ndch-m.ndch-mp:disabled:hover { border-color: transparent; background: color-mix(in srgb, var(--h3-text, #000) 4%, transparent); }
+.ndch-meta { margin-top: 7px; font-size: 10px; color: var(--h3-text-3, #9a9aa2); line-height: 1.6; }
+.ndch-note {
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.55;
+  color: var(--h3-text-3, #9a9aa2);
+}
+.ndch-note.warn { color: #b7791f; }
+.ndch-foot { margin-top: auto; padding-top: 9px; }
+.ndch-use {
+  width: 100%;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--h3-accent, #3d6ce0);
+  color: #fff;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.ndch-use:hover:not(:disabled) { background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 86%, #000); }
+.ndch-use:disabled {
+  background: color-mix(in srgb, var(--h3-text, #000) 7%, transparent);
+  color: var(--h3-text-3, #9a9aa2);
+  cursor: default;
+}
+
+/* 节点标题：挂在顶部工具行右端（2026-11-15 用户：原来放在底栏会占掉「参数」的位置）。
+   margin-left:auto 顶到右边，生成进度出现时和它并排；空间不够就省略号，
+   绝不再把按钮挤走（min-width:0 是 flex 里让 ellipsis 生效的前提）。 */
+.nd-title {
+  margin-left: auto;
+  min-width: 0;
+  flex: 0 1 auto;
+  font-size: 11px;
+  color: var(--h3-text-2, #9a9aa2);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nd-kind {
+  font-size: 10.5px;
+  color: var(--h3-text-2, #8a8a92);
+  white-space: nowrap;
+}
+.nd-spacer { flex: 1; }
+
+/* 生成进度（在工具行内压成一段） */
+.nd-prog {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.nd-prog[hidden] { display: none; }
+.nd-prog-track {
+  width: 120px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--h3-text, #000) 10%, transparent);
+  overflow: hidden;
+}
+.nd-prog-track i {
+  display: block;
+  height: 100%;
+  width: 10%;
+  border-radius: 999px;
+  background: var(--h3-accent, #3d6ce0);
+  transition: width .5s;
+}
+.nd-prog-text {
+  font-size: 10.5px;
+  font-style: normal;
+  color: var(--h3-text-2, #6a6a72);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.nd-prog button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(120, 120, 130, .18);
+  color: var(--h3-text, #3a3a40);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.nd-prog button:hover { background: rgba(232, 74, 74, .9); color: #fff; }
+
+/* ---------------------------------------------------------------------------
+ * 双尺寸态（2026-11-08 第九轮）：⤢ / ⤡ 只切 .nd-large，同一 DOM 同一套事件。
+ * 大小两态内容完全一致：工具行 / 参考条 / 提示词 / 版本 / 生成 / 进度一个不少。
+ * ------------------------------------------------------------------------- */
+
+.nd-dock.nd-large {
+  width: min(1080px, calc(100vw - 32px));
+  gap: 10px;
+  padding: 14px 16px 12px;
+}
+.nd-dock.nd-large .nd-prompt {
+  height: min(56vh, 520px);
+  min-height: min(56vh, 520px);
+  max-height: min(56vh, 520px);
+  font-size: 13.5px;
+  line-height: 1.75;
+  padding: 12px 14px;
+}
+.nd-dock.nd-large .nd-refstrip { gap: 8px; margin-bottom: 9px; }
+.nd-dock.nd-large .nd-ref,
+.nd-dock.nd-large .nd-ref-add {
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 9px;
+}
+.nd-dock.nd-large .nd-ref em { font-size: 10px; padding: 0 5px; }
+.nd-dock.nd-large .nd-tools button,
+.nd-dock.nd-large .nd-foot button { font-size: 12.5px; padding: 6px 12px; }
+.nd-dock.nd-large .nd-title { font-size: 12px; max-width: 380px; }
+
+/* 参考条本身也不许被 flex 压扁（大版面板被拉高时最容易被挤） */
+.nd-refstrip { align-items: flex-start; flex: 0 0 auto; }
+.nd-ref-add {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  aspect-ratio: 1 / 1;
+  flex: 0 0 auto;
+  border: 1px dashed var(--h3-line, rgba(120, 120, 130, .42));
+  border-radius: 7px;
+  background: transparent;
+  color: var(--h3-text-2, #8a8a92);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.nd-ref-add:hover { border-color: var(--h3-accent, #3d6ce0); color: var(--h3-accent, #3d6ce0); }
+
+/* ⤢ / ⤡ 两个图标按尺寸态切换，按钮本身始终是同一个 DOM */
+.nd-expand .nd-ico-min { display: none; }
+.nd-dock.nd-large .nd-expand .nd-ico-max { display: none; }
+.nd-dock.nd-large .nd-expand .nd-ico-min { display: block; }
+
+/* 自建大图预览：不借上游 #lightbox（它一开 dock 就被 hostOf 藏掉） */
+.nd-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 9, 13, .86);
+  cursor: zoom-out;
+}
+.nd-preview[hidden] { display: none; }
+.nd-preview img,
+.nd-preview video {
+  display: block;
+  max-width: 88vw;
+  max-height: 82vh;
+  border-radius: 8px;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .6);
+  object-fit: contain;
+}
+.nd-preview audio { width: min(460px, 84vw); }
+.nd-preview-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(220, 224, 236, .72);
+  pointer-events: none;
+}
+
+/* ------------------ 2026-11-10：提示词框合并（只剩一个框，⤢ 只改大小） ------------------ */
+
+/* 生成历史浮层（复用参数弹层的 .ndpp-* 外壳，只补一行一条的缩略图布局） */
+.ndpp-hist { display: flex; flex-direction: column; gap: 2px; max-height: 42vh; overflow: auto; }
+.ndpp-hrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-radius: 8px;
+}
+.ndpp-hrow:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); }
+.ndpp-hrow.on { background: rgba(79, 195, 155, .08); }
+.ndpp-hthumb {
+  flex: none;
+  width: 44px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--h3-line-2, #333);
+  border-radius: 6px;
+  background: #000;
+  cursor: zoom-in;
+}
+.ndpp-hthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ndpp-hico { font-size: 13px; color: var(--h3-text-2, #6a6a72); }
+.ndpp-hmain { flex: 1 1 auto; min-width: 0; }
+.ndpp-hmain b { display: block; font-size: 11.5px; font-weight: 500; color: var(--h3-text, #3a3a40); }
+.ndpp-hmain span {
+  display: block;
+  font-size: 10px;
+  color: var(--h3-text-3, #9a9aa2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ndpp-hacts { flex: none; display: flex; align-items: center; gap: 4px; }
+.ndpp-hbtn {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--h3-line-2, #333);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--h3-text-2, #6a6a72);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.ndpp-hbtn:hover { border-color: var(--h3-accent, #3d6ce0); color: var(--h3-accent, #3d6ce0); }
+.ndpp-hbtn.wen { font-weight: 600; }
+.ndpp-hbtn.wide { width: 100%; margin-top: 6px; height: 28px; }
+
+/* 失败原因一行（原来只在完整面板里；合并后放在提示词框下面） */
+.nd-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 2px 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 92, 92, .35);
+  background: rgba(255, 92, 92, .08);
+  color: #ffb8b8;
+  font-size: 11px;
+  cursor: pointer;
+}
+.nd-error-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nd-error button {
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 92, 92, .4);
+  border-radius: 5px;
+  background: transparent;
+  color: #ffd0d0;
+  font-size: 10px;
+  cursor: pointer;
+}
+.nd-error[hidden] { display: none !important; }
+
+/* 完整面板只剩「模型参数」：提示词 / 工具 / 历史 / 失败行 / 生成条全部收起。
+   面板本身是上游 DOM，这里只做模式化隐藏，不改 h3-canvas.css 一行（R3）。 */
+#panel.nd-params-only #panelTools,
+#panel.nd-params-only .h3-panel-refs,
+#panel.nd-params-only .h3-panel-history,
+#panel.nd-params-only .h3-panel-prompt,
+#panel.nd-params-only .h3-panel-error,
+#panel.nd-params-only .h3-panel-run,
+#panel.nd-params-only .h3-panel-bar { display: none !important; }
+
+/* ---------------------- 悬停放大参考图（2026-11-15） ----------------------
+   正文胶囊 13px、引用条 14px，光看小图分不清是哪一张（尤其同场景连拍）。
+   鼠标停上去 → 那颗描边加深 + 旁边浮出一张原图。浮层 pointer-events:none，
+   不吃点击、不挡光标；定位由 JS 贴着鼠标算，贴边自动翻到另一侧。 */
+.nd-zoom {
+  position: fixed;
+  z-index: 2147483000;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--h3-panel, #fff);
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .28));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .26);
+  pointer-events: none;
+  animation: nd-zoom-in .12s ease-out;
+}
+.nd-zoom[hidden] { display: none !important; }
+.nd-zoom img {
+  display: block;
+  max-width: 260px;
+  max-height: 220px;
+  min-width: 80px;
+  min-height: 48px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--h3-text, #000) 6%, transparent);
+}
+.nd-zoom-tag {
+  font-size: 10px;
+  line-height: 1;
+  text-align: center;
+  color: var(--h3-text-2, #9a9aa2);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes nd-zoom-in {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+/* 悬停中的那颗胶囊：描边实心 + 外发光，提示「这里可以放大」 */
+.nd-oc.is-hover {
+  background: color-mix(in srgb, var(--h3-accent, #3d6ce0) 26%, var(--h3-panel, #fff));
+  border-color: var(--h3-accent, #3d6ce0);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--h3-accent, #3d6ce0) 22%, transparent);
+}
+/* 引用条 / 候选行的小图：自身先给一点放大反馈，别等浮层 */
+.nd-rb img,
+.nd-mi img { transition: transform .12s ease-out; }
+.nd-rb:hover img,
+.nd-mi:hover img { transform: scale(1.2); }
+
+/* --------------- 参数合并卡（2026-11-15 用户：「参数优先用这种的交互」） ---------------
+   底部只留一颗汇总 pill（16:9 · 640P · 5s），点开是一张竖排卡：
+   比例 / 清晰度 / 视频时长（数量），选完面板不关，可以一口气连着调。
+   排版照用户给的参考图：区块标题 + 四列（画幅）/两列（清晰度）/三列（数量）按钮网格。 */
+.nd-nd.nd-main {
+  padding: 0 9px;
+  color: var(--h3-text, #3a3a40);
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+.nd-nd.nd-main:hover { color: var(--h3-accent, #3d6ce0); }
+.nd-sep { font-style: normal; opacity: .32; margin: 0 2px; }
+
+.nd-param-pop.nd-pop-all {
+  width: 300px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: min(72vh, 560px);
+  padding: 12px 12px 10px;
+}
+.ndpp-all { display: flex; flex-direction: column; gap: 14px; }
+.ndpp-all .ndpp-sec { display: flex; flex-direction: column; }
+.ndpp-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--h3-text, #3a3a40);
+  margin-bottom: 8px;
+}
+.ndpp-h b {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--h3-text-3, #9a9aa2);
+  font-variant-numeric: tabular-nums;
+}
+.ndpp-grid.g2 { grid-template-columns: repeat(2, 1fr); }
+.ndpp-grid.g3 { grid-template-columns: repeat(3, 1fr); }
+.ndpp-grid.g4 { grid-template-columns: repeat(4, 1fr); }
+.ndpp-all .ndpp-opt {
+  height: 42px;
+  border-radius: 9px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--h3-text, #000) 5%, transparent);
+  color: var(--h3-text-2, #6a6a72);
+}
+.ndpp-all .ndpp-opt span { font-size: 10.5px; line-height: 1; white-space: nowrap; }
+.ndpp-all .ndpp-opt.is-overcap::after {
+  content: "!"; position: absolute; top: 3px; right: 5px;
+  font-size: 9px; color: #ffb454;
+}
+.ndpp-all .ndpp-opt { position: relative; }
+.ndpp-all .ndpp-opt:hover { background: color-mix(in srgb, var(--h3-text, #000) 9%, transparent); color: var(--h3-text, #3a3a40); }
+/* 选中态照参考图：描边提亮 + 淡底，不用实心块（一排里好几个实心蓝太吵） */
+.ndpp-all .ndpp-opt.on {
+  border-color: color-mix(in srgb, var(--h3-text, #000) 55%, transparent);
+  background: color-mix(in srgb, var(--h3-text, #000) 10%, transparent);
+  color: var(--h3-text, #3a3a40);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, .10);
+}
+.ndpp-all .ndpp-opt.on i { opacity: 1; }
+.ndpp-all .ndpp-slider { margin: 2px 0 0; }
+.ndpp-all .ndpp-note { margin-top: 7px; }

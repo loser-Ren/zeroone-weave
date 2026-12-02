@@ -1,0 +1,205 @@
+{
+  "spec_version": 2,
+  "title": "MOSS 照片感生图｜25 步",
+  "workflow": "canvas/IMG-Moss-t2i.json",
+  "profile": "full",
+  "custom_quota": 2,
+  "expose_extra": [],
+  "outputs": {
+    "primary": {
+      "node": "11",
+      "kind": "image"
+    },
+    "all": [
+      {
+        "node": "11",
+        "kind": "image"
+      }
+    ],
+    "routes": [
+      {
+        "node": "11",
+        "kind": "image",
+        "role": "primary",
+        "label": "主图",
+        "stage": 1,
+        "depth": 1,
+        "only": 1
+      }
+    ]
+  },
+  "locked": [
+    {
+      "node": "1",
+      "input": "unet_name",
+      "value": "model-moss-unet-1.safetensors",
+      "reason": "MOSS 基线：底模 / 文本编码器 / VAE 与采样参数是 A/B 验过的一套，换了就不是同一个模型"
+    },
+    {
+      "node": "1",
+      "input": "weight_dtype",
+      "value": "default",
+      "reason": "MOSS 基线：底模 / 文本编码器 / VAE 与采样参数是 A/B 验过的一套，换了就不是同一个模型"
+    },
+    {
+      "node": "2",
+      "input": "clip_name",
+      "value": "model-moss-clip-1.safetensors",
+      "reason": "MOSS 基线：底模 / 文本编码器 / VAE 与采样参数是 A/B 验过的一套，换了就不是同一个模型"
+    },
+    {
+      "node": "2",
+      "input": "type",
+      "value": "moss_image",
+      "reason": "CLIPLoader 的 type 必须是 moss_image；写错会被当成别的架构，加载即失败"
+    },
+    {
+      "node": "2",
+      "input": "device",
+      "value": "default",
+      "reason": "MOSS 基线：底模 / 文本编码器 / VAE 与采样参数是 A/B 验过的一套，换了就不是同一个模型"
+    },
+    {
+      "node": "3",
+      "input": "vae_name",
+      "value": "model-moss-vae-1.safetensors",
+      "reason": "MOSS 基线：底模 / 文本编码器 / VAE 与采样参数是 A/B 验过的一套，换了就不是同一个模型"
+    },
+    {
+      "node": "4",
+      "input": "lora_name",
+      "value": "model-moss-lora-guanlan-1.safetensors",
+      "reason": "观澜 LoRA 是 MOSS 出图质感的一半（0.8 精致 / 0 纪实），换文件等于换风格，强度在 custom 层可调"
+    },
+    {
+      "node": "5",
+      "input": "shift",
+      "value": 5.0,
+      "reason": "作者调过的 shift=5 + flow：换成默认值会明显变「AI 平滑」"
+    },
+    {
+      "node": "5",
+      "input": "sampling",
+      "value": "flow",
+      "reason": "作者调过的 shift=5 + flow：换成默认值会明显变「AI 平滑」"
+    },
+    {
+      "node": "7",
+      "input": "text",
+      "value": "低分辨率，最差画质，模糊，噪点，水印，畸形，多余手指，解剖错误",
+      "reason": "负面词已按 MOSS 的失败模式固化；标准变量只开放一个主提示词槽"
+    },
+    {
+      "node": "9",
+      "input": "steps",
+      "value": 25,
+      "reason": "25 步 / cfg 2.5 / er_sde / simple 是 MOSS 的采样基线，改任一项都会掉画质"
+    },
+    {
+      "node": "9",
+      "input": "cfg",
+      "value": 2.5,
+      "reason": "25 步 / cfg 2.5 / er_sde / simple 是 MOSS 的采样基线，改任一项都会掉画质"
+    },
+    {
+      "node": "9",
+      "input": "sampler_name",
+      "value": "er_sde",
+      "reason": "25 步 / cfg 2.5 / er_sde / simple 是 MOSS 的采样基线，改任一项都会掉画质"
+    },
+    {
+      "node": "9",
+      "input": "scheduler",
+      "value": "simple",
+      "reason": "25 步 / cfg 2.5 / er_sde / simple 是 MOSS 的采样基线，改任一项都会掉画质"
+    },
+    {
+      "node": "9",
+      "input": "denoise",
+      "value": 1.0,
+      "reason": "25 步 / cfg 2.5 / er_sde / simple 是 MOSS 的采样基线，改任一项都会掉画质"
+    },
+    {
+      "node": "11",
+      "input": "filename_prefix",
+      "value": "MOSS-%year%%month%%day%-%hour%%minute%%second%",
+      "reason": "产物前缀只用于落盘命名，由后端统一给时间戳"
+    }
+  ],
+  "standard": [
+    {
+      "var": "prompt",
+      "node": "6",
+      "input": "text",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "seed",
+      "node": "9",
+      "input": "seed",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "width",
+      "node": "8",
+      "input": "width",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "height",
+      "node": "8",
+      "input": "height",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "batch_size",
+      "node": "8",
+      "input": "batch_size",
+      "scale": {
+        "kind": "identity"
+      }
+    }
+  ],
+  "custom": [
+    {
+      "id": "c_guanlan",
+      "node": "4",
+      "input": "strength_model",
+      "label": "观澜 LoRA",
+      "type": "float",
+      "default": 0.8,
+      "min": 0.0,
+      "max": 1.5,
+      "step": 0.05,
+      "group": "model",
+      "reason": "观澜强度按题材走（人像 0.8 / 纪实录 0～0.3 / 风景景物 0），标准变量层没有对应语义",
+      "note": "0.8 = 精致好看（会磨皮、五官更规整、构图自动拉近）；0 = 毛孔胡茬都在的纪实抓拍。"
+    }
+  ],
+  "fields": [],
+  "image_standard": {
+    "schema": "image-gen-standard/v1",
+    "expose": [
+      "ratio",
+      "resolution",
+      "count"
+    ],
+    "hide": [
+      "quality"
+    ],
+    "quality_fixed": "standard",
+    "count_options": [
+      1,
+      2,
+      4
+    ]
+  }
+}

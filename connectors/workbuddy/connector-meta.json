@@ -1,0 +1,23 @@
+{
+  "name": "零一织影",
+  "name_zh": "零一织影",
+  "name_en": "ZeroOneWeave",
+  "description": "通过自然语言操作本机正在打开的画布：读取节点与连线、编排分镜、批量建节点、连线、触发生图/生视频并查询任务进度。",
+  "description_zh": "通过自然语言操作本机正在打开的画布：读取节点与连线、编排分镜、批量建节点、连线、触发生图/生视频并查询任务进度。",
+  "description_en": "Operate the locally running canvas in natural language: inspect nodes and connections, lay out storyboards, batch-create nodes, wire them up, trigger image/video generation and track task progress.",
+  "source": "zeroone-weave",
+  "type": "mcp",
+  "version": "1.0.0",
+  "examples_zh": [
+    "帮我把当前画布上的分镜从头到尾梳理一遍，指出断链的地方",
+    "在选中的节点右边建一条文生图链，提示词是雨夜的老街",
+    "把这三个镜头节点批量往右排开，间距 60",
+    "给第二个视频节点触发一次生成，然后告诉我进度"
+  ],
+  "examples_en": [
+    "Review every shot on the current canvas and point out broken links",
+    "Create a text-to-image chain to the right of the selected node with the prompt 'a rainy old street'",
+    "Lay these three shot nodes out to the right with 60px gaps",
+    "Trigger generation on the second video node and report progress"
+  ]
+}

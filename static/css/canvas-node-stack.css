@@ -1,0 +1,63 @@
+/* 多图节点「叠片」标记 · 样式（补丁层，2026-11-21）
+ *
+ * 配套脚本 canvas-node-stack.js：图片节点有 2 张以上版本时，卡片背后铺两层真实缩略图，
+ * 错位 7px / 13px，看起来像一叠照片；悬停时两层再往外让，露出更多内容。
+ *
+ * 全部用基线变量（--h3-*），换主题自动跟随；基线 h3-canvas.css 一字未改（R3）。
+ * 层级靠 DOM 顺序：叠片插在 .h3-card 之前，都是定位元素 → 天然压在卡片下面，
+ * 不用 z-index，也就不会跟 .h3-node.sel 的描边、msel 的勾选角标抢层。
+ */
+
+.h3-node .nstack-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  pointer-events: none;              /* 只做记号，不吃点击 */
+  border-radius: var(--h3-r, 14px);
+  border: 1px solid rgba(255, 255, 255, .17);
+  background: var(--h3-card-2, #101013);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  transform: translate(calc(var(--nsk, 7) * 1px), calc(var(--nsk, 7) * 1px));
+  transition: transform .18s ease, opacity .18s ease;
+  opacity: .95;
+}
+
+/* 从里往外：第 1 层贴卡片，第 2 层更远、更暗（层次感靠明度递降，不靠加边框） */
+.h3-node .nstack-layer[data-i="1"] { --nsk: 10; }
+.h3-node .nstack-layer[data-i="2"] { --nsk: 20; opacity: .8; }
+
+.h3-node .nstack-layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(.78) brightness(.72);
+}
+
+/* 悬停：让开一点，把「后面还有」摊开给人看；移开自动收回 */
+.h3-node.nstack:hover .nstack-layer[data-i="1"] { --nsk: 16; }
+.h3-node.nstack:hover .nstack-layer[data-i="2"] { --nsk: 32; opacity: .9; }
+
+/* 看全景时（<34% 缩放）一张卡才 33×25px，两层 7px 的错位就是一圈毛边，藏掉 */
+html[data-h3-far="1"] .h3-node .nstack-layer { display: none; }
+
+/* ---- 「N 版」角标：补一枚叠片图标，把纯文字数字变成可辨识的记号 ----
+ * 基线 .h3-ver-badge 只有文字（h3-canvas.css:656），跟旁边的比例/分辨率角标长得一样，
+ * 用户扫一眼看不出「这格里不止一张」。图标用内联 SVG（离线可跑，不引外链）。 */
+.h3-tag.br.h3-ver-badge:not(.single) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.h3-tag.br.h3-ver-badge:not(.single)::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  flex: none;
+  opacity: .88;
+  background: center / contain no-repeat
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='8' width='12' height='12' rx='2.5'/><path d='M8 8V6a2.5 2.5 0 0 1 2.5-2.5h8A2.5 2.5 0 0 1 21 6v8a2.5 2.5 0 0 1-2.5 2.5h-2'/></svg>");
+}

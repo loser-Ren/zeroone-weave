@@ -1,0 +1,174 @@
+/* 全站通用弹窗：替代 window.confirm / window.prompt / 简单选择列表
+ * v3（2026-11-13）：按 libtv 观感统一——深色圆角卡、灰字说明、右侧两颗按钮，
+ * 确认键白底深字（危险操作靠文案表达，不把整颗按钮涂红）。
+ * v4（2026-11-14）：补输入模式（.cdlg-field / .cdlg-input），替代原生 window.prompt。
+ * 变量走 --h3-*（画布），缺失时回落到本模块自带的中性深色，所以应用库 / 画布列表
+ * / 素材库这些非画布页面也是同一套皮。
+ */
+.cdlg-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, .58);
+  --cdlg-bg: var(--h3-panel, #22242c);
+  --cdlg-line: var(--h3-line-2, #343846);
+  --cdlg-text: var(--h3-text, #eceef4);
+  --cdlg-text-2: var(--h3-text-2, #a2a7b6);
+  --cdlg-text-3: var(--h3-text-3, #777d8d);
+  backdrop-filter: blur(2px);
+}
+
+.cdlg-mask[hidden] { display: none !important; }
+/* .cdlg-list 是 display:flex，会盖掉 UA 的 [hidden]{display:none}——
+   不补这一条，confirm 模式下列表区会留一条空白带。 */
+.cdlg-msg[hidden],
+.cdlg-note[hidden],
+.cdlg-list[hidden] { display: none !important; }
+
+.cdlg-card {
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 92vw);
+  max-height: min(72vh, 620px);
+  overflow: hidden;
+  color: var(--cdlg-text);
+  background: var(--cdlg-bg);
+  border: 1px solid var(--cdlg-line);
+  border-radius: 16px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .62);
+  animation: cdlg-in .16s ease-out;
+}
+
+@keyframes cdlg-in {
+  from { opacity: 0; transform: translateY(6px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.cdlg-head { padding: 20px 22px 0; }
+.cdlg-title { font: 600 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .2px; }
+
+.cdlg-msg {
+  padding: 10px 22px 4px;
+  color: var(--cdlg-text-2);
+  font: 13px/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: pre-wrap;
+}
+
+/* 次要说明：比正文更淡一档，用来放「删除后仍可 Ctrl+Z 撤销」这类安抚信息 */
+.cdlg-note {
+  padding: 0 22px 4px;
+  color: var(--cdlg-text-3);
+  font: 12px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: pre-wrap;
+}
+
+.cdlg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+  padding: 10px 14px 4px;
+}
+
+.cdlg-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--cdlg-text);
+  background: rgba(255, 255, 255, .035);
+  border: 1px solid var(--cdlg-line);
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.cdlg-item:hover {
+  background: rgba(91, 140, 255, .12);
+  border-color: rgba(91, 140, 255, .5);
+}
+
+.cdlg-item b { font: 500 13px/1.4 system-ui, sans-serif; }
+.cdlg-item small {
+  color: var(--cdlg-text-3);
+  font: 11.5px/1.5 system-ui, sans-serif;
+}
+
+.cdlg-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 22px 20px;
+}
+
+.cdlg-btn {
+  min-width: 84px;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, .08);
+  color: var(--cdlg-text);
+  cursor: pointer;
+  font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  transition: background .14s, color .14s, border-color .14s;
+}
+
+.cdlg-btn:hover { background: rgba(255, 255, 255, .15); }
+.cdlg-btn:focus-visible { outline: 2px solid rgba(91, 140, 255, .75); outline-offset: 2px; }
+
+/* 确认键：白底深字（libtv 口径）。primary / danger 都走这一套，
+   危险与否由标题与文案说清，不靠按钮上色吓人。 */
+.cdlg-btn.primary,
+.cdlg-btn.danger {
+  background: #f2f3f5;
+  border-color: #f2f3f5;
+  color: #171a21;
+  font-weight: 600;
+}
+
+.cdlg-btn.primary:hover,
+.cdlg-btn.danger:hover { background: #fff; border-color: #fff; }
+
+/* 输入模式（sitePrompt）：替代原生 window.prompt 的那条白色顶栏。
+   单行输入 + 可选标签，观感与卡片其余部分一致（深底、细边、聚焦时描边）。 */
+.cdlg-field { display: flex; flex-direction: column; gap: 6px; padding: 4px 20px 2px; }
+.cdlg-field[hidden] { display: none !important; }
+
+.cdlg-label {
+  font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--cdlg-text-2);
+}
+
+.cdlg-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cdlg-line);
+  background: rgba(0, 0, 0, .22);
+  color: var(--cdlg-text);
+  font: 13.5px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  outline: none;
+  transition: border-color .14s, box-shadow .14s, background .14s;
+}
+
+.cdlg-input::placeholder { color: var(--cdlg-text-3); }
+
+.cdlg-input:focus {
+  border-color: rgba(91, 140, 255, .85);
+  background: rgba(0, 0, 0, .3);
+  box-shadow: 0 0 0 3px rgba(91, 140, 255, .18);
+}
+
+@media (max-width: 560px) {
+  .cdlg-mask { padding: 12px; }
+  .cdlg-card { width: 96vw; }
+}

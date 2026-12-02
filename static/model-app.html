@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>模型应用</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/model-app.css">
+<link rel="stylesheet" href="/static/css/gen-pills.css">
+<link rel="stylesheet" href="/static/css/app-exec.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">模型应用 · 像用 App 一样出片</div>
+      </div>
+    </div>
+    <div class="side-scroll" id="appNav"></div>
+    <div class="side-foot">
+      <!-- 这里以前是「执行端在线/未连接」的圆点：既不能点、也不解决任何事，
+           用户看到红点也照样不知道怎么办。换成两件能直接用的东西：
+           本机版本（/api/status）+ 安装包网盘入口（/api/dist → data/distribution.json）。
+           两件事都交给 side-dist.js（与其它页同一份实现），这里只留挂载点。 -->
+      <div class="side-meta" id="sideMeta" title="本机版本；安装包在网盘，点链接直接下载">
+        <span id="appVersion">v—</span>
+        <span class="side-meta-dot">·</span>
+        <a id="distLink" href="#" target="_blank" rel="noopener" hidden>网盘下载</a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="modelName">加载中…</h1>
+      <span class="kind-badge" id="modelKind" hidden></span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="editBtn" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 6l4 4"/></svg>编辑模型
+      </button>
+      <a class="btn ghost" id="hubLink" href="/workflow-exchange">返回工作流互通</a>
+    </header>
+
+    <div class="content" id="pageBody" hidden>
+      <div class="app-layout">
+        <!-- 左：表单 -->
+        <section class="app-form">
+          <!-- Qwen2.1 Turbo 九步：同一条工作流的五种玩法，切模式不丢页面入口 -->
+          <div class="qwen-modes" id="qwenModes" hidden></div>
+          <!-- 调试运行的执行渠道只作用于本次提交，不写应用配置；
+               长期默认仍在上一页（应用详情）保存。 -->
+          <div class="form-block exec-block" id="runChannelBlock">
+            <div class="ap-exec-box">
+              <div class="ap-detail-sec-head"><b>执行渠道</b><span>只选本次运行，不保存设置</span></div>
+              <div class="ap-exec-chan"><select id="runChannelSelect"></select></div>
+              <p class="ap-exec-hint" id="runChannelHint"></p>
+              <div class="exec-save-tip">要改长期默认，去<a id="execSaveLink" href="/apps">应用详情页</a>保存。</div>
+            </div>
+          </div>
+          <div class="form-block" id="slotBlocks"></div>
+          <div class="form-block" id="promptBlock" hidden>
+            <div class="fb-head"><strong>提示词</strong><small>描述你要生成的内容</small></div>
+            <textarea id="promptInput" rows="4" placeholder="比如：时尚杂志海报，冷色调，专业布光"></textarea>
+          </div>
+          <div class="form-block" id="paramBlocks"></div>
+          <div class="run-bar">
+            <span class="run-hint" id="runHint">填好左边，点「立即运行」</span>
+            <!-- 任务在跑时可停手：后端 /api/gen/tasks/<id>/cancel 取消 ComfyUI 的队列项并打断执行，
+                 云端任务只停本地等待（平台侧照样计费，提示里要说清）。 -->
+            <button class="btn ghost danger run-cancel" id="runCancel" hidden
+                    data-idle="取消这次生成" title="让执行端停下来，已提交的任务号会作废">取消这次生成</button>
+            <button class="btn primary run-btn" id="runBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4l13 8-13 8z"/></svg>立即运行
+            </button>
+          </div>
+          <div class="run-progress" id="runProgress" hidden>
+            <i class="spin"></i><span id="progressText">已提交，正在排队…</span>
+            <div class="run-progress-track" id="progressTrack" hidden><i id="progressFill"></i></div>
+          </div>
+          <div class="run-error" id="runError" hidden></div>
+          <div class="form-block" id="recentBlock" hidden>
+            <div class="fb-head"><strong>最近任务</strong><small>点开任意一条，看耗时与报文审计（已脱敏）</small></div>
+            <div id="recentList" class="recent-list"></div>
+          </div>
+        </section>
+
+        <!-- 右：效果示例与结果 -->
+        <section class="app-show">
+          <div class="show-head">
+            <strong>效果示例</strong>
+            <small id="showSub">上传或运行后会更新</small>
+            <a class="show-dl" id="showDownload" hidden download title="下载当前效果示例">下载</a>
+          </div>
+          <!-- 右侧实时状态：点生成后与左侧进度条同源刷新（状态 / 百分比 / 耗时），
+               看预览的人不用再去左边找「生成中，已用时…」那行字 -->
+          <div class="show-live" id="showLive" hidden>
+            <span class="live-dot" id="liveDot"></span>
+            <strong class="live-text" id="liveText">已提交，正在排队…</strong>
+            <span class="live-elapsed" id="liveElapsed" hidden></span>
+            <div class="live-track" id="liveTrack" hidden><i id="liveFill"></i></div>
+          </div>
+          <div class="show-stage" id="showStage">
+            <img id="coverImg" hidden alt="效果示例">
+            <span class="show-dim" id="showDim" hidden></span>
+            <div class="show-empty" id="showEmpty">
+              <b>还没有效果示例</b>
+              <small>去「模型接入」页的编辑里传一张，或直接跑一次</small>
+            </div>
+          </div>
+          <div class="show-result" id="showResult" hidden>
+            <div class="show-head"><strong>本次运行结果</strong><small id="resultMeta"></small></div>
+            <div id="resultBody"></div>
+          </div>
+          <div class="show-meta" id="showMeta"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="empty" id="notFound" hidden>
+      <b>没找到这个模型</b>
+      <small>去「模型接入」页看看它是不是被撤下了</small>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/js/app-nav.js"></script>
+  <script src="/static/js/model-app.js"></script>
+  <!-- 侧栏版本行的版本号与「网盘下载」都由它填（各页同一份实现） -->
+  <script src="/static/js/side-dist.js"></script>
+  <link rel="stylesheet" href="/static/css/app-nav.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

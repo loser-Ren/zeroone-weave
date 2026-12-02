@@ -1,0 +1,108 @@
+/* 视频合成台卡片：成片预览区做浏览器端串播 + 下方时间线缩略图条。
+   基于基线 --h3-* 变量，随主题切换。不碰基线 css。 */
+
+.h3-node:has(.cc-strip) .h3-card{overflow:visible}
+
+/* ---- 预览区串播层：盖在基线 .h3-media 上，按时间线顺序一段接一段播 ---- */
+.h3-node:has(.cc-preview) .h3-media > :not(.cc-preview){display:none}
+.cc-preview{position:absolute;inset:0;z-index:4;background:#000}
+/* 双缓冲：两块 video 叠着轮转，前台 .on 在上、盖住后台。切段时前台停在最后
+   一帧、后台 play() 落地再换 .on，中间不留黑场（顿感的来源就是这里）。
+   后台刻意不设 opacity:0 —— 全透明图层会被当遮挡物跳过合成，切过去反而
+   要重新起管线（实测多等 200ms）；只换 z-index 才是一帧内完成的切换。 */
+.cc-pv{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;
+  z-index:1;background:#000;
+}
+.cc-pv.on{z-index:2}
+.cc-pv-bar{
+  position:absolute;left:0;right:0;bottom:0;z-index:5;
+  display:flex;align-items:center;gap:8px;
+  padding:5px 7px;
+  background:linear-gradient(transparent,rgba(0,0,0,.78));
+}
+.cc-pv-bar button{
+  flex:0 0 auto;min-width:22px;height:20px;padding:0 5px;
+  border:none;border-radius:5px;background:rgba(255,255,255,.14);color:#fff;
+  font-size:11px;line-height:1;cursor:pointer;
+}
+.cc-pv-bar button:hover{background:rgba(255,255,255,.28)}
+.cc-pv-idx{font-size:10.5px;font-weight:600;color:#e8ebf2;font-variant-numeric:tabular-nums}
+
+/* ---- 时间线条：贴在预览下方 ---- */
+.cc-strip{
+  margin-top:8px;padding:8px 9px 9px;
+  background:var(--h3-panel,#1a1c22);
+  border:1px solid var(--h3-line,#2a2e3a);
+  border-top:none;border-radius:0 0 9px 9px;
+}
+.cc-strip-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11px;font-weight:600;color:var(--h3-text-2,#b9bfcc);
+  margin-bottom:7px;letter-spacing:.2px;
+}
+.cc-strip-head em{
+  font-style:normal;font-weight:400;font-size:9.5px;
+  color:var(--h3-text-3,#7d8494);margin-left:8px;
+}
+.cc-auto{
+  flex:0 0 auto;font-size:9.5px;font-weight:600;color:#4fc39b;white-space:nowrap;
+}
+.cc-auto.busy{color:#ffc46b}
+.cc-cells{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
+.cc-cells::-webkit-scrollbar{height:5px}
+.cc-cells::-webkit-scrollbar-thumb{background:var(--h3-line,#3a3f4d);border-radius:5px}
+
+.cc-cell{
+  position:relative;flex:0 0 60px;width:60px;height:74px;
+  border:1px solid var(--h3-line,#2a2e3a);border-radius:6px;
+  overflow:hidden;cursor:grab;background:#000;
+}
+.cc-cell:hover{border-color:#5b8cff}
+.cc-cell.on{border-color:#7c5cff;box-shadow:0 0 0 2px rgba(124,92,255,.45)}
+.cc-cell img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+}
+.cc-cell .cc-no{
+  position:absolute;left:3px;top:3px;z-index:2;
+  min-width:15px;height:15px;padding:0 3px;border-radius:4px;
+  background:rgba(0,0,0,.72);color:#fff;font-size:9px;font-weight:700;
+  display:grid;place-items:center;
+}
+.cc-cell.on .cc-no{background:#7c5cff}
+.cc-cell .cc-del{
+  position:absolute;right:2px;top:2px;z-index:3;
+  width:16px;height:16px;padding:0;border:none;border-radius:4px;
+  background:rgba(0,0,0,.72);color:#fff;font-size:13px;line-height:1;
+  opacity:0;transition:opacity .15s;cursor:pointer;
+}
+.cc-cell:hover .cc-del{opacity:1}
+.cc-cell .cc-del:hover{background:#ff5d6c}
+.cc-empty{
+  padding:12px 8px;text-align:center;
+  font-size:10.5px;color:var(--h3-text-3,#7d8494);line-height:1.5;
+}
+.cc-err{
+  margin-top:7px;padding:6px 8px;border-radius:6px;
+  background:rgba(255,93,108,.12);border:1px solid rgba(255,93,108,.4);
+  color:#ff9aa4;font-size:10.5px;word-break:break-all;
+  cursor:pointer;                    /* 点这条即重试，替代原来的「刷新页面」 */
+}
+.cc-err:hover{background:rgba(255,93,108,.2)}
+.cc-limit-note{
+  margin-top:6px;padding:5px 8px;border-radius:6px;
+  background:rgba(255,176,32,.1);border:1px solid rgba(255,176,32,.35);
+  color:#ffc266;font-size:10.5px;line-height:1.45;
+}
+/* 超出合成上限的片段：标灰 + “不参与”角标 */
+.cc-cell.over{opacity:.42;filter:grayscale(.7)}
+.cc-cell.over::after{
+  content:"";position:absolute;inset:0;z-index:1;
+  background:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(0,0,0,.25) 5px,rgba(0,0,0,.25) 10px);
+  pointer-events:none;
+}
+.cc-cell .cc-over-tag{
+  position:absolute;left:2px;bottom:2px;z-index:4;
+  padding:1px 3px;border-radius:3px;background:rgba(255,176,32,.9);
+  color:#1a1206;font-size:8px;font-weight:700;line-height:1.2;
+}

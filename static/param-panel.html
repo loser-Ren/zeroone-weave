@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>参数面板</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/param-panel.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">ComfyUI ⇄ 画布 · 工作流互通</div>
+      </div>
+    </div>
+
+    <div class="side-scroll" id="appNav"></div>
+
+    <div class="side-foot">
+      <div class="side-meta" id="engineState"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+      <div class="side-meta"><span id="appVersion">v0.1.0</span><span class="side-meta-dot">·</span><span id="appAuthor">getway</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>参数面板</h1>
+      <span class="count" id="ppStat">读取中…</span>
+      <div class="spacer"></div>
+      <!-- 来源选择：原生 select 只当值容器（给 URL / change 事件用），
+           露出来的是可搜索、可按类型筛的弹层——模型一多，滚动条里翻 id 太难找 -->
+      <select id="ppSource" class="pp-source" hidden></select>
+      <div class="pp-picker empty" id="ppPicker">
+        <button class="pp-picker-btn" id="ppPickBtn" type="button"
+          aria-haspopup="listbox" aria-expanded="false" title="选择要设计参数的工作流">
+          <span class="pp-pick-label" id="ppPickLabel">选择来源</span>
+          <span class="pp-pick-kind" id="ppPickKind"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="pp-picker-pop" id="ppPickPop" hidden>
+          <div class="pp-pick-search">
+            <input id="ppPickSearch" type="search" autocomplete="off"
+              placeholder="搜索名称 / id / 标记…（模型多的时候直接打字）">
+          </div>
+          <div class="pp-pick-kinds" id="ppPickKinds">
+            <button type="button" class="on" data-kind="">全部</button>
+            <button type="button" data-kind="model">模型</button>
+            <button type="button" data-kind="workflow">工作流</button>
+            <button type="button" data-kind="canvas_node">画布节点</button>
+          </div>
+          <div class="pp-pick-list" id="ppPickList" role="listbox"></div>
+          <div class="pp-pick-foot">
+            <span id="ppPickCount">0 项</span>
+            <span>↑↓ 选择 · Enter 确认 · Esc 关闭</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn ghost" id="ppReload" title="重新读取这份工作流">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v4h-4"/></svg>刷新
+      </button>
+      <button class="btn primary" id="ppSave">保存到契约</button>
+    </header>
+
+    <div class="pp-wrap">
+      <section class="pp-graph-panel">
+        <div class="pp-graph-bar">
+          <strong>节点图</strong>
+          <small id="ppGraphNote">点节点卡片，右侧只留这个节点的变量</small>
+          <div class="spacer"></div>
+          <div class="pp-chips" id="ppRoleFilter"></div>
+        </div>
+        <div class="pp-graph-tools">
+          <span class="pp-graph-tip" id="ppGraphMatch">滚轮缩放 · 拖拽平移 · Enter 定位</span>
+          <div class="spacer"></div>
+          <button class="pp-zoom-btn" id="ppLocateBtn" type="button" title="聚焦字段搜索框；输入后按 Enter 跳到节点图">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M11 8v6M8 11h6M16 16l5 5"/></svg>定位
+          </button>
+          <span class="pp-zoom-sep"></span>
+          <button class="pp-zoom-btn" id="ppZoomOut" type="button" title="缩小（Ctrl + 滚轮向下）">−</button>
+          <button class="pp-zoom-btn pp-zoom-val" id="ppZoomLabel" type="button" title="点一下恢复 100%">100%</button>
+          <button class="pp-zoom-btn" id="ppZoomIn" type="button" title="放大（Ctrl + 滚轮向上）">＋</button>
+          <button class="pp-zoom-btn" id="ppZoomFit" type="button" title="把所有节点收进可视范围">适应</button>
+        </div>
+        <div class="pp-graph" id="ppGraph">
+          <!-- sizer 撑出缩放后的滚动范围，canvas 只负责 scale；两者分开，
+               否则 transform 不改变布局尺寸，放大后右下角会滚不到。 -->
+          <div class="pp-sizer" id="ppGraphSizer">
+            <div class="pp-canvas" id="ppGraphCanvas">
+              <svg id="ppWires" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div id="ppNodes"></div>
+            </div>
+          </div>
+          <div class="pp-empty" id="ppGraphEmpty" hidden>没有可显示的节点</div>
+        </div>
+        <!-- 下面还有内容的渐隐提示：滚动条在深色底上不够显眼，给一条明确信号 -->
+        <div class="pp-fade" id="ppGraphFade" aria-hidden="true"></div>
+        <div class="pp-legend">
+          <span><i class="dot open"></i>开放：用户可调</span>
+          <span><i class="dot fixed"></i>固定：每次写回</span>
+          <span><i class="dot hidden"></i>不暴露：保持原值</span>
+          <span><i class="pp-cflag">C</i>自定义参数（未映射标准变量）</span>
+          <span class="pp-legend-hint">点图上字段跳右栏 · 点右栏 ⌖ 回到节点 · 连线只读</span>
+        </div>
+      </section>
+
+      <section class="pp-side">
+        <div class="pp-tabs" id="ppTabs">
+          <button data-tab="vars" class="on">变量 · <b id="ppVarCount">0</b></button>
+          <button data-tab="fixed">已固定 · <b id="ppFixedCount">0</b></button>
+          <button data-tab="preview">简化面板</button>
+        </div>
+
+        <div class="pp-tabpane" id="paneVars">
+          <div class="pp-toolbar">
+            <input id="ppSearch" placeholder="搜节点号 / 字段名 / 中文名，Enter 定位到节点图" spellcheck="false">
+            <div class="pp-bulk">
+              <button class="pp-chip" data-bulk="suggest" title="一键适配：能映射标准变量的开放、结构类值（模型/采样器/LoRA/路径）固定、其余不暴露；落完仍可逐行微调">一键适配</button>
+              <button class="pp-chip" data-bulk="core" title="只开放提示词 / 尺寸 / 采样这几个入口参数">只留核心</button>
+              <button class="pp-chip" data-bulk="hide" title="全部改成不暴露，等于恢复模板原样">全部不暴露</button>
+            </div>
+          </div>
+          <div class="pp-quota" id="ppQuota"></div>
+          <div class="pp-list" id="ppList"></div>
+        </div>
+
+        <div class="pp-tabpane" id="paneFixed" hidden>
+          <p class="pp-note">固定 = 每次提交前强制写回这个值；外部脚本传同名字段会被直接拒绝。适合模型、LoRA、采样器这类「改了就不是这个模型」的设置。</p>
+          <div class="pp-list" id="ppFixedList"></div>
+        </div>
+
+        <div class="pp-tabpane" id="panePreview" hidden>
+          <p class="pp-note">这就是模型应用页会渲染的样子：只出现「开放」的变量，按分组与顺序排列，留空即用模板默认值。</p>
+          <div class="pp-preview" id="ppPreview"></div>
+        </div>
+        <div class="pp-fade" id="ppSideFade" aria-hidden="true"></div>
+      </section>
+    </div>
+
+    <div class="pp-result" id="ppResult" hidden>
+      <div class="pp-result-main">
+        <b id="ppResultTitle">已保存</b>
+        <span id="ppResultText"></span>
+      </div>
+      <div class="pp-result-actions">
+        <button class="btn ghost" id="ppDownload">下载契约 .config.json</button>
+        <a class="btn ghost" id="ppOpenApp" href="#" hidden>去模型应用试跑</a>
+        <a class="btn ghost" id="ppOpenCanvas" href="/canvas-list.html">回画布接入</a>
+        <a class="btn ghost" id="ppOpenExchange" href="/workflow-exchange?direction=export">回工作流互通</a>
+        <button class="icon-btn" id="ppResultClose" title="收起">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/js/app-nav.js"></script>
+  <script src="/static/js/param-panel.js"></script>
+<script src="/static/js/side-dist.js"></script>
+  <link rel="stylesheet" href="/static/css/app-nav.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

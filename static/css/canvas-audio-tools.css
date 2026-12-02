@@ -1,0 +1,231 @@
+/* canvas-audio-tools.css —— 音频素材：右键菜单沿用上游 .h3-ctx，这里只补裁剪工坊
+   只追加 .at-* 类；弹窗外壳（.mt-modal / .mt-card / .mt-head / .mt-btn）复用
+   canvas-media-tools.css，颜色沿用 h3-canvas.css 的变量，不改基线（R3）。 */
+
+.at-card { width: min(760px, 94vw); }
+
+.at-src {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--h3-text-3, #9a9aa2);
+}
+
+/* ------------------------------- 波形 ------------------------------- */
+.at-stage {
+  position: relative;
+  /* 不要 padding：选区 / 遮罩 / 播放头都用「相对 stage 的百分比」定位，
+     一旦有 padding，canvas 的实际宽度和百分比基准就差 16px，把手会跑偏 */
+  padding: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .07);
+  overflow: hidden;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.at-wave { display: block; width: 100%; }
+
+.at-dim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, .46);
+  pointer-events: none;
+}
+.at-dim-l { left: 0; }
+.at-dim-r { right: 0; }
+
+.at-sel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  border-top: 1px solid rgba(126, 178, 255, .85);
+  border-bottom: 1px solid rgba(126, 178, 255, .85);
+  background: rgba(126, 178, 255, .10);
+  cursor: grab;
+}
+.at-sel:active { cursor: grabbing; }
+
+.at-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  margin-left: -6px;
+  cursor: ew-resize;
+  display: block;
+}
+.at-grip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 2px;
+  background: var(--h3-accent, #7eb2ff);
+  box-shadow: 0 0 10px rgba(126, 178, 255, .55);
+}
+.at-grip-l { left: 0; }
+.at-grip-r { left: 100%; }
+
+.at-play {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--h3-warn, #ffcf6b);
+  box-shadow: 0 0 8px rgba(255, 207, 107, .7);
+  pointer-events: none;
+}
+
+/* ------------------------------- 刻度 ------------------------------- */
+.at-axis {
+  position: relative;
+  height: 14px;
+  font-size: 10px;
+  color: var(--h3-text-3, #9a9aa2);
+}
+.at-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.at-axis span:first-child { transform: none; }
+.at-axis span:last-child { transform: translateX(-100%); }
+
+/* ------------------------------- 数值 ------------------------------- */
+.at-fields {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.at-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--h3-text-3, #9a9aa2);
+}
+.at-field input {
+  width: 92px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .04);
+  color: var(--h3-text, #e6e6ea);
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.at-field input:focus {
+  outline: none;
+  border-color: rgba(126, 178, 255, .55);
+}
+.at-len {
+  font-size: 11.5px;
+  color: var(--h3-text-3, #9a9aa2);
+  font-variant-numeric: tabular-nums;
+}
+
+.at-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.at-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--h3-text-3, #9a9aa2);
+  min-height: 16px;
+}
+
+/* ---------------------------- 自动分段（.as-*） ---------------------------- */
+/* 与裁剪工坊同壳：波形区沿用 .at-wave / .at-axis / .at-play，
+   这里只补「多段」特有的列表、参数行与切点色标。 */
+
+.as-card { width: min(820px, 95vw); }
+
+.as-stage {
+  position: relative;
+  padding: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .07);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+
+.as-params {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.at-field select {
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .04);
+  color: var(--h3-text, #e6e6ea);
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.at-field select:focus {
+  outline: none;
+  border-color: rgba(126, 178, 255, .55);
+}
+/* 指定段数时「目标段长」不参与计算：置灰，别让它看起来还能改 */
+.at-field select:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.as-sum {
+  font-size: 11.5px;
+  color: var(--h3-text-2, #c7c7cf);
+  font-variant-numeric: tabular-nums;
+}
+
+.as-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 196px;
+  overflow: auto;
+}
+.as-row {
+  display: grid;
+  /* 区间与段长挨着放，中间留弹性空白：留 1fr 给区间列会把「6.30s」
+     推到屏幕右半边，看着像两列不相干的数据 */
+  grid-template-columns: 22px 132px 64px 1fr 96px 62px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .025);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.as-row b {
+  color: var(--h3-text-3, #9a9aa2);
+  font-weight: 600;
+  text-align: center;
+}
+.as-range { color: var(--h3-text, #e6e6ea); white-space: nowrap; }
+.as-fill { display: block; }
+.as-dur { color: var(--h3-text-3, #9a9aa2); text-align: right; }
+.as-cut { color: var(--h3-text-3, #9a9aa2); }
+.as-cut.ok { color: #58d68d; }
+.as-cut.warn { color: var(--h3-warn, #ffcf6b); }
+.as-play { padding: 3px 8px; font-size: 11px; }
+
+.as-hint {
+  font-size: 11px;
+  color: var(--h3-text-3, #9a9aa2);
+}

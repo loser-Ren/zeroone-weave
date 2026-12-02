@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>任务记录 · 所有渠道共用一本账</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/app-nav.css">
+<link rel="stylesheet" href="/static/css/task-center.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">任务记录 · 执行账本</div>
+      </div>
+    </div>
+    <div class="side-scroll" id="appNav"></div>
+    <div class="side-foot">
+      <div class="side-meta"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>任务记录</h1>
+      <span class="count" id="tcCount">读取中…</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" type="button" id="tcAuto" aria-pressed="true" title="有任务在跑时每 3 秒自动刷新">自动刷新 · 开</button>
+      <button class="btn ghost" type="button" id="tcRefresh" title="立刻重新拉一次">刷新</button>
+      <a class="btn ghost" href="/channels" title="任务往哪里发：本机 ComfyUI / 外部 API">渠道</a>
+    </header>
+
+    <div class="content tc-body">
+      <div class="tc-head">
+        <div class="tc-head-text">
+          <h2>所有任务共用这本账：本机 ComfyUI、外部 API、云端，一套状态、一份出入参。</h2>
+          <p>每条任务都是异步的——提交即返回任务号，进度、产物、耗时与花费都记在这里。
+            点「详情」能看到当时发出去的入参（含最终 workflow）、对方返回的原始报文、以及这条任务每一步发生在什么时候；
+            哪一步慢、是不是对方的锅，对着时间线看就清楚了。</p>
+        </div>
+        <div class="tc-stat">
+          <div><b id="statTotal">0</b><span>任务数</span></div>
+          <div><b id="statActive">0</b><span>运行中</span></div>
+          <div><b id="statOk">—</b><span>成功率</span></div>
+          <div><b id="statCost">0</b><span>积分合计</span></div>
+        </div>
+      </div>
+
+      <div class="tc-filters">
+        <label class="field tc-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+          <input id="tcQ" type="search" placeholder="输入任务 ID / 模型名 / 提示词 / 报错关键词，空格分词" autocomplete="off">
+        </label>
+        <select id="tcSource" class="tc-sel" title="按执行来源过滤">
+          <option value="">全部来源</option>
+          <option value="local">本机 ComfyUI</option>
+          <option value="comfy-cloud">云端 ComfyUI</option>
+          <option value="external">外部 API</option>
+          <option value="cloud">云端（已下线）</option>
+        </select>
+        <select id="tcStatus" class="tc-sel" title="按状态过滤">
+          <option value="">全部状态</option>
+          <option value="active">运行中（排队/提交/执行）</option>
+          <option value="succeeded">成功</option>
+          <option value="failed">失败</option>
+        </select>
+        <select id="tcRange" class="tc-sel" title="按发起时间过滤">
+          <option value="">全部时间</option>
+          <option value="today">今天</option>
+          <option value="7">近 7 天</option>
+          <option value="30">近 30 天</option>
+          <option value="custom">自定义…</option>
+        </select>
+        <span class="tc-dates" id="tcDates" hidden>
+          <input id="tcFrom" type="date" class="tc-sel">
+          <i>至</i>
+          <input id="tcTo" type="date" class="tc-sel">
+        </span>
+        <button class="btn primary" type="button" id="tcQuery">查询</button>
+        <button class="btn ghost" type="button" id="tcReset">重置</button>
+      </div>
+
+      <div class="tc-summary" id="tcSummary"></div>
+
+      <div class="tc-table-wrap">
+        <table class="tc-table">
+          <thead>
+            <tr>
+              <th class="c-id">任务 ID</th>
+              <th class="c-time">发起时间</th>
+              <th class="c-name">任务名称</th>
+              <th class="c-src">来源</th>
+              <th class="c-status">状态</th>
+              <th class="c-dur">时长</th>
+              <th class="c-cost">积分</th>
+              <th class="c-act">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tcRows">
+            <tr><td colspan="8" class="tc-empty">读取中…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tc-page" id="tcPager"></div>
+
+      <p class="tc-foot">记录保存在本机运行数据目录（<code>data/tasks/*.json</code>，最多保留 400 条，服务重启后仍然可查）。
+        「重新生成」对本地任务按快照原样重跑（素材先对齐、seed 用当时那个），对外部/云端任务用留存的入参重发。
+        外部渠道的报文里 Key 与 base64 已脱敏，只用于排错。</p>
+    </div>
+  </main>
+</div>
+
+<div class="tc-drawer" id="tcDrawer" hidden>
+  <div class="tc-drawer-mask" data-act="close"></div>
+  <aside class="tc-drawer-card" role="dialog" aria-modal="true" aria-label="任务详情">
+    <header class="tc-drawer-head">
+      <div>
+        <b id="tcDTitle">任务详情</b>
+        <span id="tcDSub" class="tc-dsub"></span>
+      </div>
+      <button class="icon-btn" type="button" data-act="close" title="关闭">✕</button>
+    </header>
+    <div class="tc-drawer-body" id="tcDBody"></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/js/app-nav.js"></script>
+<script src="/static/js/task-center.js"></script>
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

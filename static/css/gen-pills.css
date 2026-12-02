@@ -1,0 +1,85 @@
+/* 标准生图参数胶囊（image-gen-standard/v1）
+ * AI 应用页与画布节点共用同一份样式与视觉口径：比例 / 分辨率 / 数量 + 底部汇总行。
+ * 两套主题变量都兜底：自建页用 --tone-* / --card2，画布补丁层用 --h3-*。 */
+.gp-wrap {
+  --gp-accent: var(--tone-accent, var(--h3-accent, #3d6ce0));
+  --gp-accent-soft: var(--tone-accent-soft, var(--h3-accent-soft, rgba(90,130,255,.14)));
+  --gp-text: var(--text1, var(--h3-text, #2a2a30));
+  --gp-muted: var(--text3, var(--h3-text-muted, #8a8a93));
+  --gp-line: var(--line, var(--h3-border, rgba(128,128,128,.25)));
+  --gp-card: var(--card2, var(--h3-panel, rgba(128,128,128,.06)));
+}
+
+/* 一组：标题 + 胶囊行 */
+.gp-group { margin-bottom: 12px; }
+.gp-group:last-child { margin-bottom: 0; }
+.gp-label {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 11.5px; font-weight: 600; color: var(--gp-muted);
+  margin-bottom: 7px;
+}
+.gp-label small { font-size: 10.5px; font-weight: 400; color: var(--gp-muted); opacity: .8; }
+
+/* 胶囊行：自动换行，比例图标与纯文字混排 */
+.gp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.gp-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 30px; padding: 0 11px;
+  border: 1px solid var(--gp-line); border-radius: 999px;
+  background: var(--gp-card); color: var(--gp-text);
+  font-size: 12px; line-height: 1; cursor: pointer;
+  transition: background .14s, border-color .14s, color .14s;
+  white-space: nowrap;
+}
+.gp-pill:hover { border-color: var(--gp-accent); background: var(--gp-accent-soft); }
+.gp-pill.on {
+  background: var(--gp-accent); border-color: var(--gp-accent); color: #fff;
+}
+.gp-pill:disabled { opacity: .45; cursor: not-allowed; }
+/* over_cap：图片档位一律列出，超出模型声明的档用一个小圆点提示（title 写代价） */
+.gp-pill.is-overcap { position: relative; padding-right: 17px; }
+.gp-pill.is-overcap::after {
+  content: ""; position: absolute; top: 5px; right: 7px;
+  width: 4px; height: 4px; border-radius: 50%;
+  background: #d9a24a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .2);
+}
+
+/* 比例胶囊：上方一个按比例缩放的空心矩形图标 */
+.gp-pill .gp-aspect {
+  display: block; border: 1.5px solid currentColor; border-radius: 2px;
+  opacity: .85; flex: 0 0 auto;
+}
+
+/* 数量胶囊：数字 + 「张」 */
+.gp-pill .gp-num { font-variant-numeric: tabular-nums; }
+
+/* 底部汇总 pill：一行写清当前选择，与 LibTV 汇总口径一致 */
+.gp-summary {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 32px; padding: 0 13px;
+  border: 1px solid var(--gp-accent); border-radius: 999px;
+  background: var(--gp-accent-soft); color: var(--gp-text);
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.gp-summary b { color: var(--gp-accent); font-weight: 600; }
+.gp-summary .gp-sum-ico { width: 13px; height: 13px; color: var(--gp-accent); flex: 0 0 auto; }
+/* 自定义宽高：档位之外原样提交 WxH */
+.gp-custom-size { margin-top: 8px; }
+.gp-custom-toggle { min-height: 27px; padding: 0 10px; font-size: 11.5px; }
+.gp-custom-box {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 7px;
+}
+.gp-custom-box[hidden] { display: none; }
+.gp-custom-box input {
+  width: 78px; min-height: 28px; padding: 0 7px;
+  border: 1px solid var(--gp-line); border-radius: 7px;
+  background: var(--gp-card); color: var(--gp-text); font-size: 12px;
+}
+.gp-custom-box > span { color: var(--gp-muted); }
+.gp-custom-apply {
+  min-height: 28px; padding: 0 12px; border: 1px solid var(--gp-accent); border-radius: 7px;
+  background: var(--gp-accent); color: #fff; font-size: 11.5px; cursor: pointer;
+}
+.gp-custom-box small { flex: 1 0 100%; color: var(--gp-muted); font-size: 10px; }
+
+.gp-hint { font-size: 10.5px; color: var(--gp-muted); margin-top: 6px; }

@@ -1,0 +1,378 @@
+/* canvas-model-menu.js 的样式（脚本运行时注入，与其它补丁层 css 同规则） */
+
+#customModelPill {
+  display: inline-flex; align-items: center;
+}
+
+#customModelMenu {
+  position: fixed; z-index: 9999;
+  width: 392px; max-height: 68vh; overflow: auto;
+  background: #16161b; border: 1px solid #2c2c35; border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  font: 12px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #e8e8ee;
+}
+/* .h3-pill 自带 display，hidden 属性会被它盖掉：绑定模型后这两颗要真的让位 */
+#modelPill[hidden], #paramPill[hidden] { display: none !important; }
+
+/* 搜索 + 模态页签：一条 392px 的列表装不下十几二十个模型，
+   先按产物筛一遍，再让人用名字找，比纯滚动快得多。 */
+#customModelMenu .cmm-tools { padding: 9px 10px 5px; }
+#customModelMenu .cmm-search {
+  display: flex; align-items: center; gap: 6px;
+  background: #1e1e26; border: 1px solid #2c2c35; border-radius: 8px;
+  padding: 5px 8px;
+}
+#customModelMenu .cmm-search svg { width: 13px; height: 13px; color: #82828f; flex: none; }
+#customModelMenu .cmm-search input {
+  flex: 1; min-width: 0; background: transparent; border: 0; outline: none;
+  color: #e8e8ee; font: inherit; padding: 0;
+}
+#customModelMenu .cmm-search input::placeholder { color: #6f6f7d; }
+#customModelMenu .cmm-tabs {
+  display: flex; gap: 4px; flex-wrap: wrap; padding: 7px 10px 9px;
+  border-bottom: 1px solid #24242c;
+}
+#customModelMenu .cmm-tab {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid transparent; background: #1c1c23; color: #a3a3b2;
+  border-radius: 999px; padding: 3px 9px; font: inherit; font-size: 11px; cursor: pointer;
+}
+#customModelMenu .cmm-tab em { font-style: normal; font-size: 10px; opacity: .62; }
+#customModelMenu .cmm-tab:hover { color: #dcdce6; }
+#customModelMenu .cmm-tab.on {
+  background: rgba(91,140,255,.16); border-color: rgba(91,140,255,.5); color: #cfdcff;
+}
+#customModelMenu .cmm-head {
+  position: sticky; top: 0; display: flex; align-items: baseline; gap: 8px;
+  padding: 11px 13px 9px; background: #16161b; border-bottom: 1px solid #24242c;
+}
+#customModelMenu .cmm-head b { font-size: 12.5px; }
+#customModelMenu .cmm-head span { font-size: 10.5px; color: #8b8b98; }
+#customModelMenu .cmm-body { padding: 6px 6px 8px; }
+#customModelMenu .cmm-loading { display: block; padding: 14px; color: #8b8b98; font-style: normal; }
+#customModelMenu .cmm-title {
+  padding: 8px 9px 4px; font-size: 10.5px; font-weight: 600;
+  color: #8b8b98; letter-spacing: .04em;
+}
+#customModelMenu .cmm-item {
+  display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; cursor: pointer;
+  background: transparent; border: 1px solid transparent; border-radius: 9px;
+  padding: 8px 9px; color: inherit; font: inherit;
+}
+#customModelMenu .cmm-text { min-width: 0; flex: 1; }
+#customModelMenu .cmm-thumb {
+  flex: none; width: 46px; height: 34px; object-fit: cover;
+  border-radius: 6px; border: 1px solid #2e2e39;
+}
+#customModelMenu .cmm-item:hover { background: #1f1f27; border-color: #2e2e39; }
+#customModelMenu .cmm-item.on { border-color: rgba(91,140,255,.5); background: rgba(91,140,255,.1); }
+#customModelMenu .cmm-item.cmm-off { opacity: .45; cursor: not-allowed; }
+
+/* 系列卡：一份工作流拆出的几种玩法收成一张，展开才看见逐条（Qwen2.1 Turbo 九步 ×5） */
+#customModelMenu .cmm-series-card {
+  margin: 5px 0 3px; border: 1px solid #26262f; border-radius: 10px;
+  background: rgba(255,255,255,.022); overflow: hidden;
+}
+#customModelMenu .cmm-series-card.on {
+  border-color: rgba(91,140,255,.45); background: rgba(91,140,255,.07);
+}
+#customModelMenu .cmm-series {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left;
+  background: transparent; border: 0; padding: 8px 9px; color: inherit; font: inherit;
+  cursor: pointer;
+}
+#customModelMenu .cmm-series:hover { background: rgba(255,255,255,.04); }
+#customModelMenu .cmm-series b {
+  display: block; font-size: 12px; font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#customModelMenu .cmm-series em {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  font-size: 10.5px; font-style: normal; color: #7d97d8; margin-top: 2px;
+}
+#customModelMenu .cmm-series em .cmm-meta-t {
+  display: inline; margin: 0; font-size: inherit; color: #8b8b98;
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* 「5 种玩法」不是模型，是一张卡里装了几条：中性底，别和渠道徽标抢色 */
+#customModelMenu .cmm-series-n {
+  font-style: normal; font-size: 9.5px; font-weight: 500; margin-left: 6px;
+  padding: 0 5px; border-radius: 4px; vertical-align: 1px;
+  background: rgba(255,255,255,.08); color: #a9a9b8;
+}
+#customModelMenu .cmm-caret {
+  flex: none; width: 14px; height: 14px; margin-top: 1px; color: #6d6d7b;
+  transition: transform .16s;
+}
+#customModelMenu .cmm-series-card.open .cmm-caret { transform: rotate(180deg); }
+#customModelMenu .cmm-series-body { display: none; padding: 0 4px 4px; }
+#customModelMenu .cmm-series-card.open .cmm-series-body { display: block; }
+/* 卡内每行比外面紧一点：它们本来就是同一份工作流的参数变体 */
+#customModelMenu .cmm-series-body .cmm-item { padding: 7px 8px; }
+#customModelMenu .cmm-series-body .cmm-item em { margin-top: 1px; }
+
+/* 一行 = 模型按钮 + 星标；星标单独一颗，点它不会把模型选掉 */
+#customModelMenu .cmm-row { display: flex; align-items: stretch; gap: 2px; }
+#customModelMenu .cmm-row .cmm-item { flex: 1; min-width: 0; }
+#customModelMenu .cmm-star {
+  flex: none; width: 28px; background: transparent; border: 0; border-radius: 8px;
+  color: #4e4e5c; font-size: 17px; line-height: 1; cursor: pointer;
+}
+#customModelMenu .cmm-star:hover { color: #f5c97b; background: #1f1f27; }
+#customModelMenu .cmm-star.on { color: #f5c97b; }
+
+/* 渠道与状态徽标：本地/内置绿、外部琥珀、云端紫、插件蓝；不可用红 */
+#customModelMenu .cmm-src {
+  font-style: normal; border-radius: 4px; padding: 0 5px; margin-right: 3px;
+}
+#customModelMenu .cmm-src-local { background: rgba(74,222,128,.13); color: #7fd6a0; }
+#customModelMenu .cmm-src-external { background: rgba(239,159,39,.16); color: #f0b86a; }
+#customModelMenu .cmm-src-cloud { background: rgba(139,124,255,.17); color: #b3a8ff; }
+#customModelMenu .cmm-src-plugin { background: rgba(91,140,255,.15); color: #93b0ff; }
+/* 「跟随全局默认」不是一个渠道，是一条策略：中性灰，别和本机/外部抢注意力 */
+#customModelMenu .cmm-src-default { background: rgba(255,255,255,.07); color: #b6b6c2; }
+#customModelMenu .cmm-bad {
+  font-style: normal; color: #f09a9a; background: rgba(239,68,68,.15);
+  border-radius: 4px; padding: 0 5px; margin-left: 3px;
+}
+#customModelMenu .cmm-fit-tag {
+  font-style: normal; font-size: 9.5px; font-weight: 500; margin-left: 6px;
+  padding: 0 4px; border-radius: 4px; background: rgba(74,222,128,.14);
+  color: #7fd6a0; vertical-align: 1px;
+}
+#customModelMenu .cmm-title span {
+  font-weight: 400; color: #6d6d7b; margin-left: 6px; letter-spacing: 0;
+}
+/* 「需要参考图」：没连素材时默认收起，别让编辑/多参考模型把文生图挤下去。
+   标题本身是按钮，点开仍是一行一个模型，能力没有被藏掉。 */
+#customModelMenu .cmm-fold { margin: 3px 0 5px; }
+#customModelMenu .cmm-fold-head {
+  display: flex; align-items: center; gap: 6px; width: 100%; text-align: left;
+  background: transparent; border: 0; border-top: 1px dashed #2c2c35;
+  padding: 9px 9px 5px; color: #8b8b98; font: inherit; font-size: 10.5px;
+  font-weight: 600; letter-spacing: .04em; cursor: pointer;
+}
+#customModelMenu .cmm-fold-head:hover { color: #c8c8d4; }
+#customModelMenu .cmm-fold-head .cmm-fold-n {
+  font-weight: 400; color: #6d6d7b;
+}
+#customModelMenu .cmm-fold.open .cmm-caret { transform: rotate(180deg); }
+#customModelMenu .cmm-fold-body { display: none; }
+#customModelMenu .cmm-fold.open .cmm-fold-body { display: block; }
+#customModelMenu .cmm-empty {
+  padding: 16px 12px; color: #8b8b98; line-height: 1.75;
+}
+#customModelMenu .cmm-reset {
+  border-bottom: 1px dashed #2c2c35; border-radius: 9px 9px 0 0; margin-bottom: 2px;
+}
+/* 图片/音频模型是「打开应用页」的链接，不是可选按钮 */
+#customModelMenu a.cmm-item { text-decoration: none; box-sizing: border-box; }
+#customModelMenu .cmm-app em { color: #d8b47d; }
+#customModelMenu .cmm-item.cmm-off em { color: #c98a8a; }
+#customModelMenu .cmm-item b { display: block; font-size: 12px; font-weight: 600; }
+#customModelMenu .cmm-item em {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  font-size: 10.5px; font-style: normal; color: #7d97d8; margin-top: 2px;
+}
+/* 元信息里的纯文字项：跟着 flex 的 gap 走，别继承下面那条块级 span 规则 */
+#customModelMenu .cmm-item em .cmm-meta-t {
+  display: inline; margin: 0; font-size: inherit; color: inherit;
+  overflow: visible; white-space: nowrap;
+}
+/* 计费标记：云端/外部 API 需积分时用琥珀色点出来，避免误点后才发现要花钱 */
+#customModelMenu .cmm-bill {
+  font-style: normal; color: #f5c97b; background: rgba(239,159,39,.14);
+  border-radius: 4px; padding: 0 5px;
+}
+#customModelMenu .cmm-item span {
+  display: block; font-size: 10.5px; color: #8b8b98; margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#customModelMenu .cmm-foot {
+  padding: 9px 13px 11px; font-size: 10.5px; color: #8b8b98;
+  border-top: 1px solid #24242c;
+}
+#customModelMenu .cmm-foot a { color: #9db9ff; }
+/* 被执行厂商策略挡掉的那批模型：比常规脚注再淡一级，只作解释，不当提示语。 */
+#customModelMenu .cmm-foot-dim { border-top: 0; padding-top: 0; opacity: .78; }
+#customModelMenu .cmm-empty { padding: 10px 10px 14px; color: #8b8b98; font-size: 11px; }
+
+/* --------------- 面板里的「模型参数」区（跟随画布深色变量） --------------- */
+
+#cmmParams {
+  flex: none; margin: 2px 0 8px; padding: 9px 10px 8px;
+  border: 1px solid var(--h3-line-2, rgba(255,255,255,.13));
+  border-radius: 10px; background: var(--h3-card-2, #101013);
+  max-height: min(52vh, 520px); overflow-y: auto;
+  font: 12px/1.5 "Inter", "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: var(--h3-text, #ececef);
+}
+#cmmParams::-webkit-scrollbar { width: 5px; }
+#cmmParams::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 4px; }
+#cmmParams .cp-head {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  padding-bottom: 7px; margin-bottom: 5px;
+  border-bottom: 1px solid var(--h3-line, rgba(255,255,255,.075));
+}
+#cmmParams .cp-head b { font-size: 11.5px; font-weight: 600; }
+#cmmParams .cp-head span { font-size: 10.5px; color: var(--h3-text-3, #6f6f7a); }
+/* 画布 → 模型的映射摘要：换模型时这行会跟着变，解释参数为什么不一样 */
+#cmmParams .cp-map {
+  margin: 0 0 6px; font-size: 10.5px; line-height: 1.45;
+  color: var(--h3-text-3, #6f6f7a);
+}
+#cmmParams .cp-reset {
+  margin-left: auto; padding: 1px 7px; border-radius: 6px; cursor: pointer;
+  font-size: 10.5px; color: var(--h3-text-2, #a7a7b0);
+  border: 1px solid var(--h3-line-2, rgba(255,255,255,.13)); background: transparent;
+}
+#cmmParams .cp-reset:hover { color: var(--h3-text, #ececef); border-color: var(--h3-accent, #5b8cff); }
+#cmmParams .cp-sec + .cp-sec { margin-top: 9px; }
+#cmmParams .cp-sec h5 {
+  margin: 7px 0 6px; font-size: 10px; font-weight: 500;
+  letter-spacing: .08em; color: var(--h3-text-3, #6f6f7a);
+}
+/* 一个字段 = 标题在上、控件在下（网格要整行宽度，标题挤在左侧就不够放大档位了） */
+#cmmParams .cp-field { margin: 0 0 9px; }
+#cmmParams .cp-field:last-child { margin-bottom: 1px; }
+#cmmParams .cp-label {
+  display: block; margin-bottom: 4px; font-size: 11px;
+  color: var(--h3-text-2, #a7a7b0);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default;
+}
+/* 1K / 2K / 4K 分组：每组一个小标题，组间留白，网格沿用同一套 .cp-grid */
+#cmmParams .cp-tier-groups { display: flex; flex-direction: column; gap: 8px; }
+#cmmParams .cp-tier-name {
+  display: block; font-size: 10px; letter-spacing: .06em; color: var(--h3-text-3, #6f6f7a);
+  margin: 0 0 4px 2px;
+}
+#cmmParams .cp-tier + .cp-tier { padding-top: 7px; border-top: 1px solid var(--h3-line, rgba(255,255,255,.08)); }
+#cmmParams .cp-grid { display: grid; gap: 5px; }
+#cmmParams .cp-grid.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#cmmParams .cp-grid.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#cmmParams .cp-grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#cmmParams .cp-grid.g1 { grid-template-columns: minmax(0, 1fr); }
+/* 整句式选项：左对齐、能换行，别为了排队形而把句子截掉 */
+#cmmParams .cp-grid.is-prose .cp-opt {
+  flex-direction: row; justify-content: flex-start; text-align: left;
+  align-items: center; padding: 8px 10px; min-height: 36px; white-space: normal;
+}
+#cmmParams .cp-grid.is-prose .cp-opt b { white-space: normal; word-break: break-word; }
+/* 档位按钮：与底栏参数卡同一套观感（淡底 + 选中描边，不用实心块） */
+#cmmParams .cp-opt {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 34px; padding: 4px 5px; border-radius: 8px;
+  border: 1px solid transparent; cursor: pointer; font: inherit; line-height: 1.2;
+  background: color-mix(in srgb, var(--h3-text, #fff) 6%, transparent);
+  color: var(--h3-text-2, #a7a7b0);
+}
+#cmmParams .cp-opt:hover {
+  background: color-mix(in srgb, var(--h3-text, #fff) 11%, transparent);
+  color: var(--h3-text, #ececef);
+}
+#cmmParams .cp-opt.on {
+  border-color: color-mix(in srgb, var(--h3-accent, #5b8cff) 62%, transparent);
+  background: color-mix(in srgb, var(--h3-accent, #5b8cff) 17%, transparent);
+  color: var(--h3-text, #ececef);
+}
+#cmmParams .cp-opt b { font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+#cmmParams .cp-opt em {
+  font-style: normal; font-size: 9.5px; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--h3-text-3, #6f6f7a);
+}
+#cmmParams .cp-opt.on em { color: var(--h3-text-2, #a7a7b0); }
+/* over_cap：图片档位全列，超限的用小圆点提示（title 写代价），不隐藏 */
+#cmmParams .cp-opt.is-overcap { position: relative; }
+#cmmParams .cp-opt.is-overcap::after {
+  content: ""; position: absolute; top: 4px; right: 4px;
+  width: 4px; height: 4px; border-radius: 50%; background: #d9a24a;
+}
+/* 「默认」那颗：虚线表示「不显式传」，选中时才实心 */
+#cmmParams .cp-opt.is-def {
+  background: transparent; border-style: dashed;
+  border-color: var(--h3-line-2, rgba(255, 255, 255, .13));
+  font-size: 10.5px; color: var(--h3-text-3, #6f6f7a);
+}
+#cmmParams .cp-opt.is-def.on {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--h3-accent, #5b8cff) 45%, transparent);
+  background: color-mix(in srgb, var(--h3-accent, #5b8cff) 9%, transparent);
+  color: var(--h3-text-2, #a7a7b0);
+}
+/* 画幅小图标：宽高按比例算，圆角小矩形 */
+#cmmParams .cp-ratio {
+  display: block; flex: none; border: 1.5px solid currentColor; border-radius: 2px;
+  opacity: .7;
+}
+#cmmParams .cp-opt.on .cp-ratio { opacity: 1; }
+#cmmParams .cp-inline { display: flex; align-items: center; gap: 4px; min-width: 0; }
+#cmmParams .cp-inline input[data-cp] { flex: 1 1 auto; }
+/* 滑块行：滑块吃满，右侧数字框给精确值，再右边「默认」 */
+#cmmParams .cp-slide { display: flex; align-items: center; gap: 6px; min-width: 0; }
+#cmmParams .cp-slide input[type="range"] {
+  flex: 1 1 auto; min-width: 0; height: 18px; margin: 0;
+  accent-color: var(--h3-accent, #5b8cff); background: transparent; cursor: pointer;
+}
+#cmmParams .cp-numbox { flex: none; width: 62px; display: flex; }
+#cmmParams .cp-numbox input[data-cp] { width: 100%; }
+#cmmParams .cp-def {
+  flex: none; height: 24px; padding: 0 6px; border-radius: 6px; cursor: pointer;
+  font-size: 10.5px; border: 1px solid transparent; background: transparent;
+  color: var(--h3-text-3, #6f6f7a);
+}
+#cmmParams .cp-def:hover { color: var(--h3-text, #ececef); }
+#cmmParams .cp-def.on { color: var(--h3-accent, #5b8cff); }
+#cmmParams input[data-cp],
+#cmmParams select[data-cp] {
+  width: 100%; min-width: 0; height: 24px; padding: 0 6px;
+  border-radius: 6px; border: 1px solid var(--h3-line-2, rgba(255,255,255,.13));
+  background: var(--h3-pill, #212126); color: var(--h3-text, #ececef);
+  font-size: 11px; outline: none;
+}
+#cmmParams input[data-cp]:focus,
+#cmmParams select[data-cp]:focus { border-color: var(--h3-accent, #5b8cff); }
+#cmmParams input[data-cp]::placeholder { color: var(--h3-text-3, #6f6f7a); }
+/* 高级面板（#panel/.h3-panel）上游 z-index 只有 80，右侧 AI 助手栏 .ag-dock 是 111。
+   面板宽 640，placePanel 按 innerWidth 定位、没算助手栏宽度，靠右的节点（实测图片节点）
+   会把面板右缘约 228px 压进助手栏下面：参数区看得见，但种子「随机」等按钮点不到
+   （elementFromPoint 命中的是 .ag-empty）。这里只把面板抬到助手栏之上，
+   不动 placePanel 的定位/拖拽逻辑；模态 125/130、工具条 118 仍在面板之上。 */
+.h3-panel { z-index: 112; }
+
+#cmmParams .cp-dice {
+  flex: none; height: 24px; padding: 0 7px; border-radius: 6px; cursor: pointer;
+  font-size: 10.5px; color: var(--h3-text-2, #a7a7b0);
+  border: 1px solid var(--h3-line-2, rgba(255,255,255,.13));
+  background: var(--h3-pill, #212126);
+}
+#cmmParams .cp-dice:hover { color: var(--h3-text, #ececef); border-color: var(--h3-accent, #5b8cff); }
+
+/* 自定义宽高：档位之外原样提交 WxH（64–4096，不放大） */
+#cmmParams .cp-custom-size { margin-top: 2px; }
+#cmmParams .cp-custom-toggle {
+  min-height: 28px; padding: 0 10px; border-radius: 7px; cursor: pointer;
+  font: inherit; font-size: 11px;
+  border: 1px solid var(--h3-line-2, rgba(255,255,255,.13));
+  background: var(--h3-pill, #212126); color: var(--h3-text-2, #a7a7b0);
+}
+#cmmParams .cp-custom-toggle:hover,
+#cmmParams .cp-custom-toggle.on {
+  border-color: var(--h3-accent, #5b8cff); color: var(--h3-text, #ececef);
+}
+#cmmParams .cp-custom-box {
+  display: flex; align-items: center; gap: 5px; margin-top: 6px;
+}
+#cmmParams .cp-custom-box[hidden] { display: none; }
+#cmmParams .cp-custom-box input {
+  width: 74px; min-height: 26px; padding: 0 6px; border-radius: 6px; font: inherit; font-size: 11px;
+  border: 1px solid var(--h3-line-2, rgba(255,255,255,.13));
+  background: var(--h3-pill, #212126); color: var(--h3-text, #ececef); outline: none;
+}
+#cmmParams .cp-custom-box > span { color: var(--h3-text-3, #6f6f7a); }
+#cmmParams .cp-custom-apply {
+  min-height: 26px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 11px;
+  border: 1px solid var(--h3-accent, #5b8cff); background: var(--h3-accent, #5b8cff); color: #fff;
+}

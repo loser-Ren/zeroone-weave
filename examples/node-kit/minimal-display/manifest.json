@@ -1,0 +1,24 @@
+{
+  "format": "storyboard-node-types",
+  "version": 1,
+  "note": "最小纯展示节点模板：不生成任何东西，靠 x- 扩展键渲染成一张可编辑的笔记卡。复制整个目录，改 id/label/x-sample 即可上架。装法：① 画布「添加节点 → 上传节点类型」；② 复制到 <SIMPLE_HOME>/data/canvas-node-types/；③ POST /api/canvas/node-type-pack/install。",
+  "types": [
+    {
+      "id": "acme.note",
+      "label": "我的笔记",
+      "kind": "asset",
+      "card": "generic",
+      "ports": {"in": ["text", "any"], "out": ["text"]},
+      "caps": [],
+      "fields": [
+        {"key": "prompt", "type": "textarea", "label": "正文", "note": "节点正文，随画布导出导入"},
+        {"key": "title", "type": "text", "label": "卡片标题", "note": "留空则显示类型名"}
+      ],
+      "x-render": "markdown",
+      "x-icon": "note",
+      "x-size": [380, 260],
+      "x-sample": "# 我的笔记\n\n双击卡片编辑正文。\n\n- 支持 **粗体**、*斜体*、`行内代码`\n- 正文存在 prompt 字段，导出画布时跟着走",
+      "note": "纯展示节点：不生成任何东西，卡片按 Markdown 渲染。"
+    }
+  ]
+}

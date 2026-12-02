@@ -1,0 +1,75 @@
+{
+  "format": "storyboard-canvas-tool",
+  "version": 2,
+  "id": "acme.ffmpeg-tool",
+  "name": "示例：本机视频处理工具",
+  "description": "http 驱动 + x-compose 配方的最小工具包模板：片段连线 → 本机端点按配方 steps 处理 → 产物写回节点。改 id/endpoint/steps 即可做新工具。",
+  "node": {
+    "id": "acme.ffmpeg-tool",
+    "label": "视频处理工具",
+    "kind": "gen",
+    "card": "video",
+    "ports": {"in": ["video"], "out": ["video"]},
+    "caps": ["generate"],
+    "fields": [
+      {"key": "subtitle", "type": "textarea", "label": "字幕", "default": "", "note": "每行一句；留空不加字幕"},
+      {"key": "transition", "type": "select", "label": "转场", "options": ["none", "fade"], "default": "none"},
+      {"key": "cover", "type": "bool", "label": "导出封面帧", "default": false}
+    ],
+    "ui": {
+      "groups": [
+        {"label": "编排", "fields": ["transition"]},
+        {"label": "字幕", "fields": ["subtitle"]},
+        {"label": "输出", "fields": ["cover"]}
+      ]
+    },
+    "runtime": {
+      "driver": "http",
+      "endpoint": "/api/canvas/tools/compose",
+      "bind": {
+        "refs.videos": {"body": "clips"},
+        "params.subtitle": {"body": "subtitle", "optional": true},
+        "params.transition": {"body": "transition", "optional": true},
+        "params.cover": {"body": "cover", "optional": true}
+      },
+      "outputs": [
+        {"kind": "video", "slot": "versions"},
+        {"kind": "image", "slot": "versions"}
+      ]
+    },
+    "x-compose": {
+      "capability": "timeline-compose",
+      "version": 2,
+      "toolId": "acme.ffmpeg-tool",
+      "note": "配方随节点走：前端通用卡片读这段识别/驱动，后端按 recipe.steps 解释执行。换配方只改这里，不动主程序。",
+      "card": {
+        "stripTitle": "片段 · {n} 段",
+        "stripHint": "点击片段即播 · 拖动排序 · ×移除",
+        "emptyHint": "把视频片段连到这个节点，会自动按序拼接并预览",
+        "autoBadge": "✓ 已自动合成",
+        "autoBusy": "⟳ {state}",
+        "debounceMs": 1500
+      },
+      "clipSources": ["segments[].result", "segments[].results", "url", "images[]", "history[]"],
+      "videoExts": ["mp4", "webm", "mov", "m4v"],
+      "steps": [
+        {"op": "normalize"},
+        {"op": "join", "mode": "auto", "duration": 0.5},
+        {"op": "subtitle"},
+        {"op": "cover", "at": 0.5}
+      ]
+    },
+    "note": "模板节点：连线后按配方 steps 自动处理视频。改 endpoint 指向你自己的 /api/... 端点，改 steps 换处理流程。"
+  },
+  "recipe": {
+    "engine": "ffmpeg-local",
+    "steps": [
+      {"op": "normalize"},
+      {"op": "join", "mode": "auto", "duration": 0.5},
+      {"op": "subtitle"},
+      {"op": "cover", "at": 0.5}
+    ],
+    "subtitle_style": "FontName=Microsoft YaHei,FontSize=28,PrimaryColour=&H00FFFFFF,Outline=2,Shadow=1",
+    "notes": "steps 为声明式白名单操作（normalize/join/subtitle/cover），由本机通用执行器按序解释；配方不携带可执行代码。"
+  }
+}

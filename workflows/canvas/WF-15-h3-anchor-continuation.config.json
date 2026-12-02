@@ -1,0 +1,790 @@
+{
+ "spec_version": 2,
+ "title": "段间锚点接续（多分镜无缝）",
+ "workflow": "canvas/WF-15-h3-anchor-continuation.json",
+ "profile": "libtv",
+ "custom_quota": 2,
+ "expose_extra": [],
+ "outputs": {
+  "primary": {
+   "node": "148",
+   "kind": "video"
+  }
+ },
+ "anchor_window": {
+  "frames": 22,
+  "fps": 24,
+  "overlap_audio": false,
+  "note": "锚点窗 22 帧 = 0.9167s：请求时长自动 +0.9167，裁帧后出片段长等于用户填的时长；这条不吃驱动音，音轨仍由模型生成"
+ },
+ "locked": [
+  {
+   "node": "115",
+   "input": "multiple",
+   "value": 32,
+   "reason": "multiple 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "123",
+   "input": "sampler_name",
+   "value": "er_sde",
+   "reason": "sampler_name 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "127",
+   "input": "unet_name",
+   "value": "model-weights-3.safetensors",
+   "reason": "hybrid(fl2va+ref2va) 基座：与官方生成类工作流及节点标题声明一致；ref2va pruned 裁剪版在无音频 latent 内容源时音轨退化成高电平噪声底。model-weights-3 映射官方满血同款 Cobijada_H3_Hybrid_*，与节点145的 ref2v turbo LoRA 同官方满血组合"
+  },
+  {
+   "node": "127",
+   "input": "weight_dtype",
+   "value": "default",
+   "reason": "weight_dtype 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "136",
+   "input": "ref_image_size",
+   "value": "match",
+   "reason": "ref_image_size 不在开放面 libtv 内，保持模板原值"
+  },
+  {
+   "node": "145",
+   "input": "lora_name",
+   "value": "model-weights-9.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "147",
+   "input": "sigmas",
+   "value": "1, .9882, .973, .9524, .9231, .878, .8, .6316, .4737, .1579, 0 ",
+   "reason": "sigmas 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "frame_rate",
+   "value": 24,
+   "reason": "输出解析依赖固定设置"
+  },
+  {
+   "node": "148",
+   "input": "loop_count",
+   "value": 0,
+   "reason": "loop_count 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "filename_prefix",
+   "value": "H3X/anchor",
+   "reason": "filename_prefix 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "format",
+   "value": "video/h264-mp4",
+   "reason": "format 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "pix_fmt",
+   "value": "yuv420p",
+   "reason": "pix_fmt 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "crf",
+   "value": 19,
+   "reason": "输出解析依赖固定设置"
+  },
+  {
+   "node": "148",
+   "input": "save_metadata",
+   "value": true,
+   "reason": "save_metadata 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "trim_to_audio",
+   "value": false,
+   "reason": "trim_to_audio 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "pingpong",
+   "value": false,
+   "reason": "pingpong 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "save_output",
+   "value": true,
+   "reason": "save_output 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "156",
+   "input": "attention",
+   "value": "comfy kitchen attention",
+   "reason": "attention 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "selection",
+   "value": "sol-attn",
+   "reason": "selection 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "start_percent",
+   "value": 0.2,
+   "reason": "start_percent 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "end_percent",
+   "value": 1,
+   "reason": "end_percent 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "dense_blocks",
+   "value": "",
+   "reason": "dense_blocks 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "min_tokens",
+   "value": 12288,
+   "reason": "min_tokens 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "extra_tokens",
+   "value": 256,
+   "reason": "extra_tokens 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "sink_conditioning",
+   "value": "exact_kv_and_rows",
+   "reason": "sink_conditioning 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "verbose",
+   "value": true,
+   "reason": "verbose 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "199",
+   "input": "upload",
+   "value": "image",
+   "reason": "素材节点的 UI 辅助字段，不参与生成"
+  },
+  {
+   "node": "224",
+   "input": "expression",
+   "value": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+   "reason": "expression 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "232",
+   "input": "clip_name",
+   "value": "h3-text-encoder.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "232",
+   "input": "type",
+   "value": "minimax",
+   "reason": "type 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "232",
+   "input": "device",
+   "value": "default",
+   "reason": "device 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "234",
+   "input": "vae_name",
+   "value": "model-vae-2.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "235",
+   "input": "vae_name",
+   "value": "model-vae-1.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "165",
+   "input": "selection.tau",
+   "value": 1.3,
+   "reason": "custom_params.json 无对应预设（或超出配额 2），保持模板原值"
+  },
+  {
+   "node": "902",
+   "input": "batch_index",
+   "value": -22,
+   "reason": "负下标＝从末尾数，源视频多长都不用改；改成正数会把锚点窗错位到片子中间"
+  },
+  {
+   "node": "902",
+   "input": "length",
+   "value": 22,
+   "reason": "必须与 910.context_length 同值：22 帧才编码得出 7 个整数 temporal latent 步"
+  },
+  {
+   "node": "910",
+   "input": "context_length",
+   "value": "22",
+   "reason": "只能取 5/22/39/56（步长 17）；22 是官方稳定基线，改值必须同步改 902.length"
+  },
+  {
+   "node": "920",
+   "input": "fps",
+   "value": 24.0,
+   "reason": "裁前缀按 24fps 换算成秒，与 H3 原生帧率绑定，改它会裁多或裁少"
+  }
+ ],
+ "standard": [
+  {
+   "var": "prompt",
+   "node": "138",
+   "input": "value",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "context_video",
+   "node": "900",
+   "input": "file",
+   "scale": {
+    "kind": "identity"
+   },
+   "required": true,
+   "default": null
+  },
+  {
+   "var": "ref_audio_1",
+   "node": "136",
+   "input": "ref_audios.ref_audio_0",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_audio_2",
+   "node": "136",
+   "input": "ref_audios.ref_audio_1",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_audio_3",
+   "node": "136",
+   "input": "ref_audios.ref_audio_2",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_1",
+   "node": "136",
+   "input": "ref_images.ref_image_0",
+   "kind": "slot",
+   "default": "example_ref_image_1.png",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_2",
+   "node": "136",
+   "input": "ref_images.ref_image_1",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_3",
+   "node": "136",
+   "input": "ref_images.ref_image_2",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_4",
+   "node": "136",
+   "input": "ref_images.ref_image_3",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_5",
+   "node": "136",
+   "input": "ref_images.ref_image_4",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_6",
+   "node": "136",
+   "input": "ref_images.ref_image_5",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_7",
+   "node": "136",
+   "input": "ref_images.ref_image_6",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_8",
+   "node": "136",
+   "input": "ref_images.ref_image_7",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_9",
+   "node": "136",
+   "input": "ref_images.ref_image_8",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_video_1",
+   "node": "136",
+   "input": "ref_videos.ref_video_0",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_video_2",
+   "node": "136",
+   "input": "ref_videos.ref_video_1",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_video_3",
+   "node": "136",
+   "input": "ref_videos.ref_video_2",
+   "kind": "slot",
+   "default": null,
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "aspect_ratio",
+   "node": "115",
+   "input": "aspect_ratio",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "megapixels",
+   "node": "115",
+   "input": "megapixels",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "duration_seconds",
+   "node": "132",
+   "input": "value",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "seed",
+   "node": "129",
+   "input": "noise_seed",
+   "scale": {
+    "kind": "identity"
+   }
+  }
+ ],
+ "custom": [
+  {
+   "id": "c_lora_strength",
+   "node": "145",
+   "input": "strength_model",
+   "preset": "lora_strength",
+   "label": "LoRA 强度",
+   "type": "float",
+   "group": "model",
+   "default": 0.75,
+   "reason": "LoRA 是模板私有资产，标准变量层没有、也不该有对应语义",
+   "note": "H3 模板的 turbo LoRA 基线是 0.75：低于 0.5 风格会掉，高于 1.0 容易过曝并出现糊边。",
+   "source": "catalog",
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.05
+  }
+ ],
+ "fields": [
+  {
+   "id": "f_prompt",
+   "node": "138",
+   "input": "value",
+   "name": "提示词",
+   "type": "text",
+   "default": "续写镜头｜接续上一段\n\n（在画布视频卡片里填写本段提示词。前 22 帧由接续源钉死，描述从第 22 帧之后写起。）",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": true
+  },
+  {
+   "id": "f_context_video",
+   "node": "900",
+   "input": "file",
+   "name": "接续源视频",
+   "type": "video",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_audio_1",
+   "node": "136",
+   "input": "ref_audios.ref_audio_0",
+   "name": "参考音频 1",
+   "type": "audio",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_audio_2",
+   "node": "136",
+   "input": "ref_audios.ref_audio_1",
+   "name": "参考音频 2",
+   "type": "audio",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_audio_3",
+   "node": "136",
+   "input": "ref_audios.ref_audio_2",
+   "name": "参考音频 3",
+   "type": "audio",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_1",
+   "node": "136",
+   "input": "ref_images.ref_image_0",
+   "name": "参考图 1",
+   "type": "image",
+   "default": "example_ref_image_1.png",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_2",
+   "node": "136",
+   "input": "ref_images.ref_image_1",
+   "name": "参考图 2",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_3",
+   "node": "136",
+   "input": "ref_images.ref_image_2",
+   "name": "参考图 3",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_4",
+   "node": "136",
+   "input": "ref_images.ref_image_3",
+   "name": "参考图 4",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_5",
+   "node": "136",
+   "input": "ref_images.ref_image_4",
+   "name": "参考图 5",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_6",
+   "node": "136",
+   "input": "ref_images.ref_image_5",
+   "name": "参考图 6",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_7",
+   "node": "136",
+   "input": "ref_images.ref_image_6",
+   "name": "参考图 7",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_8",
+   "node": "136",
+   "input": "ref_images.ref_image_7",
+   "name": "参考图 8",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_9",
+   "node": "136",
+   "input": "ref_images.ref_image_8",
+   "name": "参考图 9",
+   "type": "image",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_video_1",
+   "node": "136",
+   "input": "ref_videos.ref_video_0",
+   "name": "参考视频 1",
+   "type": "video",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_video_2",
+   "node": "136",
+   "input": "ref_videos.ref_video_1",
+   "name": "参考视频 2",
+   "type": "video",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_video_3",
+   "node": "136",
+   "input": "ref_videos.ref_video_2",
+   "name": "参考视频 3",
+   "type": "video",
+   "default": null,
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_aspect_ratio",
+   "node": "115",
+   "input": "aspect_ratio",
+   "name": "画面比例",
+   "type": "enum",
+   "default": "16:9 (Widescreen)",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [
+    "16:9 (Widescreen)",
+    "9:16 (Portrait Widescreen)",
+    "1:1 (Square)",
+    "4:3 (Standard)",
+    "3:4 (Portrait Standard)",
+    "21:9 (Ultrawide)",
+    "2:3 (Portrait Photo)",
+    "3:2 (Photo)"
+   ],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_megapixels",
+   "node": "115",
+   "input": "megapixels",
+   "name": "百万像素",
+   "type": "float",
+   "default": null,
+   "min": 0.1,
+   "max": 4,
+   "step": 0.1,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_duration_seconds",
+   "node": "132",
+   "input": "value",
+   "name": "时长（秒）",
+   "type": "float",
+   "default": null,
+   "min": 1,
+   "max": 15,
+   "step": 0.5,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_seed",
+   "node": "129",
+   "input": "noise_seed",
+   "name": "随机种子",
+   "type": "int",
+   "default": null,
+   "min": -1,
+   "max": 9007199254740991,
+   "step": 1,
+   "options": [],
+   "random_enabled": true,
+   "bind_prompt": null
+  },
+  {
+   "id": "c_lora_strength",
+   "node": "145",
+   "input": "strength_model",
+   "name": "LoRA 强度",
+   "type": "float",
+   "default": 0.75,
+   "min": 0.0,
+   "max": 1.5,
+   "step": 0.05,
+   "options": [],
+   "random_enabled": null,
+   "bind_prompt": null
+  }
+ ],
+ "mini_cards": {}
+}

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>资产管理</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/asset-manager.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">资产 · 灵感 · 手动收录</div>
+      </div>
+    </div>
+    <div class="side-scroll">
+      <!-- 本页的对象树（资产库 / 分类 / 模型 / 标签）置顶，全局导航排在它下面。
+           灵感市集是资产库的一类来源（外面挑来的提示词与成片），所以和媒体资产、
+           提示词模板并排放在同一个分组里，不再单开一层。 -->
+      <div class="side-group">资产库</div>
+      <button class="side-item on" data-tab="media">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg>
+        <span>媒体资产</span><em id="mediaCount">0</em>
+      </button>
+      <button class="side-item" data-tab="market" title="内置提示词与成片示例，看中就能复刻或存进资产库">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.1 5.2L20 9.4l-4 3.9.9 5.7-4.9-2.6L7.1 19l.9-5.7-4-3.9 5.9-1.2z"/></svg>
+        <span>灵感市集</span><em id="marketCount">0</em>
+      </button>
+      <button class="side-item" data-tab="templates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span>提示词模板</span><em id="templateCount">0</em>
+      </button>
+      <button class="side-item" data-tab="stats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span>存储概览</span>
+      </button>
+
+      <!-- 资产库的分面（分类 / 模型 / 标签）只在媒体资产 tab 有意义；
+           灵感市集自带分类与风格筛选，切过去时整块收起，免得两套筛选打架 -->
+      <div id="assetFacets">
+        <div class="side-group">分类 <button class="mini" id="categoryToggle" title="展开 / 收起">▾</button></div>
+        <div class="tree" id="categoryTree"></div>
+
+        <div class="side-group">生成模型 <button class="mini" id="modelToggle" title="展开 / 收起">▾</button></div>
+        <div class="tagcloud" id="modelCloud"></div>
+
+        <div class="side-group">标签 <button class="mini" id="tagToggle" title="展开 / 收起">▾</button></div>
+        <div class="tagcloud" id="tagCloud"></div>
+      </div>
+
+      <!-- data-hide-current：本页已有「资产库」入口，导航里不再重复一条 -->
+      <div id="appNav" data-hide-current="1"></div>
+    </div>
+    <div class="side-foot"></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="pageTitle">媒体资产</h1>
+      <span class="count" id="pageCount"></span>
+      <div class="spacer"></div>
+      <label class="field" style="width:220px" id="searchWrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="searchInput" placeholder="搜名称 / 标签 / 提示词" autocomplete="off">
+      </label>
+      <button class="btn ghost" id="emptyTrashBtn" hidden>清空回收站</button>
+      <button class="btn primary" id="uploadBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M6 11l6-6 6 6"/></svg>上传素材
+      </button>
+    </header>
+
+    <div class="content" id="content">
+      <section id="mediaView">
+        <div class="manual-bar">
+          <b>只收手动保存的素材</b>
+          <span>在分镜台里右键节点 →「保存到我的资产」，或点右上角上传。不做目录扫描与自动同步，库里只留挑过的。</span>
+        </div>
+        <div class="filters">
+          <button class="chip on" data-kind="">全部</button>
+          <button class="chip" data-kind="image">图片</button>
+          <button class="chip" data-kind="video">视频</button>
+          <button class="chip" data-kind="audio">音频</button>
+          <button class="chip" data-kind="text">文本</button>
+          <select class="select" id="sortSelect">
+            <option value="updated">最近更新</option>
+            <option value="created">最近入库</option>
+            <option value="name">按名称</option>
+            <option value="size">按体积</option>
+          </select>
+          <select class="select" id="sourceSelect" title="按入库来源筛选；从灵感市集存进来的素材都在「灵感市集」下">
+            <option value="">全部来源</option>
+            <option value="inspiration">灵感市集</option>
+            <option value="canvas">画布保存</option>
+            <option value="app">应用生成</option>
+            <option value="upload">上传</option>
+            <option value="local">本地</option>
+            <option value="external">库外</option>
+          </select>
+          <button class="chip toggle" id="promptOnly">有提示词</button>
+          <button class="chip toggle" id="favOnly">收藏</button>
+          <button class="chip toggle danger" id="trashToggle">回收站</button>
+          <button class="chip toggle" id="selectBtn" title="批量选择（Esc 退出，Delete 删选中）">选择</button>
+          <div class="spacer"></div>
+          <span class="hint" id="activeFilter"></span>
+        </div>
+        <div class="asset-grid" id="assetGrid"></div>
+        <div class="load-more" id="loadMoreWrap" hidden>
+          <button class="btn ghost" id="loadMore">加载更多</button>
+          <span class="hint" id="loadMoreHint"></span>
+        </div>
+        <div class="empty" id="assetEmpty" hidden>
+          <b>资产库还是空的</b>
+          <small>在分镜台里右键节点 →「保存到我的资产」，或点右上角「上传素材」</small>
+          <small>库空着不知道放什么？去 <a href="/asset-manager.html?tab=market" class="empty-link">灵感市集</a> 挑一条，一键存进来</small>
+        </div>
+        <div class="bulk-bar" id="bulkBar" hidden>
+          <b id="bulkCount">已选 0 项</b>
+          <span class="bulk-size" id="bulkSize"></span>
+          <div class="spacer"></div>
+          <button class="btn ghost" id="bulkAll">全选本页</button>
+          <button class="btn ghost" id="bulkClear">取消选择</button>
+          <button class="btn ghost" id="bulkRestore" hidden>恢复</button>
+          <button class="btn danger" id="bulkTrash">移入回收站</button>
+          <button class="btn danger" id="bulkPurge">彻底删除</button>
+          <button class="icon-btn" id="bulkExit" title="退出选择">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section id="marketView" hidden>
+        <div class="mk-hero">
+          <div class="mk-hero-main">
+            <h2>灵感市集<span class="mk-tagline">资产库 · 内置 + GitHub</span></h2>
+            <p>精选条目自带成片示例、负面词和尺寸；远端条目来自 GitHub 上的提示词库，只有提示词与作者封面。
+              看中就<b>收藏</b>；想做同款就<b>复刻</b>——提示词直接带进生图页，或者把提示词和参考图一起送进画布。
+              存进资产库的会归到「媒体资产 · 来源：灵感市集」下。</p>
+            <div class="mk-hero-src" id="mkHeroSrc"></div>
+          </div>
+          <div class="mk-hero-stats">
+            <div><b id="mkStatTotal">0</b><span>当前结果</span></div>
+            <div><b id="mkStatFav">0</b><span>已收藏</span></div>
+            <div class="mk-stat-link" id="mkStatCollectedBox" title="查看已存进资产库的灵感素材">
+              <b id="mkStatCollected">0</b><span>已入库 ›</span>
+            </div>
+          </div>
+        </div>
+        <!-- 来源条：精选 + 远端 GitHub 提示词库 + 自定义来源入口 -->
+        <div class="mk-srcbar" id="mkSources"></div>
+        <div class="mk-cover-hint" id="mkCoverHint" hidden></div>
+        <div class="mk-bar">
+          <div class="mk-chips" id="mkChips"></div>
+          <div class="spacer"></div>
+          <label class="field mk-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="mkSearch" placeholder="搜标题 / 提示词 / 标签">
+          </label>
+          <button class="chip toggle" id="mkFavOnly">★ 我的收藏</button>
+        </div>
+        <div class="mk-grid" id="mkGrid"></div>
+        <div class="mk-more-wrap"><button class="btn ghost" id="mkMore" hidden>加载更多</button></div>
+        <div class="empty" id="mkEmpty" hidden>
+          <b>没有匹配的灵感</b>
+          <small>换个分类或关键词，或者点「全部」；远端来源刚接入时可能需要几秒拉取</small>
+        </div>
+      </section>
+
+      <section id="templateView" hidden>
+        <div class="manual-bar">
+          <b>提示词模板 · 只填描述就能生成</b>
+          <span>选一个模板，填好人物描述（风格可选），一键生成提示词并跳到生图页。模板是只读内置内容，不占资产库配额。</span>
+        </div>
+        <div class="template-grid" id="templateGrid"></div>
+      </section>
+
+      <section id="statsView" hidden>
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="stat-note">
+          <b>存储原则</b>
+          <p>媒体文件始终以目录为唯一真相，SQLite 只做索引；删索引不会删文件。
+            删除资产先进回收站（文件与画布引用都还在），彻底删除被画布引用时会被拦下。
+            分类是「它是什么」，标签是「它还有什么特征」，标签用 <code>/</code> 分层，筛「人物」会把
+            「人物/美女/宋朝」一并带出来。</p>
+          <p id="libraryPath">资产库路径读取中…</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 资产详情抽屉 -->
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-head">
+    <b id="drawerTitle">资产详情</b>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="drawerClose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- 模板填写面板：选模板 → 填字段 → 实时出提示词 → 复制 / 去生图 -->
+<div class="tpl-mask" id="tplMask" hidden>
+  <div class="tpl-modal" role="dialog" aria-modal="true">
+    <div class="tpl-head">
+      <b id="tplTitle">使用模板</b>
+      <button class="icon-btn" id="tplClose" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="tpl-body">
+      <div class="tpl-fields" id="tplFields"></div>
+      <div class="tpl-output">
+        <div class="tpl-out-head"><b>生成的提示词</b><span class="tpl-out-meta" id="tplOutMeta"></span></div>
+        <textarea class="tpl-prompt" id="tplPrompt" readonly placeholder="填写左侧字段后，提示词会显示在这里"></textarea>
+        <div class="tpl-out-head"><b>负面提示词</b></div>
+        <textarea class="tpl-negative" id="tplNegative" readonly></textarea>
+      </div>
+    </div>
+    <div class="tpl-foot">
+      <span class="tpl-missing" id="tplMissing"></span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="tplCopyPrompt">复制提示词</button>
+      <button class="btn primary" id="tplGenerate">去生图 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 灵感详情：左图右词，底部三条复刻出口（生图 / 画布 / 资产库） -->
+<div class="mk-mask" id="mkMask" hidden>
+  <div class="mk-modal" role="dialog" aria-modal="true">
+    <div class="mk-modal-head">
+      <b id="mkModalTitle">灵感详情</b>
+      <span class="mk-modal-sub" id="mkModalSub"></span>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="mkModalClose" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="mk-modal-body">
+      <div class="mk-preview" id="mkPreview"></div>
+      <div class="mk-panel">
+        <p class="mk-lead" id="mkSummary"></p>
+        <div class="mk-tags" id="mkTags"></div>
+        <div class="mk-kv" id="mkMeta"></div>
+        <div class="mk-field">
+          <div class="mk-field-head"><b>提示词</b><button class="mini-link" id="mkCopyPrompt">复制</button></div>
+          <textarea id="mkPrompt" rows="9" readonly></textarea>
+        </div>
+        <div class="mk-field">
+          <div class="mk-field-head"><b>负面提示词</b><button class="mini-link" id="mkCopyNegative">复制</button></div>
+          <textarea id="mkNegative" rows="3" readonly></textarea>
+        </div>
+        <div class="mk-tip" id="mkTip"></div>
+      </div>
+    </div>
+    <div class="mk-modal-foot">
+      <span class="mk-foot-hint" id="mkFootHint"></span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="mkFav">☆ 收藏</button>
+      <button class="btn ghost" id="mkCollect">存入资产库</button>
+      <button class="btn ghost" id="mkOpenAsset" hidden title="跳到资产库里这条资产（可以改名称、标签、提示词）">在资产库打开 →</button>
+      <button class="btn ghost" id="mkApps" title="复制提示词并打开 AI 应用库">去 AI 应用</button>
+      <select class="select" id="mkCanvas"></select>
+      <input class="mk-newcanvas" id="mkNewCanvasName" placeholder="新画布名称" hidden>
+      <button class="btn ghost" id="mkToCanvas">加入画布</button>
+      <button class="btn ghost" id="mkCompare" title="这条提示词用多个本地模型各跑一遍，并排看效果">⚖ 版本对比</button>
+      <button class="btn primary" id="mkReplicate">复刻 · 去生图 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 版本对比：同一条提示词 → 勾选多个本地模型 → 并行提交 → 并排看效果 -->
+<div class="mk-mask" id="mkCmpMask" hidden>
+  <div class="mk-modal mk-cmp-modal" role="dialog" aria-modal="true">
+    <div class="mk-modal-head">
+      <b>⚖ 版本对比</b>
+      <span class="mk-modal-sub" id="mkCmpSub"></span>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="mkCmpClose" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="mk-cmp-bar">
+      <span class="mk-cmp-label">提示词</span>
+      <span class="mk-cmp-prompt" id="mkCmpPrompt"></span>
+    </div>
+    <div class="mk-cmp-bar">
+      <span class="mk-cmp-label">选模型</span>
+      <div class="mk-cmp-models" id="mkCmpModels"></div>
+    </div>
+    <div class="mk-cmp-bar">
+      <span class="mk-cmp-label">执行渠道</span>
+      <select class="mk-cmp-select" id="mkCmpChannel"
+        title="只决定这几张图跑在哪台 ComfyUI；对比的模型仍只选本地工作流"></select>
+    </div>
+    <div class="mk-cmp-bar mk-cmp-actions">
+      <span class="mk-cmp-tip" id="mkCmpTip">默认用本地工作流模型 · 不消耗积分；负面词、尺寸按模型自带默认值走</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="mkCmpSelAll">全选</button>
+      <button class="btn primary" id="mkCmpRun">开始对比</button>
+    </div>
+    <div class="mk-cmp-grid" id="mkCmpGrid">
+      <div class="mk-cmp-empty" id="mkCmpEmpty">勾选模型后点「开始对比」，每个模型各出一张，并排看哪个版本更合你意。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 来源管理：内置 7 个 GitHub 提示词库 + 自定义 raw JSON 地址 -->
+<div class="mk-mask" id="mkSrcMask" hidden>
+  <div class="mk-modal mk-src-modal" role="dialog" aria-modal="true">
+    <div class="mk-modal-head">
+      <b>灵感来源</b>
+      <span class="mk-modal-sub" id="mkSrcSub"></span>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="mkSrcClose" title="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="mk-src-body">
+      <div class="mk-cache" id="mkCache">
+        <div class="mk-cache-head">
+          <b>本地封面</b>
+          <span class="mk-cache-stat" id="mkCacheStat">统计中…</span>
+          <div class="spacer"></div>
+          <button class="btn ghost" id="mkCacheLegacy" hidden>清理旧尺寸</button>
+          <button class="btn ghost" id="mkCacheStop" hidden>停止</button>
+          <button class="btn ghost" id="mkCacheClear">清空</button>
+          <button class="btn primary" id="mkCacheAll">全部下载到本地</button>
+        </div>
+        <div class="mk-cache-bar" id="mkCacheBar" hidden><i id="mkCacheFill"></i></div>
+        <div class="mk-cache-note" id="mkCacheNote">
+          封面默认「滚到才下」，图床一慢首屏就是灰块。这里可以一次性把卡片封面拉到本地，
+          之后翻页走磁盘，不再等第三方图床（详情大图仍按需，不预先占盘）。
+        </div>
+      </div>
+      <div class="mk-src-list" id="mkSrcList"></div>
+      <div class="mk-src-add">
+        <div class="mk-src-add-head">
+          <b>添加自定义来源</b>
+          <span>一个返回 JSON 数组的地址；GitHub 的 blob 链接会自动换成 raw 地址</span>
+        </div>
+        <div class="mk-src-add-row">
+          <input class="input" id="mkSrcName" placeholder="显示名（可空）">
+          <input class="input" id="mkSrcUrl" placeholder="https://raw.githubusercontent.com/you/repo/main/prompts.json">
+          <button class="btn primary" id="mkSrcAdd">添加来源</button>
+        </div>
+        <div class="mk-src-hint">条目需要 <code>prompt</code> 或 <code>title</code> 字段；
+          可选 <code>description / coverUrl / referenceImageUrls / tags / author / sourceUrl / imageModel</code>。
+          条目正文始终来自上游，上游更新后点「刷新」即可同步；封面图按需下载并缓存在本地。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="uploadFile" multiple hidden>
+<script src="/static/js/app-nav.js"></script>
+  <script src="/static/js/canvas-dialog.js"></script>
+  <script src="/static/js/inspiration-market.js"></script>
+  <script src="/static/js/asset-manager.js"></script>
+  <link rel="stylesheet" href="/static/css/app-nav.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

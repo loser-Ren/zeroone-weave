@@ -1,0 +1,134 @@
+/* ComfyUI 简洁模式（AGENTS 9.4）：一页四段，只汇总已有接口。
+   颜色一律走 shell.css 的令牌，纸白 / 深色主题都能直接用。 */
+/* 4.32：顶栏以下这块自己滚。.shell 是 `100vh + overflow:hidden` 的定高容器，
+   这块不给 overflow 就会把超出视口的部分直接裁掉——执行端表单只露半截、还拖不动。
+   嵌入模式（iframe）里 .shell 改成随内容长高，这一条自然不生效（见 shell.css）。 */
+.cs-body {
+  padding: 22px 26px 40px; max-width: 880px; width: 100%; margin: 0 auto;
+  flex: 1; min-height: 0; overflow-y: auto;
+}
+html[data-embed="1"] .cs-body { padding: 14px 14px 28px; flex: none; overflow: visible; }
+
+.cs-intro {
+  display: flex; gap: 24px; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r);
+  padding: 16px 20px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.cs-intro h2 { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 7px; }
+.cs-intro p { font-size: 12px; line-height: 1.7; color: var(--text2); margin: 0; max-width: 560px; }
+.cs-stat { display: flex; gap: 20px; flex-shrink: 0; }
+.cs-stat div { display: flex; flex-direction: column; gap: 4px; min-width: 68px; }
+.cs-stat b { font-size: 18px; color: var(--text); font-weight: 600; }
+.cs-stat span { font-size: 11px; color: var(--text3); }
+
+.cs-sec {
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r);
+  padding: 15px 18px; margin-bottom: 12px;
+}
+.cs-sec-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.cs-sec-head h3 { font-size: 13px; font-weight: 600; color: var(--text); margin: 0 0 4px; }
+.cs-sec-head p { font-size: 11.5px; line-height: 1.6; color: var(--text3); margin: 0; }
+.cs-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 12px; flex-wrap: wrap; }
+.cs-row b { font-weight: 500; color: var(--text); }
+.cs-key { color: var(--text3); min-width: 48px; }
+.cs-row code {
+  font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-size: 11.5px;
+  color: var(--text2); background: var(--card2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 2px 7px; word-break: break-all;
+}
+.cs-badge {
+  font-size: 10.5px; padding: 2px 9px; border-radius: 20px;
+  border: 1px solid var(--line2); color: var(--text3); white-space: nowrap;
+}
+.cs-badge.ok { color: var(--tone-ok); border-color: var(--ok); }
+.cs-badge.bad { color: var(--tone-danger); border-color: var(--danger); }
+.cs-badge.warn { color: var(--tone-warn); border-color: var(--line2); }
+
+.cs-wf-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-chip {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 260px;
+  border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; background: var(--card2);
+  font-size: 11.5px; color: var(--text2);
+}
+.cs-chip b { color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-chip em { font-style: normal; font-size: 10px; color: var(--text3); border: 1px solid var(--line2); border-radius: 12px; padding: 0 6px; }
+.cs-empty { font-size: 12px; color: var(--text3); }
+
+.cs-bar { height: 6px; border-radius: 6px; background: var(--card2); border: 1px solid var(--line); overflow: hidden; margin-top: 9px; }
+.cs-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+.cs-bar i.warn { background: var(--tone-warn); }
+
+.cs-hint {
+  font-size: 11.5px; line-height: 1.6; color: var(--tone-warn);
+  border: 1px solid var(--line2); border-radius: 10px; padding: 9px 13px; margin-bottom: 12px;
+}
+
+/* 执行端组件挂进「执行端」段（AGENTS 9.5）：段本身已经是白卡，里面的卡片退一层，
+   列表与表单不再各带一份外边距。 */
+.cs-pool { margin-top: 14px; }
+.cs-pool .ch-list-head { margin: 0 0 10px; }
+.cs-pool .ch-list { gap: 10px; }
+.cs-pool .ch-card { background: var(--card2); }
+.cs-pool .ch-form { background: var(--card2); margin-bottom: 12px; }
+
+/* 新节点默认渠道：本页唯一的表单块（AGENTS 9.4 的明确例外）。
+   2026-11-28 用户口径「默认渠道要放在执行端这里」——它嵌在「执行端」白卡内部、
+   紧挨「默认 / 地址」两行，所以做成段内浅底小块，不再单独占一张 .cs-sec。
+   两档卡横排省高度；选中态由 JS 打 .on，不用 :has()。 */
+.cs-ncp-wrap {
+  margin: 10px 0 2px; padding: 11px 13px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--card2);
+}
+.cs-ncp-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 9px; }
+.cs-ncp-title span {
+  display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 400;
+  color: var(--text3); line-height: 1.5;
+}
+.cs-ncp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cs-ncp-opt {
+  display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--card);
+  cursor: pointer; transition: border-color .15s, background .15s;
+}
+.cs-ncp-opt:hover { border-color: var(--accent); }
+.cs-ncp-opt.on { border-color: var(--accent); background: var(--accent-soft, var(--card)); }
+.cs-ncp-opt input { margin: 3px 0 0; accent-color: var(--accent); }
+.cs-ncp-opt b { display: block; font-size: 12.5px; color: var(--text); font-weight: 600; }
+.cs-ncp-opt span {
+  display: block; margin-top: 3px; font-size: 11px; line-height: 1.5; color: var(--text3);
+}
+.cs-ncp-pick {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+  padding: 2px 0 0 26px;
+}
+.cs-ncp-pick[hidden] { display: none; }
+.cs-ncp-pick label { font-size: 11.5px; color: var(--text2); white-space: nowrap; }
+.cs-ncp-pick select {
+  min-width: 190px; max-width: 100%; padding: 6px 10px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; font-size: 12px;
+}
+.cs-ncp-hint {
+  grid-column: 1 / -1; font-size: 11px; line-height: 1.6;
+  color: var(--text3); margin: 8px 0 0;
+}
+
+.cs-advanced summary { cursor: pointer; font-size: 12.5px; color: var(--text2); }
+.cs-advanced summary:hover { color: var(--text); }
+.cs-links { display: grid; gap: 7px; margin-top: 12px; }
+.cs-links a { font-size: 12px; color: var(--accent); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; }
+.cs-links a:hover { background: var(--accent-soft); }
+.cs-note { font-size: 11.5px; color: var(--text3); line-height: 1.6; margin: 12px 0 0; }
+
+.cs-toast {
+  position: absolute; right: 22px; bottom: 20px; z-index: 30; max-width: 360px;
+  background: var(--pill); border: 1px solid var(--line2); border-radius: 10px;
+  padding: 10px 14px; font-size: 12px; color: var(--text); line-height: 1.5;
+}
+.cs-toast.bad { color: var(--tone-danger); border-color: var(--danger); }
+
+@media (max-width: 820px) {
+  .cs-body { padding: 16px 14px 30px; }
+  .cs-stat { gap: 12px; }
+  .cs-sec-head { flex-direction: column; }
+}

@@ -1,0 +1,113 @@
+/* 节点角标（canvas-node-standard.js 专用）
+ *
+ * 两类角标，位置分开、互不覆盖：
+ *   右上 after  —— 「外部 · <type>」：本机没有这个类型的定义
+ *   左上 before —— 「<模式> · N」：这个资源现在按什么模式跑（由输入推导）
+ *
+ * 只做标注，不改卡片布局、不换 DOM 结构：基线在卡片重绘时会整体替换
+ * innerHTML，唯一稳的挂载点是节点根元素的伪元素。
+ */
+
+.h3-node.h3-ext::after {
+  content: "外部 · " attr(data-ext-type);
+  position: absolute;
+  right: 0;
+  top: -19px;
+  max-width: 320px;
+  padding: 1px 6px;
+  border: 1px solid rgba(240, 178, 50, .45);
+  border-radius: 999px;
+  background: rgba(240, 178, 50, .12);
+  color: #f0b232;
+  font-size: 10.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.h3-node.h3-ext .h3-card {
+  border-style: dashed;
+  border-color: rgba(240, 178, 50, .38);
+}
+
+/* 模式角标：用户 2026-11-18 要求「节点文字值保留一行，上面不需要了」——
+   常态的「模式 · 工具 · 参考数」不再占节点上方那一行，节点标题本身已经说明类型，
+   工具和参考数在 hover 的 data-res-hint 与坞里都能看。
+   但工具不兼容 / 资源冲突时仍要显示：那不是装饰，是「这么跑必失败」的真警告，
+   藏掉会让人对着生成失败找不到原因（2026-11-14 的红角标教训）。 */
+.h3-node.h3-res-flag::before {
+  content: attr(data-res-label);
+  display: none;
+  position: absolute;
+  left: 0;
+  top: -19px;
+  max-width: 240px;
+  padding: 1px 6px;
+  border: 1px solid rgba(91, 140, 255, .45);
+  border-radius: 999px;
+  background: rgba(91, 140, 255, .12);
+  color: #8fb0ff;
+  font-size: 10.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* 带了参考素材就顺带把数量标出来：编辑 2 张 / 参考生视频 3 个，比单说模式有用 */
+.h3-node.h3-res-flag[data-res-refs]:not([data-res-refs=""])::before {
+  content: attr(data-res-label) " · " attr(data-res-refs);
+}
+
+/* 绑了工具就把工具名并进角标：「图片编辑 · Krea2 单图编辑」。
+   工具与模式一起现算，换模型 / 删连线都会变，所以角标本身就是联动的结果。 */
+.h3-node.h3-res-flag[data-res-tool]:not([data-res-tool=""])::before {
+  content: attr(data-res-label) " · " attr(data-res-tool);
+  max-width: 320px;
+}
+
+.h3-node.h3-res-flag[data-res-tool]:not([data-res-tool=""])[data-res-refs]:not([data-res-refs=""])::before {
+  content: attr(data-res-label) " · " attr(data-res-tool) " · " attr(data-res-refs);
+}
+
+/* 工具不支持当前模式：不是「可能不对」，是点了必失败，用红色和模式冲突同一档 */
+.h3-node.h3-res-flag[data-res-tool-ok="0"]::before {
+  border-color: rgba(255, 91, 91, .55);
+  background: rgba(255, 91, 91, .14);
+  color: #ff7b7b;
+}
+
+.h3-node.h3-res-warn::before {
+  border-color: rgba(240, 178, 50, .5);
+  background: rgba(240, 178, 50, .14);
+  color: #f0b232;
+}
+
+/* 真警告走卡片描边 + hover，角标不再显示 */
+/* 2026-11-18 用户「画布上就不要了，避免太多干扰」：底栏已有工具名 / 比例 /
+   清晰度 / 时长 / 参数，卡片里参考图也在，上方再挂一条「模式 · 工具 · 参考数」
+   是纯重复。工具不兼容 / 资源冲突这类「这么跑必失败」的信号不靠角标，改由下面
+   两条 .h3-card 描边（红 / 黄）+ hover 的 data-res-hint 承担——画布干净了，
+   但真警告依然扫一眼能看到红边、悬停有原因。 */
+.h3-node.h3-res-flag.h3-res-error::before,
+.h3-node.h3-res-flag.h3-res-warn::before {
+  display: none;
+}
+
+.h3-node.h3-res-error::before {
+  border-color: rgba(255, 91, 91, .55);
+  background: rgba(255, 91, 91, .14);
+  color: #ff7b7b;
+}
+
+/* 有冲突时卡片描边跟着变，扫一眼画布就知道哪些节点在等条件 */
+.h3-node.h3-res-error .h3-card {
+  border-color: rgba(255, 91, 91, .5);
+}
+
+.h3-node.h3-res-warn .h3-card {
+  border-color: rgba(240, 178, 50, .34);
+}

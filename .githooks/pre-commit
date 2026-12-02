@@ -1,0 +1,38 @@
+#!/bin/sh
+# 拦截「直接提交到 master」。
+#
+# 约定：master 只接受合并进来的改动。日常改代码先开分支，提交在分支上，
+# 完成后再合并回 master。理由见 AGENTS.md「分支与提交」。
+#
+# 确需在 master 上直提（热修、只改一个错别字），用一次性的环境变量绕过：
+#     ALLOW_MASTER_COMMIT=1 git commit -m "..."
+set -u
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
+
+case "$branch" in
+master | main)
+    if [ "${ALLOW_MASTER_COMMIT:-0}" = "1" ]; then
+        echo "[hook] ALLOW_MASTER_COMMIT=1：本次允许在 $branch 上提交" >&2
+        exit 0
+    fi
+    cat >&2 <<EOF
+
+  ✗ 不能直接提交到 $branch。
+
+    master 只接收合并。请先开分支：
+        git switch -c feat/一句话说明
+
+    提交完再合并回去：
+        git switch $branch
+        git merge --no-ff feat/一句话说明
+
+    确实需要直提（热修）：
+        ALLOW_MASTER_COMMIT=1 git commit -m "..."
+
+EOF
+    exit 1
+    ;;
+esac
+
+exit 0

@@ -1,0 +1,71 @@
+/* canvas-side-search.css —— 左侧节点列表搜索（配套 canvas-side-search.js）
+ * 全部走 h3 主题变量，基线 h3-canvas.css 不改。容器 flex:none，
+ * 夹在「节点 N」标题和分类标签之间，不抢 #sideClips 自己的滚动。
+ */
+.ss-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 25px;
+  margin: 1px 7px 6px;
+  padding: 0 7px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .14));
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--h3-text-3, #8b8b96);
+  transition: border-color .14s ease, background .14s ease;
+}
+.ss-search:hover { background: rgba(255, 255, 255, .055); }
+.ss-search:focus-within {
+  border-color: var(--h3-accent, #6f8dff);
+  background: rgba(255, 255, 255, .07);
+}
+.ss-search svg { width: 13px; height: 13px; flex: none; opacity: .85; }
+
+.ss-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--h3-text, #e8e8ee);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+}
+.ss-input::placeholder { color: var(--h3-text-3, #8b8b96); opacity: .9; }
+
+.ss-clear {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  color: var(--h3-text-2, #b9b9c4);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ss-search.has-q .ss-clear { display: grid; }
+.ss-clear:hover { background: rgba(255, 255, 255, .18); color: var(--h3-text, #e8e8ee); }
+
+.ss-empty {
+  padding: 16px 10px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--h3-text-3, #8b8b96);
+}
+
+/* 纸白主题：面板是白底，深色半透明叠层会把搜索框压灰 */
+html[data-h3-theme="paper"] .ss-search { background: rgba(16, 20, 32, .035); }
+html[data-h3-theme="paper"] .ss-search:hover { background: rgba(16, 20, 32, .06); }
+html[data-h3-theme="paper"] .ss-search:focus-within { background: rgba(16, 20, 32, .075); }
+html[data-h3-theme="paper"] .ss-clear { background: rgba(16, 20, 32, .08); }
+html[data-h3-theme="paper"] .ss-clear:hover { background: rgba(16, 20, 32, .15); }

@@ -1,0 +1,193 @@
+{
+ "479": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "QW21-%year%%month%%day%-%hour%%minute%%second%",
+   "images": [
+    "481",
+    0
+   ]
+  }
+ },
+ "481": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "482",
+    0
+   ],
+   "vae": [
+    "496",
+    0
+   ]
+  }
+ },
+ "482": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "noise": [
+    "484",
+    0
+   ],
+   "guider": [
+    "485",
+    0
+   ],
+   "sampler": [
+    "483",
+    0
+   ],
+   "sigmas": [
+    "489",
+    0
+   ],
+   "latent_image": [
+    "502",
+    0
+   ]
+  }
+ },
+ "483": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler"
+  }
+ },
+ "484": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": [
+    "490",
+    0
+   ]
+  }
+ },
+ "485": {
+  "class_type": "CFGGuider",
+  "inputs": {
+   "cfg": 1,
+   "model": [
+    "497",
+    0
+   ],
+   "positive": [
+    "493",
+    0
+   ],
+   "negative": [
+    "493",
+    1
+   ]
+  }
+ },
+ "486": {
+  "class_type": "ComfySwitchNode",
+  "inputs": {
+   "switch": false,
+   "on_false": [
+    "500",
+    0
+   ]
+  }
+ },
+ "489": {
+  "class_type": "ManualSigmas",
+  "inputs": {
+   "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+  }
+ },
+ "490": {
+  "class_type": "Seed (rgthree)",
+  "inputs": {
+   "seed": 1646945725
+  }
+ },
+ "493": {
+  "class_type": "TextEncodeQwenImage21",
+  "inputs": {
+   "prompt": [
+    "501",
+    0
+   ],
+   "negative_prompt": "",
+   "resolution": 1024,
+   "clip": [
+    "495",
+    0
+   ],
+   "vae": [
+    "496",
+    0
+   ]
+  }
+ },
+ "494": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "model-qwen21-unet-1.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "495": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "model-qwen21-clip-1.safetensors",
+   "type": "qwen_image",
+   "device": "default"
+  }
+ },
+ "496": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "model-qwen21-vae-1.safetensors"
+  }
+ },
+ "497": {
+  "class_type": "QwenImage21Cache",
+  "inputs": {
+   "device": "auto",
+   "dtype": "default",
+   "model": [
+    "494",
+    0
+   ]
+  }
+ },
+ "498": {
+  "class_type": "ResolutionSelector",
+  "inputs": {
+   "aspect_ratio": "9:16 (Portrait Widescreen)",
+   "megapixels": 1,
+   "multiple": 32
+  }
+ },
+ "500": {
+  "class_type": "PrimitiveStringMultiline",
+  "inputs": {
+   "value": "一位年轻亚洲少女身着精致繁复的古典汉服，真丝交领上襦绣着淡粉樱花纹样，肩披银线织就的云纹霞帔，胸前悬挂和田玉璎珞项圈，些许发丝随风飞散，她抬起手轻抚鬓角的发丝，露出甜美的笑容，侧面肖像，白皙的皮肤，真实的皮肤质感，毛孔可见，柔和的阳光，背光"
+  }
+ },
+ "501": {
+  "class_type": "easy showAnything",
+  "inputs": {
+   "anything": [
+    "486",
+    0
+   ]
+  }
+ },
+ "502": {
+  "class_type": "EmptyLatentImage",
+  "inputs": {
+   "width": [
+    "498",
+    0
+   ],
+   "height": [
+    "498",
+    1
+   ],
+   "batch_size": 1
+  }
+ }
+}

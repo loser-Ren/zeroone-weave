@@ -1,0 +1,59 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TingyinCanvas",
+  "version": "0.2.39",
+  "identifier": "com.tingyin.canvas",
+  "build": {
+    "frontendDist": "../loading"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://REPLACE-WITH-YOUR-HOST/tingyin-canvas/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk0MUVBMDYxQzhDQjhCRjcKUldUM2k4dklZYUFlbEFqNmFkMUdaOXVEUG9tQ1FqUmtDSTRMTXlGbFAwa09ySXovZTloYXNJR04K",
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "resources/backend/**/*",
+      "resources/redist/**/*",
+      "resources/legal/**/*"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "installer-hooks.nsh",
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
+        "template": "nsis/installer.nsi"
+      }
+    }
+  }
+}

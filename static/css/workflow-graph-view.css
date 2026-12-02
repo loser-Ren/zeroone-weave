@@ -1,0 +1,61 @@
+/* 节点图视图交互（配合 workflow-graph-view.js）
+   只覆盖视图层样式：容器高度、工具条、小地图、框选、大图浮层。
+   不改 workflow-exchange.css 的节点/连线画法。 */
+
+.we-graph.wgv-host { height: 320px; outline: none; }
+.we-graph.wgv-host:focus-visible { border-color: rgba(91, 140, 255, .55); }
+.we-graph.wgv-host > svg,
+.wgv-mini svg { touch-action: none; user-select: none; -webkit-user-select: none; }
+.we-graph.wgv-host.wgv-box > svg { cursor: crosshair; }
+.we-graph.wgv-host.wgv-dragging > svg { cursor: grabbing; }
+
+/* ---------------- 左上角工具条 ---------------- */
+.wgv-bar { position: absolute; top: 8px; left: 8px; z-index: 3;
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(18, 20, 28, .84); backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .28); }
+.wgv-bar button { height: 24px; padding: 0 8px; border-radius: 6px;
+  border: 1px solid transparent; background: transparent; color: var(--text2);
+  font-size: 11px; line-height: 1; cursor: pointer; white-space: nowrap; }
+.wgv-bar button:hover { background: rgba(255, 255, 255, .08); color: var(--text); }
+.wgv-bar button.on { color: #cfe0ff; border-color: rgba(91, 140, 255, .55);
+  background: rgba(91, 140, 255, .22); }
+.wgv-bar .wgv-btn { min-width: 24px; font-size: 13px; }
+.wgv-bar .wgv-pct { min-width: 46px; font-variant-numeric: tabular-nums; color: var(--text); }
+.wgv-sep { width: 1px; height: 16px; margin: 0 3px; background: var(--line); }
+
+/* ---------------- 右下小地图 ---------------- */
+.wgv-mini { position: absolute; right: 8px; bottom: 8px; z-index: 3;
+  width: 172px; height: 108px; overflow: hidden; cursor: crosshair;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: rgba(18, 20, 28, .88); box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+.wgv-mini::after { content: '小地图'; position: absolute; left: 6px; top: 4px;
+  font-size: 9px; color: var(--text3); pointer-events: none; }
+.wgv-mini svg { width: 100%; height: 100%; display: block; }
+.wgv-mini-view { fill: rgba(91, 140, 255, .12); stroke: rgba(120, 170, 255, .95);
+  stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+
+/* ---------------- 框选 / 提示 ---------------- */
+.wgv-marquee { position: absolute; z-index: 4; display: none; pointer-events: none;
+  border: 1px dashed rgba(120, 170, 255, .95); border-radius: 3px;
+  background: rgba(91, 140, 255, .14); }
+.wgv-hint { position: absolute; left: 10px; bottom: 8px; z-index: 2;
+  padding: 3px 8px; border-radius: 6px; font-size: 10px; color: var(--text3);
+  background: rgba(18, 20, 28, .66); pointer-events: none; }
+.we-graph.wgv-off .wgv-bar,
+.we-graph.wgv-off .wgv-mini,
+.we-graph.wgv-off .wgv-hint,
+.we-graph.wgv-off .wgv-marquee { display: none; }
+
+/* ---------------- 大图浮层 ---------------- */
+.wgv-backdrop { position: fixed; inset: 0; z-index: 205;
+  background: rgba(0, 0, 0, .66); backdrop-filter: blur(2px); }
+.wgv-backdrop[hidden] { display: none; }
+body.wgv-max-open { overflow: hidden; }
+.we-graph.wgv-max { position: fixed; inset: 4vh 4vw; z-index: 210;
+  width: auto; height: auto; border-color: rgba(91, 140, 255, .45);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .55); }
+.we-graph.wgv-max .wgv-mini { width: 232px; height: 148px; }
+.we-graph.wgv-max .wgv-bar { top: 12px; left: 12px; }
+.we-graph.wgv-max .wgv-hint { left: 14px; bottom: 12px; }

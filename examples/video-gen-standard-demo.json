@@ -1,0 +1,62 @@
+{
+  "_note": "video-gen-standard/v1 的 demo 应用契约。用户只见比例 / 分辨率 / 时长（模板支持批处理时另有数量）胶囊 + 汇总行；画质固定标准档，不声明 quality；派生尺寸与帧数字段由 panel.hidden 收口。",
+  "id": "demo/video-gen-standard",
+  "label": "标准生视频（Demo）",
+  "short": "标准生视频",
+  "kind": "video",
+  "note": "演示标准模式：比例 / 分辨率(480p·720p·1080p) / 时长(5s·10s)；有批处理时再出数量(1·2·4)。",
+  "description": "video-gen-standard/v1 最小参照样例。比例 + 分辨率合成 WxH 写入 resolution，时长写 duration_seconds，数量写 batch_size；后端展开画幅 / MP / 帧数，结果区多视频网格展示。",
+  "tags": ["Demo", "文生视频", "标准模式"],
+  "capabilities": {
+    "ref_slots": {"image": 1},
+    "video_standard": true
+  },
+  "params": {
+    "prompt": {"label": "提示词", "type": "text", "hint": "描述这段视频的画面与运动"},
+    "resolution": {
+      "label": "分辨率",
+      "type": "select",
+      "default": "1280x720",
+      "hint": "480p / 720p / 1080p 是短边口径；比例 × 分辨率决定输出宽高",
+      "options": [
+        {"value": "640x480", "label": "640×480 · 4:3 · 480p", "tier": "480p", "aspect_value": "4:3", "aspect": "4:3", "vars": {"aspect_ratio": "4:3", "width": 640, "height": 480}},
+        {"value": "1280x720", "label": "1280×720 · 16:9 · 720p", "tier": "720p", "aspect_value": "16:9", "aspect": "16:9", "vars": {"aspect_ratio": "16:9", "width": 1280, "height": 720}},
+        {"value": "1920x1080", "label": "1920×1080 · 16:9 · 1080p", "tier": "1080p", "aspect_value": "16:9", "aspect": "16:9", "vars": {"aspect_ratio": "16:9", "width": 1920, "height": 1080}},
+        {"value": "480x640", "label": "480×640 · 3:4 · 480p", "tier": "480p", "aspect_value": "3:4", "aspect": "3:4", "vars": {"aspect_ratio": "3:4", "width": 480, "height": 640}},
+        {"value": "720x1280", "label": "720×1280 · 9:16 · 720p", "tier": "720p", "aspect_value": "9:16", "aspect": "9:16", "vars": {"aspect_ratio": "9:16", "width": 720, "height": 1280}},
+        {"value": "1080x1920", "label": "1080×1920 · 9:16 · 1080p", "tier": "1080p", "aspect_value": "9:16", "aspect": "9:16", "vars": {"aspect_ratio": "9:16", "width": 1080, "height": 1920}}
+      ],
+      "groups": [
+        {"value": "4:3", "label": "4:3 横屏", "tiers": [{"value": "640x480", "tier": "480p"}]},
+        {"value": "16:9", "label": "16:9 横屏", "tiers": [{"value": "1280x720", "tier": "720p"}, {"value": "1920x1080", "tier": "1080p"}]},
+        {"value": "3:4", "label": "3:4 竖屏", "tiers": [{"value": "480x640", "tier": "480p"}]},
+        {"value": "9:16", "label": "9:16 竖屏", "tiers": [{"value": "720x1280", "tier": "720p"}, {"value": "1080x1920", "tier": "1080p"}]}
+      ]
+    },
+    "duration_seconds": {
+      "label": "视频时长",
+      "type": "select",
+      "default": 5,
+      "options": [5, 10],
+      "hint": "标准档 5 / 10 秒；按帧表达的工作流由后端换算"
+    },
+    "batch_size": {
+      "label": "生成条数",
+      "type": "select",
+      "default": 1,
+      "options": [1, 2, 4],
+      "hint": "一次生成 1 / 2 / 4 条，结果区网格展示"
+    }
+  },
+  "panel": {
+    "hidden": ["width", "height", "aspect_ratio", "megapixels", "total_frames", "fps", "seed", "quality"],
+    "groups": []
+  },
+  "standard_mode": {
+    "schema": "video-gen-standard/v1",
+    "expose": ["ratio", "resolution", "duration", "count"],
+    "hide": ["quality"],
+    "quality_fixed": "standard",
+    "summary_format": "{ratio} · {resolution} · {duration}s[ · {count}条]"
+  }
+}

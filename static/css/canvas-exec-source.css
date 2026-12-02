@@ -1,0 +1,269 @@
+/* canvas-exec-source.css —— 画布级执行源：顶栏 chip + 弹层（xes-*）
+ *
+ * 运行时由 canvas-exec-source.js 注入（版本读 window.__ASSET_V__，R16）。
+ * 只用 --h3-* 变量，深浅两套主题都能看清；弹层自己的类一律 xes- 前缀，
+ * 不借 .nd-param-pop（那是节点 dock 的参数弹层，关开逻辑不同）。 */
+
+/* ---- 顶栏 chip：形沿用基线 .h3-chip，这里只补三态 ----
+   默认：跟随全局（灰）；.is-canvas：本画布指定了渠道（主色描边）；
+   .is-dead：生效渠道没有可用机器（琥珀告警，后端会回落本机）。 */
+.h3-chip.xes-chip {
+  max-width: 190px;
+  border: 1px solid transparent;
+  padding: 0 10px;
+}
+.xes-chip .xes-chip-txt {
+  max-width: 136px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h3-chip.xes-chip.is-canvas,
+.h3-chip.xes-chip.is-canvas:hover {
+  border-color: color-mix(in srgb, var(--h3-accent, #5b8cff) 45%, transparent);
+  color: var(--h3-accent, #5b8cff);
+  background: color-mix(in srgb, var(--h3-accent, #5b8cff) 10%, transparent);
+}
+.h3-chip.xes-chip.is-dead,
+.h3-chip.xes-chip.is-dead:hover {
+  border-color: color-mix(in srgb, var(--h3-warn, #d99a2b) 55%, transparent);
+  color: var(--h3-warn, #d99a2b);
+  background: color-mix(in srgb, var(--h3-warn, #d99a2b) 12%, transparent);
+}
+.h3-chip.xes-chip.is-open,
+.h3-chip.xes-chip.is-open:hover {
+  color: var(--h3-text, #ececef);
+  background: color-mix(in srgb, var(--h3-text, #ececef) 10%, transparent);
+}
+/* 停用态比「打开」态更要紧：打开弹层时也得一眼看出这台机器其实不可用 */
+.h3-chip.xes-chip.is-canvas.is-dead,
+.h3-chip.xes-chip.is-canvas.is-dead.is-open,
+.h3-chip.xes-chip.is-open.is-dead {
+  border-color: color-mix(in srgb, var(--h3-warn, #d99a2b) 55%, transparent);
+  color: var(--h3-warn, #d99a2b);
+  background: color-mix(in srgb, var(--h3-warn, #d99a2b) 12%, transparent);
+}
+
+/* ---- 弹层：固定定位、右对齐 chip 下方；z 在预览(130)与对比浮层之上、模型菜单(9999)之下 ---- */
+.xes-pop {
+  position: fixed;
+  z-index: 1300;
+  width: 300px;
+  max-height: min(80vh, 560px);
+  overflow-y: auto;
+  padding: 10px 10px 8px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .075));
+  border-radius: 12px;
+  background: var(--h3-panel, #1a1a1e);
+  color: var(--h3-text-2, #a7a7b0);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .32);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.xes-pop[hidden] { display: none; }
+
+.xes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px;
+}
+.xes-head b { font-size: 12.5px; font-weight: 600; color: var(--h3-text, #ececef); }
+.xes-x {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--h3-text-3, #6f6f7a);
+}
+.xes-x:hover { background: color-mix(in srgb, var(--h3-text, #ececef) 8%, transparent); color: var(--h3-text, #ececef); }
+.xes-lead {
+  margin: 0 4px 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--h3-text-3, #6f6f7a);
+}
+
+.xes-sec { padding: 8px 4px 6px; border-top: 1px solid var(--h3-line, rgba(255, 255, 255, .075)); }
+.xes-sec > label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  color: var(--h3-text-3, #6f6f7a);
+}
+.xes-sec > label em { font-style: normal; opacity: .7; }
+
+/* 单选行：主行 + 副行两行文字，圆点在左跨两行；两行各自省略，不许把弹层撑宽
+   （flex 版副行没有 min-width:0，长渠道名会把整块顶出弹层） */
+.xes-item {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--h3-text-2, #a7a7b0);
+  text-align: left;
+  cursor: pointer;
+  transition: background .12s;
+}
+.xes-item:hover { background: var(--h3-accent-soft, rgba(91, 140, 255, .16)); }
+.xes-item.on { background: var(--h3-accent-soft, rgba(91, 140, 255, .16)); }
+.xes-item.on b { color: var(--h3-accent, #5b8cff); }
+.xes-item:disabled { opacity: .5; cursor: not-allowed; }
+.xes-item:disabled:hover { background: transparent; }
+.xes-item:disabled.on:hover { background: var(--h3-accent-soft, rgba(91, 140, 255, .16)); }
+.xes-item .xes-dot {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  border: 1.4px solid var(--h3-line-2, rgba(255, 255, 255, .13));
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+.xes-item.on .xes-dot {
+  border-color: var(--h3-accent, #5b8cff);
+  background: radial-gradient(circle at center, var(--h3-accent, #5b8cff) 0 3px, transparent 3.5px);
+}
+.xes-item b,
+.xes-item .xes-sub {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.xes-item b { font-size: 12px; font-weight: 500; color: var(--h3-text, #ececef); }
+.xes-item .xes-sub { font-size: 10.5px; color: var(--h3-text-3, #6f6f7a); }
+.xes-item.is-dead b,
+.xes-item.is-dead .xes-sub { color: var(--h3-warn, #d99a2b); }
+.xes-item.is-dead .xes-dot { border-color: var(--h3-warn, #d99a2b); }
+
+/* 分段控件（自动分流 / 只用一台；单发 / 并发） */
+.xes-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--h3-text, #ececef) 5%, transparent);
+}
+.xes-seg button {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--h3-text-2, #a7a7b0);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.xes-seg button:hover { color: var(--h3-text, #ececef); }
+.xes-seg button.on { background: var(--h3-accent, #5b8cff); color: #fff; }
+.xes-seg button:disabled { opacity: .45; cursor: wait; }
+
+.xes-row { display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; }
+.xes-select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--h3-line-2, rgba(255, 255, 255, .13));
+  border-radius: 8px;
+  background: var(--h3-pill, #212126);
+  color: var(--h3-text, #ececef);
+  font: inherit;
+  font-size: 11.5px;
+}
+.xes-select:focus { outline: none; border-color: var(--h3-accent, #5b8cff); }
+.xes-num { gap: 4px; }
+.xes-num span { color: var(--h3-text-3, #6f6f7a); font-size: 11px; }
+.xes-input {
+  width: 56px;
+  height: 28px;
+  text-align: center;
+  border: 1px solid var(--h3-line-2, rgba(255, 255, 255, .13));
+  border-radius: 7px;
+  background: var(--h3-pill, #212126);
+  color: var(--h3-text, #ececef);
+  font: inherit;
+  font-size: 12px;
+}
+.xes-input:focus { outline: none; border-color: var(--h3-accent, #5b8cff); }
+.xes-input:disabled { opacity: .5; }
+.xes-step {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--h3-text, #ececef) 6%, transparent);
+  color: var(--h3-text-2, #a7a7b0);
+  font-size: 14px;
+  line-height: 1;
+}
+.xes-step:hover { background: var(--h3-accent-soft, rgba(91, 140, 255, .16)); color: var(--h3-text, #ececef); }
+.xes-step:disabled { opacity: .45; cursor: default; }
+.xes-step:disabled:hover { background: color-mix(in srgb, var(--h3-text, #ececef) 6%, transparent); color: var(--h3-text-2, #a7a7b0); }
+
+.xes-note {
+  margin: 4px 2px 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--h3-text-3, #6f6f7a);
+}
+.xes-note.ok { color: var(--h3-ok, #41d19a); }
+.xes-note.warn { color: var(--h3-warn, #d99a2b); }
+.xes-link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--h3-accent, #5b8cff);
+  font: inherit;
+  cursor: pointer;
+}
+.xes-link:hover { text-decoration: underline; }
+
+.xes-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--h3-line, rgba(255, 255, 255, .075));
+}
+.xes-foot p {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--h3-text-3, #6f6f7a);
+}
+.xes-foot button {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--h3-accent-soft, rgba(91, 140, 255, .16));
+  color: var(--h3-text, #ececef);
+  font-size: 11px;
+  cursor: pointer;
+}
+.xes-foot button:hover { background: color-mix(in srgb, var(--h3-accent, #5b8cff) 28%, transparent); }
+
+/* 顶栏挤不下时只留图标：保存 / 缩放 / 设置都比它常用，title 里仍有全名 */
+@media (max-width: 1180px) {
+  .h3-chip.xes-chip { max-width: none; padding: 0 8px; }
+  .xes-chip .xes-chip-txt { display: none; }
+}
+/* 窄屏：弹层贴左右 8px 内 */
+@media (max-width: 360px) {
+  .xes-pop { width: calc(100vw - 16px); }
+}

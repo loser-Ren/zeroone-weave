@@ -1,0 +1,25 @@
+# ============================================================================
+# 换行与二进制判定
+# 仓库内一律存 LF（跨平台一致，diff 干净）；Windows 检出也不转 CRLF，
+# 否则 run.sh 被转成 CRLF 后在 Git Bash / WSL 里会报 $'\r': command not found。
+# .bat 例外：cmd.exe 对 CRLF 更稳。
+# ============================================================================
+
+* text=auto eol=lf
+
+*.bat text eol=crlf
+
+# 二进制：不参与换行转换，也不做文本 diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.mp4 binary
+*.mp3 binary
+*.wav binary
+*.db binary

@@ -1,0 +1,60 @@
+#!/bin/sh
+# 拦截「把分支改动直接推到 master」。
+#
+# pre-commit 拦的是本地提交，但如果有人在分支上攒了提交、然后
+#     git push origin feat/xxx:master
+# 就绕过了。所以推 master 时再查一次：这段历史里必须存在合并提交
+# （git merge --no-ff 产生的），否则视为没走分支流程。
+#
+# 确需直推：
+#     ALLOW_MASTER_PUSH=1 git push origin master
+set -u
+
+protected="refs/heads/master refs/heads/main"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case " $protected " in
+    *" $remote_ref "*)
+        ;;
+    *)
+        continue
+        ;;
+    esac
+
+    if [ "${ALLOW_MASTER_PUSH:-0}" = "1" ]; then
+        echo "[hook] ALLOW_MASTER_PUSH=1：允许直推 $remote_ref" >&2
+        continue
+    fi
+
+    zero="0000000000000000000000000000000000000000"
+    # 首次推送（远程还没有这个分支）：放行，否则没法建库。
+    if [ "$remote_sha" = "$zero" ]; then
+        continue
+    fi
+    # 没有新提交（比如只更新标签指向）也放行。
+    if [ "$local_sha" = "$remote_sha" ]; then
+        continue
+    fi
+
+    merges=$(git rev-list --merges "$remote_sha..$local_sha" --count 2>/dev/null || echo 0)
+    if [ "${merges:-0}" -gt 0 ]; then
+        continue
+    fi
+
+    cat >&2 <<EOF
+
+  ✗ 这次推送没有合并提交，看起来是把分支上的改动直接推到了 master。
+
+    正确做法（合并后推送）：
+        git switch master
+        git merge --no-ff dev
+        git push origin master
+
+    确实需要直推：
+        ALLOW_MASTER_PUSH=1 git push origin master
+
+EOF
+    exit 1
+done
+
+exit 0

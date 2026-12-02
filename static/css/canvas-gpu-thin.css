@@ -1,0 +1,37 @@
+/* canvas-gpu-thin.css —— 节点内「毛玻璃」瘦身（只删合成层，不改视觉语言）
+ *
+ * 2026-11-15 用户：「缩放的时候中间几个黑块闪一下，静止又好了」「甚至左侧
+ * 文字也被抹掉」。真 Chrome 156 + RTX 5070 Ti，CDP LayerTree 实测
+ * （1920×1070，153 节点 / 64 段视频，s=0.34）：
+ *
+ *   · 整页 626 个合成层，层面积合计 ≈345 MB；
+ *   · 其中 458 个元素带 backdrop-filter：
+ *       .h3-tag.tr 137 + .h3-tag.tl 64 + .h3-ver-badge 65 + .h3-playbar button 192
+ *     —— 每一个都得独立成层，并且每帧重新采样它背后的画布内容；
+ *   · 缩放 / 平移时这 458 层一起重采样，GPU 队列跟不上，未就绪的 tile 先按
+ *     黑块画出来，停下来再补上 —— 就是用户看到的「动的时候黑一下」。
+ *
+ * 处理：节点范围内的毛玻璃一律去掉，底色换成等效不透明度的纯色。深色画布上
+ * 6px 模糊本来就几乎看不出来，去掉后视觉无差别，但不再产生 458 个层。
+ * 实测：backdrop-filter 元素 458 → 0，合成层 626 → 208，缩放最坏帧 113ms → 35ms。
+ *
+ * 面板 / 弹窗 / 顶栏上的毛玻璃不动：数量少（个位数），且不在缩放路径上。
+ */
+#nodeLayer .h3-tag,
+#nodeLayer .h3-ver-badge {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(0, 0, 0, .66) !important;
+}
+
+#nodeLayer .h3-playbar button {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(255, 255, 255, .2) !important;
+}
+
+/* 主题（starmap 等）给整张卡加的毛玻璃同样是「一卡一层」 */
+#nodeLayer .h3-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

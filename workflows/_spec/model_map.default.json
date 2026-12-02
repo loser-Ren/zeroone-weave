@@ -1,0 +1,111 @@
+{
+ "schema": "model-map/v1",
+ "note": "随包默认映射：只覆盖 ship=true 的模板用到的占位符，值全是**公开权重**的文件名，不含任何私有微调或本机路径。解析优先级：环境变量 SIMPLE_MODEL_* / SIMPLE_MODEL_MAP > 这份默认表。想改成本机命名，在数据根（SIMPLE_HOME）下的 .env 里写 SIMPLE_MODEL_MAP 覆盖即可，不要改这个文件——它会随升级被覆写。",
+ "fields": {
+  "file": "ComfyUI 认得的名字；子目录用 \\ 分隔（如 Qwen\\xxx.safetensors）",
+  "role": "该文件挂在哪种 loader 上：unet / clip / vae / lora / upscale（upscale = 超分权重，放 models/upscale_models）",
+  "title": "人话名，报错与文档里用它说明缺的是什么"
+ },
+ "entries": {
+  "h3-base-model.safetensors": {
+   "file": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "role": "unet",
+   "title": "H3 参考生视频底模（ref2va pruned int8）"
+  },
+  "h3-text-encoder.safetensors": {
+   "file": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "role": "clip",
+   "title": "H3 文本编码器（Qwen3-VL 32B）"
+  },
+  "model-vae-2.safetensors": {
+   "file": "minimax_h3_video_vae_fp16.safetensors",
+   "role": "vae",
+   "title": "H3 视频 VAE"
+  },
+  "model-vae-1.safetensors": {
+   "file": "minimax_h3_audio_vae_fp32.safetensors",
+   "role": "vae",
+   "title": "H3 音频 VAE"
+  },
+  "model-weights-9.safetensors": {
+   "file": "minimax_h3_ref2v_turbo_8step_v1.0_768p_comfyui_bf16.safetensors",
+   "role": "lora",
+   "title": "H3 参考生视频加速 LoRA（8 步）"
+  },
+  "model-weights-10.safetensors": {
+   "file": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "role": "clip",
+   "title": "H3 文本编码器（单采模板用的那一份）"
+  },
+  "model-qwen21-unet-1.safetensors": {
+   "file": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+   "role": "unet",
+   "title": "Qwen-Image 2.1 Turbo 底模"
+  },
+  "model-qwen21-clip-1.safetensors": {
+   "file": "Qwen\\qwen3vl_8b_int8_convrot.safetensors",
+   "role": "clip",
+   "title": "Qwen-Image 2.1 文本编码器"
+  },
+  "model-qwen21-vae-1.safetensors": {
+   "file": "qwen_image_2.1_vae_bf16.safetensors",
+   "role": "vae",
+   "title": "Qwen-Image 2.1 VAE"
+  },
+  "model-qwen21-lora-consistency-1.safetensors": {
+   "file": "Qwen2.1 一致性无偏移_GH_V1.0.safetensors",
+   "role": "lora",
+   "title": "Qwen-Image 2.1 一致性 LoRA（编辑模板用）"
+  },
+  "model-qwen21-lora-remove-1.safetensors": {
+   "file": "Qwen2.1_万物移除Remove_GH.safetensors",
+   "role": "lora",
+   "title": "Qwen-Image 2.1 消除 LoRA"
+  },
+  "model-qwen21-lora-outpaint-1.safetensors": {
+   "file": "Qwen2.1_扩图_GH_3750.safetensors",
+   "role": "lora",
+   "title": "Qwen-Image 2.1 扩图 LoRA"
+  },
+  "model-upscale-1.safetensors": {
+   "file": "4x-UltraSharpV2.safetensors",
+   "role": "upscale",
+   "title": "超分权重（ESRGAN 4x，放 models/upscale_models）"
+  },
+  "model-moss-unet-1.safetensors": {
+   "file": "Moss\\moss_image_sft_int8_convrot.safetensors",
+   "role": "unet",
+   "title": "MOSS 底模（SFT int8）"
+  },
+  "model-moss-clip-1.safetensors": {
+   "file": "Qwen\\qwen3.5_9b_int8_convrot.safetensors",
+   "role": "clip",
+   "title": "MOSS 文本编码器（Qwen3.5 9B，CLIPLoader type=moss_image）"
+  },
+  "model-moss-vae-1.safetensors": {
+   "file": "FLUX2-IDEOGRAM4\\flux2-vae.safetensors",
+   "role": "vae",
+   "title": "FLUX2 VAE（MOSS 解码用）"
+  },
+  "model-moss-lora-guanlan-1.safetensors": {
+   "file": "Moss\\KOOK-MOSS-SFT-观澜.safetensors",
+   "role": "lora",
+   "title": "观澜 LoRA（MOSS 质感 LoRA，强度按题材 0～0.8）"
+  },
+  "model-weights-3.safetensors": {
+   "file": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "role": "unet",
+   "title": "H3 参考生视频底模（单采 / 无损画布 / 口型 / 续写模板共用，与 h3-base-model 同一份文件）"
+  },
+  "model-unet-8.safetensors": {
+   "file": "seedvr2\\seedvr2_7b_int8_convrot.safetensors",
+   "role": "unet",
+   "title": "SeedVR2 超分底模（7B int8）"
+  },
+  "model-vae-6.safetensors": {
+   "file": "seedvr2_ema_vae_fp16.safetensors",
+   "role": "vae",
+   "title": "SeedVR2 超分 VAE"
+  }
+ }
+}

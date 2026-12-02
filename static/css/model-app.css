@@ -1,0 +1,418 @@
+/* 模型应用详情页：左表单（按契约渲染）+ 右效果示例/结果 */
+
+.content { padding-bottom: 60px; }
+
+.app-layout {
+  display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  gap: 16px; align-items: start;
+}
+
+/* ---------------- 左：表单 ---------------- */
+.app-form {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 14px;
+}
+.form-block { display: flex; flex-direction: column; gap: 7px; }
+/* 执行渠道块本身就是表单第一项，别再叠 app-exec.css 的上边距 */
+.exec-block .ap-exec-box { margin-top: 0; }
+.exec-save-tip { font-size: 11px; color: var(--text3); margin-top: 6px; }
+.exec-save-tip a { color: var(--accent); text-decoration: none; }
+.exec-save-tip a:hover { text-decoration: underline; }
+/* 旁路节点的槽位：保留可见但不抢注意力，提示文案里已写明「本次不生效」 */
+.form-block.is-bypassed { opacity: .62; }
+.form-block.is-bypassed .fb-head strong::after {
+  content: "离线"; margin-left: 6px; font-size: 10px; font-weight: 500;
+  padding: 1px 5px; border-radius: 5px; vertical-align: 1px;
+  color: var(--text3); border: 1px solid var(--line);
+}
+.fb-head { display: flex; align-items: baseline; gap: 8px; }
+.fb-head strong { font-size: 12.5px; font-weight: 600; }
+.fb-head small { font-size: 11.5px; color: var(--text3); }
+
+.app-form textarea, .app-form select, .app-form input[type="text"],
+.app-form input[type="number"] {
+  width: 100%; box-sizing: border-box; border-radius: 9px; font-size: 12.5px;
+  background: var(--card2); border: 1px solid var(--line); color: var(--text);
+  padding: 8px 10px; font-family: inherit;
+}
+.app-form textarea { resize: vertical; line-height: 1.6; }
+.app-form textarea:focus, .app-form select:focus,
+.app-form input:focus { outline: none; border-color: rgba(91,140,255,.55); }
+
+.slot-row { display: flex; flex-direction: column; gap: 5px; }
+.slot-up {
+  border: 1.5px dashed var(--line2); border-radius: 10px; padding: 14px 10px;
+  text-align: center; font-size: 11.5px; color: var(--text3); cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.slot-up:hover, .slot-up.is-drag { border-color: rgba(91,140,255,.55); background: rgba(91,140,255,.06); }
+.slot-up.has-file { border-style: solid; border-color: rgba(65,209,154,.4); color: var(--text2); }
+.slot-up img { max-width: 100%; max-height: 110px; border-radius: 7px; display: block; margin: 0 auto 6px; }
+/* 参考音/视频的内嵌播放器：上传完直接可播，视频高度与图片预览对齐 */
+.slot-up video { max-width: 100%; max-height: 130px; border-radius: 7px; display: block; margin: 0 auto 6px; background: #000; }
+.slot-up audio { width: 100%; margin: 2px 0 6px; }
+.slot-up .clear-slot {
+  color: #ff9d9d; text-decoration: underline; margin-left: 6px; font-size: 11px; padding: 0;
+}
+
+.param-row { display: flex; align-items: center; gap: 9px; }
+.param-row > label {
+  flex: none; width: 96px; font-size: 12px; color: var(--text2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.param-row > select, .param-row > input { flex: 1; min-width: 0; }
+/* 种子旁的「随机」小按钮：不参与 flex:1，别把输入框挤没 */
+.param-row > .param-dice {
+  flex: none; height: 28px; padding: 0 9px; font-size: 11.5px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 7px;
+  background: transparent; color: var(--text2);
+}
+.param-row > .param-dice:hover { color: var(--text1); border-color: var(--text3); }
+/* 分辨率这类「虚拟参数」要写清展开语义，缩进对齐右侧控件，别和 label 抢宽度 */
+.param-hint {
+  margin: -1px 0 0 105px; font-size: 11px; line-height: 1.55; color: var(--text3);
+}
+.param-hint.param-note { margin-left: 0; }
+/* 由分辨率联动写入的字段（画幅 / 清晰度 / 宽高）：虚线示意「这两个控件是一回事」。
+   不加文字标记——label 列只有 96px，加字会被裁掉。 */
+.param-row > label.is-derived { text-decoration: underline dotted rgba(255,255,255,.28); text-underline-offset: 3px; }
+
+.run-bar { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.run-hint { flex: 1; font-size: 11.5px; color: var(--text3); }
+.run-btn { flex: none; height: 38px; padding: 0 22px; font-size: 13px; }
+.run-btn:disabled { opacity: .55; cursor: default; }
+/* 取消：跟主按钮同高但更窄、更弱，别和「生成」抢注意力（颜色交给 .btn.danger） */
+.run-cancel { flex: none; height: 38px; padding: 0 14px; font-size: 12.5px; }
+.run-cancel[disabled] { cursor: progress; }
+
+.run-progress {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text2);
+  background: rgba(91,140,255,.07); border: 1px solid rgba(91,140,255,.25);
+  border-radius: 10px; padding: 10px 12px;
+}
+/* 进度条占满第二行：执行端报了百分比才显示，排队阶段藏起来不误导 */
+.run-progress-track {
+  flex-basis: 100%; height: 4px; border-radius: 2px; overflow: hidden;
+  background: rgba(91,140,255,.15);
+}
+.run-progress-track i {
+  display: block; height: 100%; width: 0;
+  background: rgba(91,140,255,.75); transition: width .4s;
+}
+.run-error {
+  font-size: 12px; line-height: 1.6; color: #ffd3d3;
+  background: rgba(255,92,92,.1); border: 1px solid rgba(255,92,92,.32);
+  border-radius: 10px; padding: 10px 12px;
+}
+/* 任务审计：耗时 + 提交报文 + 原始响应（后端已脱敏截断），排错别再猜 */
+.run-audit-meta { margin-top: 6px; font-size: 11px; color: rgba(255,211,211,.75); }
+.run-audit-pre {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; max-height: 180px; overflow: auto;
+  font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 11px; line-height: 1.55;
+  background: rgba(0,0,0,.3); color: #e8b8b8; white-space: pre-wrap; word-break: break-all;
+}
+
+/* 最近任务：主动的审计入口（点行展开报文） */
+.recent-list { display: flex; flex-direction: column; gap: 6px; margin-top: 9px; }
+.recent-row {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px;
+  background: var(--card2); cursor: pointer; font-size: 12px;
+  transition: border-color .15s, background .15s;
+}
+.recent-row:hover { border-color: rgba(91,140,255,.45); }
+/* 有产物的历史行：鼠标提示可回放，选中后描边高亮，和「仅看报文」的行区分开 */
+.recent-row.has-replay { cursor: zoom-in; }
+.recent-row.is-replaying { border-color: rgba(65,209,154,.65); background: rgba(65,209,154,.07); }
+.recent-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex: none; }
+.recent-dot.ok { background: #41d19a; box-shadow: 0 0 6px rgba(65,209,154,.5); }
+.recent-dot.bad { background: #ff5c5c; }
+.recent-dot.off { background: var(--text3); opacity: .6; }
+/* 已中断：不是模型/模板的问题，用琥珀色和「失败」区分开 */
+.recent-dot.warn { background: var(--tone-warn); }
+.recent-status.interrupted { color: var(--tone-warn); }
+.recent-status { color: var(--text); font-weight: 500; }
+.recent-time, .recent-dur { color: var(--text3); font-size: 11px; }
+/* 执行端徽标：本机/云端一眼能分清，完整地址在 title 与展开详情里 */
+.recent-endpoint {
+  color: var(--text2); font-size: 10.5px; padding: 1px 6px; border-radius: 8px;
+  background: rgba(91,140,255,.12); border: 1px solid rgba(91,140,255,.28); flex: none;
+}
+.recent-where { color: var(--text2); font-size: 11px; }
+.recent-prompt {
+  color: var(--text2); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; max-width: 220px; margin-left: auto;
+}
+.recent-detail {
+  flex-basis: 100%; display: flex; flex-direction: column; gap: 6px;
+  border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 4px;
+}
+.recent-detail pre {
+  margin: 0; padding: 7px 9px; border-radius: 8px; max-height: 160px; overflow: auto;
+  font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 11px; line-height: 1.5;
+  background: rgba(0,0,0,.25); color: var(--text2); white-space: pre-wrap; word-break: break-all;
+}
+.recent-err { color: var(--tone-danger); font-size: 11.5px; }
+.recent-none { color: var(--text3); font-size: 11px; }
+
+/* ---------------- 右：效果与结果 ---------------- */
+.app-show {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.show-head { display: flex; align-items: baseline; gap: 9px; }
+.show-head strong { font-size: 12.5px; font-weight: 600; }
+.show-head small { font-size: 11.5px; color: var(--text3); }
+/* 效果示例下载：产物是本站 assets/output（同源），<a download> 直接落盘。
+   贴标题行右端，不占舞台、不影响竖图的大小约束。 */
+.show-head .show-dl {
+  margin-left: auto; font-size: 11px; color: var(--tone-accent); text-decoration: none;
+  padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; white-space: nowrap;
+}
+.show-head .show-dl:hover { border-color: var(--tone-accent); }
+.show-head .show-dl[hidden] { display: none; }
+
+/* 右侧实时状态条：与左侧 run-progress 同源，点生成后同步显示状态 / 百分比 / 已用时。
+   排队阶段藏进度条、耗时用弱色；running 转圈 + 蓝色填充；终态换绿/红，别一路蓝到底。 */
+.show-live {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  font-size: 12px; color: var(--text2);
+  background: rgba(91,140,255,.07); border: 1px solid rgba(91,140,255,.25);
+  border-radius: 10px; padding: 9px 12px;
+}
+.live-dot {
+  width: 11px; height: 11px; flex: none; border-radius: 50%;
+  border: 2px solid rgba(91,140,255,.28); border-top-color: var(--tone-accent);
+  animation: modelapp-spin .8s linear infinite;
+}
+@keyframes modelapp-spin { to { transform: rotate(360deg); } }
+.show-live .live-text { font-weight: 500; color: var(--text); }
+.show-live .live-elapsed {
+  margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text3); white-space: nowrap;
+}
+.show-live .live-track {
+  flex-basis: 100%; height: 4px; border-radius: 2px; overflow: hidden;
+  background: rgba(91,140,255,.15);
+}
+.show-live .live-track i {
+  display: block; height: 100%; width: 0;
+  background: rgba(91,140,255,.75); transition: width .4s;
+}
+.show-live.is-done { color: var(--tone-ok); background: rgba(65,209,154,.08); border-color: rgba(65,209,154,.3); }
+.show-live.is-done .live-dot { border-color: rgba(65,209,154,.35); border-top-color: var(--tone-ok); animation: none; }
+.show-live.is-done .live-track { background: rgba(65,209,154,.16); }
+.show-live.is-done .live-track i { background: var(--ok); }
+.show-live.is-fail { color: var(--tone-danger); background: rgba(255,92,92,.08); border-color: rgba(255,92,92,.3); }
+.show-live.is-fail .live-dot { border-color: rgba(255,92,92,.35); border-top-color: var(--tone-danger); animation: none; }
+.show-live.is-fail .live-track i { background: var(--danger); }
+
+.show-stage {
+  position: relative;
+  border-radius: 12px; overflow: hidden; background: var(--card2);
+  border: 1px solid var(--line); min-height: 240px;
+  display: grid; place-items: center;
+}
+/* 效果示例图锁在合理大小范围：竖图（如 768×1360）以前 width:100% 会被撑到
+   面板宽、高度按比例冲到 1300px+ 直接爆屏；现在宽高都设上限，object-fit:contain
+   让整张图等比缩进框内、不裁切。同一舞台的视频封面 max-height:420px 口径一致。 */
+.show-stage img {
+  max-width: 100%; max-height: 420px; width: auto; height: auto;
+  object-fit: contain; display: block;
+}
+.show-empty { text-align: center; padding: 40px 16px; }
+.show-empty b { display: block; font-size: 12.5px; margin-bottom: 4px; }
+.show-empty small { font-size: 11.5px; color: var(--text3); }
+
+/* 图片右上角写文件真实像素（不是档位标称值：ResolutionSelector 按 32 倍数取整，
+   标 1024×1024 实际可能出 1056×1056，写真实值才不会让人以为分辨率没生效） */
+.show-dim, .show-result .res-dim {
+  position: absolute; z-index: 2; pointer-events: none;
+  background: rgba(0,0,0,.66); color: #fff;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.show-dim { right: 10px; top: 10px; padding: 3px 8px; border-radius: 6px; font-size: 11px; }
+.show-dim[hidden], .show-result .res-dim[hidden] { display: none; }
+.show-result .res-thumb { position: relative; }
+/* 结果下载：图片缩略图右下角小按钮，与「点图设封面」区分；视频/音频行内链接。
+   同源 <a download> 直接落盘，不依赖浏览器右键或「文件」类才有的下载。 */
+.show-result .res-dl {
+  position: absolute; right: 5px; bottom: 5px; z-index: 3;
+  font-size: 10.5px; line-height: 1; padding: 3px 6px; border-radius: 6px;
+  color: #fff; background: rgba(0,0,0,.66); text-decoration: none;
+}
+.show-result .res-dl:hover { background: var(--tone-accent); }
+/* 放大按钮：缩略图左下角，与右下角下载、左上角序号、右上角像素角标错开 */
+.show-result .res-zoom {
+  position: absolute; left: 5px; bottom: 5px; z-index: 3;
+  width: 22px; height: 22px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 6px; cursor: pointer;
+  color: #fff; background: rgba(0,0,0,.66); font-size: 13px; line-height: 1;
+}
+.show-result .res-zoom:hover { background: var(--tone-accent); }
+
+/* 大图预览灯箱 */
+.gen-lightbox {
+  position: fixed; inset: 0; z-index: 2000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 40px; background: rgba(0,0,0,.86);
+}
+.gen-lightbox[hidden] { display: none; }
+.gen-lightbox .gen-lb-img,
+.gen-lightbox .gen-lb-video {
+  max-width: 92vw; max-height: 82vh; object-fit: contain;
+  border-radius: 8px; box-shadow: 0 12px 48px rgba(0,0,0,.5);
+}
+.gen-lightbox .gen-lb-video { width: min(92vw, 1100px); background: #000; }
+.gen-lightbox .gen-lb-video[hidden], .gen-lightbox .gen-lb-img[hidden] { display: none; }
+.gen-lightbox .gen-lb-close {
+  position: absolute; right: 22px; top: 18px;
+  width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(255,255,255,.12); color: #fff; font-size: 22px; line-height: 1;
+}
+.gen-lightbox .gen-lb-close:hover { background: rgba(255,255,255,.24); }
+.gen-lightbox .gen-lb-dl {
+  padding: 7px 16px; border-radius: 8px; text-decoration: none;
+  background: rgba(255,255,255,.14); color: #fff; font-size: 12.5px;
+}
+.gen-lightbox .gen-lb-dl:hover { background: rgba(255,255,255,.26); }
+.show-result .res-dl-inline {
+  font-size: 10.5px; color: var(--tone-accent); text-decoration: none; margin-left: 6px;
+}
+.show-result .res-dl-inline:hover { text-decoration: underline; }
+.show-result .res-dim { right: 5px; top: 5px; padding: 1px 5px; border-radius: 5px; font-size: 10px; }
+
+.show-stage .cover-media { width: 100%; max-height: 420px; display: block; background: #000; }
+.show-stage audio.cover-media { background: var(--card2); padding: 18px 12px; }
+
+.slot-note {
+  font-size: 11px; line-height: 1.6; color: var(--tone-warn);
+  background: rgba(255,193,91,.08); border: 1px solid rgba(255,193,91,.25);
+  border-radius: 9px; padding: 8px 10px;
+}
+
+/* 运行结果按产物类型分组：图片/视频/音频各有自己的播放器，文本与文件给出处 */
+.show-result .res-group { margin-bottom: 12px; }
+.show-result .res-group:last-child { margin-bottom: 0; }
+.show-result .res-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; }
+.show-result .res-head strong { font-size: 12px; font-weight: 600; }
+.show-result .res-head small { font-size: 11px; color: var(--text3); }
+/* 「存到资产」贴着分组标题右端：小尺寸，不抢产物的视觉重心 */
+.show-result .res-head .res-save {
+  margin-left: auto; height: 22px; padding: 0 8px; font-size: 11px; line-height: 22px;
+}
+/* 结果视频与效果示例同一口径：只给 width:100% 时，竖屏素材（如 9:16）会被撑到
+   面板宽、高度按比例冲到 1600px+，画面铺满整屏还得滚动才能看全（用户截图现象）。
+   限制高度 + contain 让整段等比缩进框内、不裁切；宽屏/竖屏都不失控。 */
+.show-result video {
+  width: 100%; max-height: 420px; object-fit: contain;
+  border-radius: 10px; display: block; background: #000;
+}
+.show-result .res-video + .res-video { margin-top: 8px; }
+.show-result .res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.show-result .res-grid.img-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.show-result .res-grid.video-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.show-result .res-grid img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 9px; display: block; cursor: zoom-in; background: var(--card2); }
+/* 多视频卡片：播放器保持原生控件，序号与放大/下载按钮错开四角 */
+.show-result .res-video-card { position: relative; border-radius: 10px; overflow: hidden; background: #000; }
+.show-result .res-video-card video { border-radius: 9px; }
+.show-result .res-video-card .res-index { left: 5px; top: 5px; }
+.show-result .res-video-card .res-zoom { left: 5px; bottom: 5px; }
+/* 多图友好展示：左上角序号角标，数量大于 1 时一眼分清第几张 */
+.show-result .res-thumb .res-index,
+.show-result .res-video-card .res-index {
+  position: absolute; z-index: 2; left: 5px; top: 5px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px; background: rgba(0,0,0,.66); color: #fff;
+  font-size: 10.5px; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+
+/* 标准生图胶囊面板：三组胶囊 + 底部汇总 pill（image-gen-standard/v1） */
+.std-gen-block { padding: 2px 0 4px; }
+.std-gen-summary-row { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
+.std-gen-summary-row .gp-summary { width: 100%; justify-content: center; }
+/* 隐藏的内核 select 仍参与提交，只是不显示 */
+.std-gen-kernel { display: none !important; }
+.show-result audio { width: 100%; margin: 6px 0; }
+.show-result .res-audio, .show-result .res-file {
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  margin-bottom: 8px; background: var(--card2);
+}
+.show-result .res-name { font-size: 12px; color: var(--text2); word-break: break-all; }
+.show-result .res-file a {
+  font-size: 12px; color: var(--tone-accent); text-decoration: none; word-break: break-all;
+}
+.show-result .res-file a:hover { text-decoration: underline; }
+.show-result .res-url {
+  margin-top: 8px; font-size: 10.5px; color: var(--text3); word-break: break-all;
+  font-family: ui-monospace, monospace;
+}
+
+.show-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.show-meta .tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--pill); color: var(--text2); }
+.show-meta .tag-bill { color: var(--tone-warn); }
+/* 免费与需积分同形状不同色：应用库列表、详情卡、这里三处口径一致 */
+.show-meta .tag-bill.is-free { color: var(--tone-ok); background: rgba(65,209,154,.14); }
+.show-meta .tag-cat { background: rgba(91,140,255,.12); color: var(--tone-accent); border: 1px solid rgba(91,140,255,.25); }
+/* 厂商标签沿用应用库的配色：同一家在两页是同一个颜色，不用重新认 */
+.show-meta .tag-cat[data-v="comfy-local"] {
+  background: rgba(65,209,154,.12); color: var(--tone-ok); border-color: rgba(65,209,154,.3);
+}
+.show-meta .tag-cat[data-v="runninghub"] {
+  background: rgba(124,140,255,.14); color: var(--tone-accent); border-color: rgba(124,140,255,.32);
+}
+.show-meta .mid {
+  font-family: ui-monospace, monospace; font-size: 11px; color: var(--text3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+
+.side-meta { display: flex; align-items: center; gap: 6px; padding: 6px 9px; font-size: 11px; color: var(--text3); }
+.side-meta-dot { opacity: .6; }
+/* 「网盘下载」胶囊的样式由 side-dist.js 统一注入（.sd-link），各页共用一份 */
+
+.kind-badge {
+  height: 22px; padding: 0 8px; border-radius: 7px; display: inline-flex;
+  align-items: center; font-size: 11px; background: var(--pill-hi); color: var(--text2);
+}
+.kind-badge.video { background: rgba(139,91,255,.18); color: var(--tone-violet); }
+.kind-badge.image { background: rgba(65,209,154,.16); color: var(--tone-ok); }
+.kind-badge.audio { background: rgba(255,193,91,.16); color: var(--tone-warn); }
+
+@media (max-width: 980px) { .app-layout { grid-template-columns: 1fr; } }
+
+/* 参数面板设计器给出的分组：只在模型带 panel.groups 时出现 */
+.param-group { margin-top: 12px; }
+.param-group:first-of-type { margin-top: 4px; }
+.param-group > h4 {
+  margin: 0 0 7px; font-size: 10px; font-weight: 500; letter-spacing: .08em;
+  color: var(--text3);
+}
+
+/* 「调整面板」入口：只在本地工作流模型上出现 */
+.param-edit {
+  margin-left: auto; font-size: 11px; color: var(--accent);
+  text-decoration: none; border-bottom: 1px dashed rgba(91,140,255,.5);
+  align-self: center;
+}
+.param-edit:hover { color: #8fb0ff; }
+
+/* Qwen2.1 Turbo 九步：五个模式共用一个入口区，点一下换玩法（模型 id 不同，参数表各自渲染） */
+.qwen-modes {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 9px 10px; margin-bottom: 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2, var(--panel));
+}
+.qwen-modes[hidden] { display: none; }
+.qwen-modes .qm-label { font-size: 10px; color: var(--text3); margin-right: 2px; letter-spacing: .04em; }
+.qwen-modes a {
+  display: inline-flex; align-items: center; height: 25px; padding: 0 9px;
+  border-radius: 999px; border: 1px solid var(--line); color: var(--text2);
+  font-size: 11px; text-decoration: none; white-space: nowrap;
+}
+.qwen-modes a:hover { color: var(--text); border-color: var(--accent); }
+.qwen-modes a.is-on {
+  background: var(--pill-hi, rgba(91,140,255,.14)); color: var(--accent);
+  border-color: rgba(91,140,255,.45);
+}

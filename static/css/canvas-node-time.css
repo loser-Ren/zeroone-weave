@@ -1,0 +1,37 @@
+/* canvas-node-time.css —— 节点头部的生成时间角标（配套 canvas-node-time.js） */
+
+/* 标题让位：长标题本来就会顶出 332px 的卡片，这里补省略号，
+   把空间留给时间角标与右侧工具按钮（基线 h3-canvas.css 一行不改） */
+.h3-node > .h3-node-head > b{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+/* 角标底色一律走主题变量（--h3-pill / --h3-line 在 paper 这类浅色主题下
+   会换成浅灰，写死 rgba(255,255,255,…) 在纸白底上等于没有） */
+.h3-node > .h3-node-head > .nt-time{
+  flex:none;
+  margin-left:2px;
+  padding:2px 5px;
+  border-radius:5px;
+  font-size:10px;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+  color:var(--h3-text-3);
+  background:var(--h3-pill);
+  border:1px solid var(--h3-line);
+  white-space:nowrap;
+  opacity:.9;
+  transition:opacity .15s, background .15s;
+}
+
+.h3-node:hover > .h3-node-head > .nt-time{
+  opacity:1;
+  background:var(--h3-pill-hi);
+}
+
+/* 生成中的节点：时间角标半隐，别和「生成中 12s」抢注意力 */
+.h3-node.running > .h3-node-head > .nt-time{opacity:.55}

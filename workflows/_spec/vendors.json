@@ -1,0 +1,208 @@
+{
+  "spec_version": 1,
+  "updated": "2026-11-26",
+  "note": "厂商预设表：加一家 = 这里加一条，存盘即生效（服务端按 mtime 重读，不用重启）。base 以厂商文档为准；auth 不写就按 Authorization: Bearer。sites 多于一条时，连接表单会给出站点下拉。",
+  "vendors": [
+    {
+      "id": "a2afans",
+      "label": "A2A Fans",
+      "abbr": "A2",
+      "tone": "info",
+      "desc": "国内中转，图片 / 文本一套 Key，按点计费。",
+      "policy_id": "openai-compatible",
+      "domains": ["image", "text"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://app.a2afans.cn/register?ref=2TYCDK3Y",
+      "docs": "https://a2afans.cn",
+      "note": "生图走 /images/generations，不在 /chat/completions 上；型号以当前站点实际返回为准。换 Key 会作废旧目录，需要重新「拉取模型」。",
+      "sites": [
+        { "id": "cn", "label": "国内站", "base": "https://openapi.a2afans.cn/api/v1" }
+      ],
+      "models": [
+        { "name": "Image 2", "capability": "image" },
+        { "name": "Image 2.5 Sunburst", "capability": "image" },
+        { "name": "Image 2.6 Sunburst", "capability": "image" },
+        { "name": "Image-2.5-Sunburst-原生API", "capability": "image" },
+        { "name": "Image-2.6-Sunburst-原生API", "capability": "image" }
+      ]
+    },
+    {
+      "id": "toapis",
+      "label": "ToAPIs",
+      "abbr": "TA",
+      "tone": "accent",
+      "desc": "国内外双站，文本 / 图片 / 视频 / 音频齐全，按量计费。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image", "video", "audio"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://toapis.cn",
+      "docs": "https://docs.toapis.cn/docs/cn",
+      "note": "中国大陆请选「国内站」；国际站要能连外网。两边共用同一份 Key，型号以当前站点返回为准。视频是异步任务：提交后轮询取结果。",
+      "sites": [
+        { "id": "cn", "label": "国内站", "base": "https://toapis.cn/v1" },
+        { "id": "intl", "label": "国际站", "base": "https://api.toapis.com/v1" }
+      ]
+    },
+    {
+      "id": "siliconflow",
+      "label": "硅基流动",
+      "abbr": "SF",
+      "tone": "violet",
+      "desc": "国内直连的聚合平台，文本 + 生图 + 语音。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image", "audio"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://cloud.siliconflow.cn/account/ak",
+      "docs": "https://docs.siliconflow.cn",
+      "note": "OpenAI 兼容；生图在 /images/generations，模型清单在 /v1/models。",
+      "sites": [
+        { "id": "cn", "label": "国内站", "base": "https://api.siliconflow.cn/v1" }
+      ]
+    },
+    {
+      "id": "glm",
+      "label": "智谱 GLM",
+      "abbr": "GLM",
+      "tone": "ok",
+      "desc": "GLM 系列文本与 CogView 生图，官方 OpenAI 兼容路径。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://bigmodel.cn/usercenter/apikeys",
+      "docs": "https://docs.bigmodel.cn",
+      "note": "普通 API Key 走「开放平台」；编码套餐（Coding Plan）的 Key 只能打 coding 那条路径，两边 Key 不通用。",
+      "sites": [
+        { "id": "open", "label": "开放平台", "base": "https://open.bigmodel.cn/api/paas/v4" },
+        { "id": "coding", "label": "编码套餐", "base": "https://open.bigmodel.cn/api/coding/paas/v4" }
+      ]
+    },
+    {
+      "id": "deepseek",
+      "label": "DeepSeek",
+      "abbr": "DS",
+      "tone": "warn",
+      "desc": "官方直连，纯文本对话与推理，便宜。",
+      "policy_id": "openai-compatible",
+      "domains": ["text"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://platform.deepseek.com/api_keys",
+      "docs": "https://api-docs.deepseek.com",
+      "note": "只出文本，没有生图 / 生视频；进画布时只会出现在对话类入口。",
+      "sites": [
+        { "id": "cn", "label": "官方站点", "base": "https://api.deepseek.com/v1" }
+      ]
+    },
+    {
+      "id": "dashscope",
+      "label": "阿里云百炼",
+      "abbr": "百",
+      "tone": "danger",
+      "desc": "通义千问 / 万相，官方兼容模式端点。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image", "video"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://bailian.console.aliyun.com",
+      "docs": "https://help.aliyun.com/zh/model-studio",
+      "note": "走 compatible-mode 兼容端点；原生 DashScope 端点字段不同，不要混用。",
+      "sites": [
+        { "id": "cn", "label": "北京", "base": "https://dashscope.aliyuncs.com/compatible-mode/v1" }
+      ]
+    },
+    {
+      "id": "ark",
+      "label": "火山方舟",
+      "abbr": "火",
+      "tone": "info",
+      "desc": "豆包 / Seedream / Seedance，模型要逐个开通。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image", "video"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://console.volcengine.com/ark",
+      "docs": "https://www.volcengine.com/docs/82379",
+      "note": "模型名一般是「接入点 ID」（ep- 开头）或官方型号全名，以控制台里看到的为准。",
+      "sites": [
+        { "id": "cn", "label": "华北（北京）", "base": "https://ark.cn-beijing.volces.com/api/v3" }
+      ]
+    },
+    {
+      "id": "moonshot",
+      "label": "月之暗面 Kimi",
+      "abbr": "K",
+      "tone": "violet",
+      "desc": "Kimi 文本，长上下文，官方 OpenAI 兼容。",
+      "policy_id": "openai-compatible",
+      "domains": ["text"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://platform.moonshot.cn/console/api-keys",
+      "docs": "https://platform.moonshot.cn/docs",
+      "note": "只出文本；长上下文模型适合一次读完整份剧本。",
+      "sites": [
+        { "id": "cn", "label": "官方站点", "base": "https://api.moonshot.cn/v1" }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "label": "OpenRouter",
+      "abbr": "OR",
+      "tone": "accent",
+      "desc": "海外聚合，一个 Key 打通各家文本与图片。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://openrouter.ai/keys",
+      "docs": "https://openrouter.ai/docs",
+      "note": "国内网络通常要挂代理。模型名带厂商前缀（如 openai/gpt-4o），直接照目录返回的抄。",
+      "sites": [
+        { "id": "intl", "label": "国际站", "base": "https://openrouter.ai/api/v1" }
+      ]
+    },
+    {
+      "id": "gemini",
+      "label": "Google Gemini",
+      "abbr": "G",
+      "tone": "ok",
+      "desc": "Gemini 文本与 Nano Banana 生图，OpenAI 兼容端点。",
+      "policy_id": "openai-compatible",
+      "domains": ["text", "image"],
+      "auth": { "mode": "header", "header": "Authorization", "prefix": "Bearer " },
+      "console": "https://aistudio.google.com/apikey",
+      "docs": "https://ai.google.dev/gemini-api/docs/openai",
+      "note": "国内网络通常要挂代理。这里用的是官方的 OpenAI 兼容层，不是原生 generateContent。",
+      "sites": [
+        { "id": "intl", "label": "官方站点", "base": "https://generativelanguage.googleapis.com/v1beta/openai" }
+      ]
+    },
+    {
+      "id": "ollama",
+      "label": "Ollama 本地",
+      "abbr": "OL",
+      "tone": "warn",
+      "desc": "本机跑的模型，不需要 Key，也不走代理。",
+      "policy_id": "local-openai",
+      "domains": ["text"],
+      "auth": { "mode": "none", "header": "Authorization", "prefix": "Bearer " },
+      "console": "",
+      "docs": "https://github.com/ollama/ollama/blob/main/docs/openai.md",
+      "note": "默认监听本机 11434。先把模型 pull 下来，再点「拉取模型」才看得到清单。",
+      "sites": [
+        { "id": "local", "label": "本机", "base": "http://127.0.0.1:11434/v1" }
+      ]
+    },
+    {
+      "id": "lmstudio",
+      "label": "LM Studio 本地",
+      "abbr": "LM",
+      "tone": "info",
+      "desc": "本机加载的模型，OpenAI 兼容服务。",
+      "policy_id": "local-openai",
+      "domains": ["text"],
+      "auth": { "mode": "none", "header": "Authorization", "prefix": "Bearer " },
+      "console": "",
+      "docs": "https://lmstudio.ai/docs/app/api",
+      "note": "要在 LM Studio 里先启动 Local Server（默认 1234），否则「验证连接」会连不上。",
+      "sites": [
+        { "id": "local", "label": "本机", "base": "http://127.0.0.1:1234/v1" }
+      ]
+    }
+  ]
+}

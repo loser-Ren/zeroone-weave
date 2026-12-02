@@ -1,0 +1,185 @@
+/* canvas-groups.css —— 画布节点分组（组框 / 组头 / 多选浮条）
+ *
+ * 只定义本组件的类（grp-*），颜色全部走上游 CSS 变量（--h3-panel / --h3-text /
+ * --h3-text-2 / --h3-line / --h3-accent），深色与纸白主题自动跟随；组自身的主色
+ * 由脚本写在 --grp 上（每个分组一个颜色，仅用于区分，不表达语义）。
+ *
+ * 层级：#grpLayer 是 #world 里 #nodeLayer 之前的一层，组框永远压在所有节点卡片下面，
+ * 只有 .grp-head（浮在框外上方）接收指针事件 —— 框内拖动仍然是拖节点、拖空白是平移画布。
+ */
+
+/* ---- 分组层 ---- */
+.grp-layer,
+.grp-heads {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+/* 组头单独一层、挂在 #nodeLayer 之后：组框要在卡片下面，组头必须在卡片上面
+   （否则上方任一节点会把组头盖住，点不着也看不见） */
+.grp-heads { pointer-events: none; }
+
+/* ---- 组框 ---- */
+.grp-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--grp, #6f8dff) 42%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--grp, #6f8dff) 5%, transparent);
+  /* 可点：框内空白按住就能整组拖走。节点卡片在 #nodeLayer（z 序在框之上），
+     所以压在卡片上的点击仍然归卡片，不会抢输入框和按钮。 */
+  pointer-events: auto;
+  cursor: grab;
+  transition: border-color .14s ease, background .14s ease;
+}
+.grp-box:hover {
+  border-color: color-mix(in srgb, var(--grp, #6f8dff) 62%, transparent);
+  background: color-mix(in srgb, var(--grp, #6f8dff) 8%, transparent);
+}
+.grp-box.on {
+  border-color: color-mix(in srgb, var(--grp, #6f8dff) 72%, transparent);
+  background: color-mix(in srgb, var(--grp, #6f8dff) 10%, transparent);
+}
+/* 拖动中：关掉过渡（否则框会追着节点慢半拍），光标保持抓手 */
+.grp-layer.dragging .grp-box { cursor: grabbing; transition: none; }
+
+/* ---- 组头：浮在框外上方，是这一组唯一的交互入口（left/top 由脚本按框坐标写） ---- */
+.grp-head {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+  padding: 3px 6px 3px 8px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .14));
+  border-radius: 9px;
+  background: var(--h3-panel, #1a1a1e);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .22);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--h3-text, #e8e8ee);
+  cursor: grab;
+  user-select: none;
+  pointer-events: auto;
+}
+.grp-heads.dragging .grp-head { cursor: grabbing; }
+.grp-head:hover { border-color: color-mix(in srgb, var(--grp, #6f8dff) 55%, var(--h3-line, transparent)); }
+
+.grp-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--grp, #6f8dff);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--grp, #6f8dff) 35%, transparent);
+  cursor: pointer;
+}
+
+.grp-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.grp-n {
+  flex: none;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--grp, #6f8dff) 18%, transparent);
+  color: var(--h3-text-2, #9a9aa4);
+  font-size: 10.5px;
+  text-align: center;
+}
+
+.grp-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+  padding-left: 5px;
+  border-left: 1px solid var(--h3-line, rgba(255, 255, 255, .12));
+  opacity: .62;
+  transition: opacity .12s ease;
+}
+.grp-head:hover .grp-acts { opacity: 1; }
+
+.grp-acts button {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--h3-text-2, #9a9aa4);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.grp-acts button svg { width: 13px; height: 13px; }
+.grp-acts button:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); color: var(--h3-accent, #7ea2ff); }
+.grp-acts button:active { transform: translateY(1px); }
+
+/* ---- 多选浮条：选中 ≥2 个节点时浮在选区上方 ---- */
+.grp-bar {
+  position: fixed;
+  z-index: 119;                 /* 与 nux-bar / 提示条同层，压在画布上、模态之下 */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .14));
+  border-radius: 10px;
+  background: var(--h3-panel, #1a1a1e);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .26);
+  font-size: 11.5px;
+  color: var(--h3-text, #e8e8ee);
+  user-select: none;
+  white-space: nowrap;
+}
+.grp-bar[hidden] { display: none !important; }
+
+.grp-bar-n {
+  color: var(--h3-text-2, #9a9aa4);
+  padding-right: 4px;
+  margin-right: 2px;
+  border-right: 1px solid var(--h3-line, rgba(255, 255, 255, .12));
+}
+
+.grp-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--h3-text, #e8e8ee);
+  font-size: 11.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.grp-bar button svg { width: 13px; height: 13px; }
+.grp-bar button b { font-weight: 500; }
+.grp-bar button:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); color: var(--h3-accent, #7ea2ff); }
+.grp-bar button:active { transform: translateY(1px); }
+
+/* 纸白主题：浅底上 42% 的组色偏淡，边框与底色各加一档；面板阴影减淡 */
+html[data-h3-theme="paper"] .grp-box {
+  border-color: color-mix(in srgb, var(--grp, #6f8dff) 58%, transparent);
+  background: color-mix(in srgb, var(--grp, #6f8dff) 7%, transparent);
+}
+html[data-h3-theme="paper"] .grp-head,
+html[data-h3-theme="paper"] .grp-bar { box-shadow: 0 2px 10px rgba(16, 20, 32, .10); }
+html[data-h3-theme="paper"] .grp-bar { box-shadow: 0 6px 20px rgba(16, 20, 32, .12); }

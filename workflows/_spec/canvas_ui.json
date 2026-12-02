@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "note": "画布面板的形态数据。这里只放「改起来不该动代码」的事实：档位、顺序、分类、布局；画幅本身从目录的契约选项来，不在这里再抄一份。",
+  "fps": 24,
+  "video": {
+    "megapixels": [
+      {
+        "value": 0.4,
+        "label": "480p · 0.4MP"
+      },
+      {
+        "value": 0.7,
+        "label": "720p · 0.7MP",
+        "default": true
+      },
+      {
+        "value": 1.0,
+        "label": "720p+ · 1.0MP"
+      },
+      {
+        "value": 1.5,
+        "label": "1080p · 1.5MP"
+      }
+    ],
+    "standard_tiers": [
+      {"id": "480p", "mp": 0.4, "label": "480p · 0.4MP"},
+      {"id": "720p", "mp": 0.7, "label": "720p · 0.7MP"},
+      {"id": "720p+", "mp": 1.0, "label": "720p+ · 1.0MP"},
+      {"id": "1080p", "mp": 1.5, "label": "1080p · 1.5MP"}
+    ],
+    "duration": {
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "default": 5,
+      "options": [5, 10, 15],
+      "clamp": [
+        1,
+        30
+      ]
+    }
+  },
+  "image": {
+    "aspect_order": [
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "9:16",
+      "21:9"
+    ],
+    "long_edges": [
+      {
+        "value": "1024",
+        "label": "1K"
+      },
+      {
+        "value": "1536",
+        "label": "1.5K"
+      },
+      {
+        "value": "2048",
+        "label": "2K"
+      },
+      {
+        "value": "4096",
+        "label": "4K"
+      }
+    ],
+    "counts": [
+      1,
+      2,
+      4
+    ]
+  },
+  "node_categories": [
+    {
+      "key": "character",
+      "label": "人物",
+      "color": "#f0b232"
+    },
+    {
+      "key": "prop",
+      "label": "道具",
+      "color": "#4fc39b"
+    },
+    {
+      "key": "scene",
+      "label": "场景",
+      "color": "#6f9dff"
+    },
+    {
+      "key": "other",
+      "label": "其他",
+      "color": "#9aa0a6"
+    }
+  ],
+  "layout_presets": [
+    {
+      "key": "category",
+      "name": "分类总览",
+      "tip": "场景顶部横排 · 人物左侧 · 音频跟人物 · 道具右侧 · 分镜按集网格"
+    },
+    {
+      "key": "grid",
+      "name": "分镜网格",
+      "tip": "素材保持原位，分镜按集排成 5 列网格"
+    },
+    {
+      "key": "review",
+      "name": "逐镜检查",
+      "tip": "素材保持原位，分镜每行一个，适合逐镜看提示词"
+    }
+  ],
+  "layout_zones": [
+    {
+      "key": "scene",
+      "label": "场景",
+      "cell": 1
+    },
+    {
+      "key": "character",
+      "label": "人物",
+      "cell": 3
+    },
+    {
+      "key": "prop",
+      "label": "道具",
+      "cell": 5
+    },
+    {
+      "key": "audio",
+      "label": "音频",
+      "cell": 6
+    },
+    {
+      "key": "shot",
+      "label": "视频",
+      "cell": 8
+    },
+    {
+      "key": "loose",
+      "label": "其他",
+      "cell": 7
+    }
+  ]
+}

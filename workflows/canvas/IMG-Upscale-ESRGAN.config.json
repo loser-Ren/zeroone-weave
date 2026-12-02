@@ -1,0 +1,58 @@
+{
+  "spec_version": 2,
+  "title": "本地超分 · ESRGAN 放大",
+  "workflow": "canvas/IMG-Upscale-ESRGAN.json",
+  "profile": "full",
+  "custom_quota": 0,
+  "expose_extra": [],
+  "outputs": {
+    "primary": {
+      "node": "4",
+      "kind": "image"
+    },
+    "all": [
+      {
+        "node": "4",
+        "kind": "image"
+      }
+    ],
+    "routes": [
+      {
+        "node": "4",
+        "kind": "image",
+        "role": "primary",
+        "label": "超分结果",
+        "stage": 1,
+        "depth": 1,
+        "only": 1
+      }
+    ]
+  },
+  "locked": [
+    {
+      "node": "2",
+      "input": "model_name",
+      "value": "model-upscale-1.safetensors",
+      "reason": "超分权重走占位符映射（默认 4x-UltraSharpV2），换模型改 SIMPLE_MODEL_MAP；界面上不再暴露第二组参数"
+    }
+  ],
+  "standard": [
+    {
+      "var": "input_image",
+      "node": "1",
+      "input": "image",
+      "scale": {
+        "kind": "identity"
+      },
+      "kind": "slot",
+      "slot": {
+        "kind": "image",
+        "loader": "LoadImage",
+        "index": 0,
+        "node_input": "image"
+      }
+    }
+  ],
+  "custom": [],
+  "fields": []
+}

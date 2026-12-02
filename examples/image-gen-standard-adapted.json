@@ -1,0 +1,225 @@
+{
+  "spec_version": 2,
+  "title": "极简冒烟",
+  "workflow": "imported/e2e-simple-image.json",
+  "profile": "full",
+  "custom_quota": 2,
+  "expose_extra": [],
+  "outputs": {
+    "primary": {
+      "node": "8",
+      "kind": "image"
+    },
+    "all": [
+      {
+        "node": "8",
+        "kind": "image"
+      }
+    ],
+    "routes": [
+      {
+        "node": "8",
+        "kind": "image",
+        "role": "primary",
+        "label": "二采精修",
+        "stage": 2,
+        "depth": 5,
+        "only": 5
+      }
+    ]
+  },
+  "locked": [
+    {
+      "node": "3",
+      "input": "cfg",
+      "value": 7,
+      "reason": "cfg 属采样基线，默认固定；需要可改用 --expose"
+    },
+    {
+      "node": "3",
+      "input": "denoise",
+      "value": 1,
+      "reason": "denoise 属采样基线，默认固定；需要可改用 --expose"
+    },
+    {
+      "node": "3",
+      "input": "sampler_name",
+      "value": "euler",
+      "reason": "sampler_name 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "3",
+      "input": "scheduler",
+      "value": "normal",
+      "reason": "scheduler 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "3",
+      "input": "seed",
+      "value": 1,
+      "reason": "极简导入只开放「分辨率（宽 / 高）+ 提示词」；需要它去参数面板手动勾开"
+    },
+    {
+      "node": "3",
+      "input": "steps",
+      "value": 20,
+      "reason": "steps 属采样基线，默认固定；需要可改用 --expose"
+    },
+    {
+      "node": "4",
+      "input": "ckpt_name",
+      "value": "demo.safetensors",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "7",
+      "input": "text",
+      "value": "lowres",
+      "reason": "极简导入只开放「分辨率（宽 / 高）+ 提示词」；需要它去参数面板手动勾开"
+    },
+    {
+      "node": "8",
+      "input": "filename_prefix",
+      "value": "demo",
+      "reason": "filename_prefix 属采样链实现细节，调整会破坏画质基线"
+    }
+  ],
+  "standard": [
+    {
+      "var": "prompt",
+      "node": "6",
+      "input": "text",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "height",
+      "node": "5",
+      "input": "height",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "width",
+      "node": "5",
+      "input": "width",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "batch_size",
+      "scale": {
+        "kind": "identity"
+      },
+      "node": "5",
+      "input": "batch_size"
+    }
+  ],
+  "custom": [],
+  "fields": [
+    {
+      "id": "f_prompt",
+      "node": "6",
+      "input": "text",
+      "name": "提示词",
+      "type": "text",
+      "default": null,
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "random_enabled": null,
+      "bind_prompt": true
+    },
+    {
+      "id": "f_count",
+      "node": "5",
+      "input": "batch_size",
+      "name": "生成数量",
+      "type": "select",
+      "default": 1,
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [
+        1,
+        2,
+        4
+      ],
+      "random_enabled": null,
+      "bind_prompt": null
+    }
+  ],
+  "mini_cards": {},
+  "ui": {
+    "version": 1,
+    "groups": [
+      {
+        "id": "size",
+        "label": "尺寸"
+      },
+      {
+        "id": "text",
+        "label": "文本"
+      }
+    ],
+    "order": [
+      "6.text",
+      "5.height",
+      "5.width"
+    ],
+    "labels": {
+      "3.seed": "随机种子",
+      "3.cfg": "cfg",
+      "3.denoise": "denoise",
+      "3.steps": "steps",
+      "3.sampler_name": "sampler_name",
+      "3.scheduler": "scheduler",
+      "4.ckpt_name": "ckpt_name",
+      "5.batch_size": "批量",
+      "5.height": "高",
+      "5.width": "宽",
+      "6.text": "提示词",
+      "7.text": "负面提示词",
+      "8.filename_prefix": "filename_prefix"
+    },
+    "widgets": {
+      "3.seed": "number",
+      "3.cfg": "number",
+      "3.denoise": "number",
+      "3.steps": "number",
+      "3.sampler_name": "text",
+      "3.scheduler": "text",
+      "4.ckpt_name": "text",
+      "5.batch_size": "number",
+      "5.height": "number",
+      "5.width": "number",
+      "6.text": "text",
+      "7.text": "text",
+      "8.filename_prefix": "text"
+    },
+    "hints": {},
+    "hidden": [],
+    "derived": []
+  },
+  "image_standard": {
+    "schema": "image-gen-standard/v1",
+    "expose": [
+      "ratio",
+      "resolution",
+      "count"
+    ],
+    "hide": [
+      "quality"
+    ],
+    "quality_fixed": "standard",
+    "count_options": [
+      1,
+      2,
+      4
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "image-gen-standard/v1",
+  "title": "听音 · 标准生图参数模式",
+  "audience": "AI 助手 / 工作流导入器 / 前端参数面板 / 画布节点",
+  "note": "所有本地生图工作流统一适配这一套参数模式。面向用户只暴露三组：比例、分辨率、数量；画质在固定为『标准』档，不在界面出现。三组合成一个 WxH 写入 resolution，交给后端 expand() 展开成画幅/清晰度等节点变量；提交协议不变。",
+  "ui": {
+    "expose": ["ratio", "resolution", "count"],
+    "hide": ["quality"],
+    "quality_fixed": "standard",
+    "summary_format": "{ratio} · {resolution} · {count}张",
+    "summary_example": "16:9 · 2K · 1张",
+    "widget": "capsule-pills",
+    "capsule_groups": [
+      {
+        "id": "ratio",
+        "label": "比例",
+        "control": "capsule-grid",
+        "icon": "aspect-rect",
+        "options_ref": "ratio_options"
+      },
+      {
+        "id": "resolution",
+        "label": "分辨率",
+        "control": "capsule-row",
+        "options_ref": "tiers.image.options"
+      },
+      {
+        "id": "count",
+        "label": "生成数量",
+        "control": "capsule-row",
+        "options_ref": "count_options",
+        "multi_result": "grid"
+      }
+    ]
+  },
+  "count_options": [
+    {"value": 1, "label": "1张"},
+    {"value": 2, "label": "2张"},
+    {"value": 4, "label": "4张"}
+  ],
+  "defaults": {
+    "ratio": "1:1",
+    "resolution": "1K",
+    "count": 1,
+    "quality": "standard"
+  },
+  "contract": {
+    "api": "/api/gen/tasks",
+    "params": {
+      "resolution": {
+        "type": "string",
+        "format": "WIDTHxHEIGHT",
+        "source": "matrix.image[ratio][tier]",
+        "example": "2048x1152",
+        "note": "由 ratio + tier 查 workflows/_spec/param_standard.json 的 matrix.image 得到；后端 expand() 再展开成画幅/清晰度/宽/高。"
+      },
+      "batch_size": {
+        "type": "integer",
+        "source": "count",
+        "min": 1,
+        "max": 4,
+        "note": "多张图一次任务返回，结果区按网格展示。"
+      }
+    },
+    "forbidden": ["quality"],
+    "forbidden_note": "本地引擎画质固定标准档，quality 不进 payload；沿用旧字段会被无契约模板当节点补丁名而报错。"
+  },
+  "result_display": {
+    "layout": "grid",
+    "min_columns": 2,
+    "fields": ["thumbnail", "dimension_badge", "index", "download", "set_as_cover"],
+    "dimension_badge": "读取图片真实像素，不写档位标称值",
+    "interaction": "点击缩略图放大 / 设为效果示例；每张独立下载；批量保存"
+  },
+  "workflow_adaptation": {
+    "goal": "把任意 ComfyUI 生图工作流改造成符合本标准的本地生图应用",
+    "required": [
+      "暴露 resolution 虚拟参数（WxH），或声明 width/height + aspect_ratio/megapixels 的换算",
+      "比例档位覆盖标准 ratio_options 的子集，每档 tier 齐全（缺档按 64 网格补）",
+      "画质控制在节点里写死为标准采样（steps/sampler/scheduler 取模板基线），不开放 quality",
+      "数量走 batch_size 或等价的批处理节点，禁止用循环外挂实现多图",
+      "参数面板隐藏派生尺寸字段（hidden），只留 resolution 与业务自定义参数"
+    ],
+    "variable_map": {
+      "ratio → resolution": "matrix.image[ratio][tier] → WxH",
+      "resolution → 节点": "后端 expand() 按 resolution.targets 展开",
+      "count → batch_size": "直接写 batch_size，能力裁剪后的最大值作为上限",
+      "quality → 固定": "模板基线 steps/sampler，不生成 UI 控件"
+    },
+    "acceptance": [
+      "AI 应用页只显示『比例 / 分辨率 / 生成数量』三组胶囊 + 一行汇总",
+      "切换比例不丢分辨率档，切换分辨率不改比例",
+      "选 2 张返回 2 张图，结果区网格展示且各带尺寸角标",
+      "提交 payload 里没有 quality 字段",
+      "画布节点选中同一模型时自动显示同一套胶囊与汇总"
+    ]
+  }
+}

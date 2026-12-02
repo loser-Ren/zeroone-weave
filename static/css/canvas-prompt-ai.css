@@ -1,0 +1,109 @@
+/* 节点提示词框的 AI 联动条：只作用于补丁层自己插入的 .cpa-bar，
+ * 不改 h3-canvas.css 基线。样式跟随画布主题变量，明暗两套都能用。 */
+
+.cpa-bar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+  /* 面板是 flex column（.h3-panel.sized 会把提示区设成 flex），
+     不锁 flex-shrink 的话动作条会被提示框挤成 0 高，大窗口下直接消失。 */
+  flex: 0 0 auto;
+  padding: 5px 10px 2px; font-size: 11px;
+}
+.cpa-label {
+  font-weight: 700; letter-spacing: .08em; color: var(--h3-accent, var(--accent, #7c9cff));
+  padding-right: 2px;
+}
+.cpa-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.cpa-btn, .cpa-undo, .cpa-lang, .cpa-model, .cpa-skill {
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .14)));
+  background: var(--h3-panel-2, var(--card2, #1d1f27));
+  color: inherit; border-radius: 6px; font: inherit; font-size: 11px;
+  padding: 3px 7px; cursor: pointer;
+}
+.cpa-btn:hover:not(:disabled), .cpa-undo:hover {
+  border-color: var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .16)));
+}
+.cpa-btn:disabled { opacity: .45; cursor: default; }
+/* H3 适配只在 H3 上下文出现；button 的 UA display 会盖过 [hidden]，显式压掉 */
+.cpa-btn[data-cpa="adapt"][hidden] { display: none !important; }
+.cpa-btn[data-cpa="adapt"] { color: var(--h3-accent, var(--accent, #7c9cff)); }
+.cpa-btn[data-cpa="translate"] { color: var(--h3-ok, var(--ok, #3ba776)); }
+.cpa-btn[data-cpa="polish"] { color: var(--h3-warn, var(--tone-warn, #ba7517)); }
+.cpa-lang, .cpa-model { max-width: 110px; padding: 2px 4px; }
+.cpa-model { max-width: 132px; }
+/* 技能下拉略窄于模型，长名字靠 title 看全；dock 里再压一档，别把四个按钮挤没。 */
+.cpa-skill { max-width: 104px; padding: 2px 4px; color: var(--h3-accent, var(--accent, #7c9cff)); }
+.cpa-undo { color: var(--h3-warn, var(--tone-warn, #ba7517)); }
+.cpa-undo[hidden] { display: none !important; }
+/* 扩写 / H3 适配前的约束弹窗：全局单例，盖住画布 */
+.cpa-modal-mask {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 9, 12, .68);
+}
+.cpa-modal-mask[hidden] { display: none !important; }
+.cpa-modal {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  overflow: auto; box-sizing: border-box; padding: 16px 18px 14px; border-radius: 12px;
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .14)));
+  background: var(--h3-panel, var(--card, #17191f));
+  color: inherit; box-shadow: 0 18px 60px rgba(0, 0, 0, .5);
+}
+.cpa-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cpa-modal-head strong { font-size: 14px; font-weight: 700; }
+.cpa-modal-x {
+  border: 0; background: none; color: var(--h3-text3, var(--text3, #8b8f9c));
+  font-size: 18px; line-height: 1; padding: 2px 6px; cursor: pointer;
+}
+.cpa-modal-desc {
+  margin: 0 0 10px; font-size: 11px; line-height: 1.6;
+  color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.cpa-modal-ta {
+  width: 100%; box-sizing: border-box; min-height: 130px; resize: vertical;
+  font: inherit; font-size: 12px; line-height: 1.6; padding: 9px 10px; color: inherit;
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .14)));
+  border-radius: 8px; background: var(--h3-panel-2, var(--card2, #1d1f27));
+}
+.cpa-modal-ta:focus { outline: none; border-color: var(--h3-accent, var(--accent, #7c9cff)); }
+.cpa-modal-ta::placeholder { color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.cpa-modal-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.cpa-modal-chips button {
+  border: 1px dashed var(--h3-line, var(--line, rgba(255, 255, 255, .2)));
+  background: transparent; color: var(--h3-text2, var(--text2, #b9bdc9));
+  border-radius: 5px; font: inherit; font-size: 10.5px; padding: 3px 7px; cursor: pointer;
+}
+.cpa-modal-chips button:hover, .cpa-modal-chips button.on {
+  border-style: solid;
+  border-color: var(--h3-accent, var(--accent, #7c9cff));
+  color: var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .16)));
+}
+.cpa-modal-load { margin-left: auto; color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.cpa-modal-load[hidden] { display: none !important; }
+.cpa-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.cpa-modal-hint { flex: 1 1 auto; color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 10px; }
+.cpa-modal-cancel, .cpa-modal-ok {
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .14)));
+  border-radius: 6px; font: inherit; font-size: 11px; padding: 5px 12px; cursor: pointer;
+  background: var(--h3-panel-2, var(--card2, #1d1f27)); color: inherit;
+}
+.cpa-modal-ok {
+  border-color: var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent, var(--accent, #7c9cff));
+  color: var(--h3-on-accent, #fff); font-weight: 700;
+}
+.cpa-tip {
+  flex: 1 1 100%; color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* dock 的轻量编辑框只有 640px 宽：动作条压成一行，tip 让位给四个动作。 */
+.cpa-bar.cpa-dock { padding: 0 0 6px; gap: 4px; }
+.cpa-bar.cpa-dock .cpa-label { display: none; }
+.cpa-bar.cpa-dock .cpa-actions { flex: 1 1 auto; }
+.cpa-bar.cpa-dock .cpa-btn { font-size: 10.5px; padding: 3px 6px; }
+.cpa-bar.cpa-dock .cpa-lang { max-width: 76px; font-size: 10px; }
+.cpa-bar.cpa-dock .cpa-model { max-width: 122px; font-size: 10px; }
+.cpa-bar.cpa-dock .cpa-skill { max-width: 92px; font-size: 10px; }
+.cpa-bar.cpa-dock .cpa-tip { display: none; }

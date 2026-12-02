@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pillow>=10.0
+# 生成通道（本地 ComfyUI / 模型接入登记的厂商）与测试都用它，属于运行时依赖，不是 dev 依赖
+httpx>=0.27
+# 官方 MCP Python SDK：只承载 stdio 协议、工具 schema 校验与通知，不复制其协议实现
+mcp>=1.30,<2

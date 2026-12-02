@@ -1,0 +1,220 @@
+{
+  "spec_version": 1,
+  "description": "内置 ComfyUI 工作流的能力画像（动作 / 素材角色 / 上限 / 产物）。\n\n三条规矩：\n1. 这里只写「契约表达不了」的语义。参数本身仍由工作流契约（同目录 .config.json）决定，\n   不在这份文件里重抄一遍——抄了就会两份数据对着改，最后谁也说不清哪份是真的。\n2. `fallback` 是给没登记的模板用的：按契约里出现了哪些标准变量推断动作与角色，\n   推出来的标 `source=contract`，界面显示「按契约推断」，不假装是人工核对过的。\n3. `profiles` 里只放真正核对过的工作流，`verified` 写核对日期；没写的一律当草稿，\n   与 model_protocol.presets() 同一个口径（别塞一堆没验证过的模板）。\n\n匹配顺序即优先级（先命中先返回）：具体工作流写在前面，`h3*` 这种宽匹配留在最后兜底。",
+  "applies_to": [
+    "comfy-local"
+  ],
+  "role_of_var": {
+    "input_image": "source",
+    "first_frame": "first_frame",
+    "last_frame": "last_frame",
+    "mask": "mask",
+    "ref_image_*": "subject",
+    "source_video": "video",
+    "context_video": "context",
+    "ref_video_*": "video",
+    "source_audio": "audio",
+    "drive_audio": "audio",
+    "ref_audio_*": "audio"
+  },
+  "fallback": {
+    "image": {
+      "with_source": "image.edit",
+      "default": "image.t2i"
+    },
+    "video": {
+      "with_last_frame": "video.flf2v",
+      "with_first_frame": "video.i2v",
+      "with_source": "video.i2v",
+      "default": "video.t2v"
+    },
+    "audio": {
+      "default": "audio.tts"
+    },
+    "text": {
+      "default": "text.chat"
+    }
+  },
+  "profiles": [
+    {
+      "id": "qwen21-edit",
+      "title": "Qwen Image 2.1 图片编辑",
+      "match": {
+        "workflow": [
+          "qwen21-edit*",
+          "qwen21_edit*"
+        ]
+      },
+      "ops": [
+        "image.edit"
+      ],
+      "limits": {
+        "maxImageReferences": 1,
+        "maxBatch": 1
+      },
+      "note": "单图编辑：一张原图 + 一句指令，产物仍是图。槽位语义是「待编辑原图」，不是参考主体——所以只能声明图片编辑，声明文生图会让人以为不传图也能用。",
+      "verified": "2026-11-16"
+    },
+    {
+      "id": "h3-flf2v",
+      "title": "H3 首尾帧视频",
+      "match": {
+        "workflow": [
+          "h3-flf2v*",
+          "h3_flf2v*",
+          "wf-08*"
+        ]
+      },
+      "ops": [
+        "video.flf2v",
+        "video.i2v"
+      ],
+      "limits": {
+        "maxImageReferences": 2,
+        "maxVideoReferences": 0,
+        "maxAudioReferences": 0,
+        "minDuration": 1,
+        "maxDuration": 15
+      },
+      "note": "首帧必填、尾帧可选：只给首帧时就是图生视频（同一个工作流，不另接一条）。两帧都给的构图变化大，模型按「从 A 过渡到 B」理解。",
+      "verified": "2026-11-16"
+    },
+    {
+      "id": "h3-multiref",
+      "title": "H3 多参参考生视频",
+      "match": {
+        "workflow": [
+          "h3-multiref*",
+          "h3_multiref*",
+          "wf-10*"
+        ]
+      },
+      "ops": [
+        "video.r2v"
+      ],
+      "limits": {
+        "maxImageReferences": 9,
+        "maxVideoReferences": 3,
+        "maxAudioReferences": 3,
+        "minDuration": 1,
+        "maxDuration": 15
+      },
+      "note": "9 图 + 3 视频 + 3 音频的参考生视频（上限对齐 MiniMaxH3ReferenceToVideo 的 autogrow 能力），提示词里用 <Picture 1> / <Video 1> / <Audio 1> 引用。参考图是主体与场景，不是首帧。",
+      "verified": "2026-11-18"
+    },
+    {
+      "id": "h3-t2v",
+      "title": "H3 文生视频（无损单采）",
+      "match": {
+        "workflow": [
+          "h3-t2v*",
+          "h3_t2v*",
+          "wf-13*"
+        ]
+      },
+      "ops": [
+        "video.t2v",
+        "video.r2v"
+      ],
+      "limits": {
+        "maxImageReferences": 9,
+        "maxVideoReferences": 3,
+        "maxAudioReferences": 3,
+        "minDuration": 1,
+        "maxDuration": 15
+      },
+      "note": "同一条工作流两种用法：参考槽全空＝文生视频；挂 1~9 张参考图＝参考生视频。图槽上限对齐节点 autogrow 能力（9）。",
+      "verified": "2026-11-18"
+    },
+    {
+      "id": "krea2",
+      "title": "Krea2 高清生图",
+      "match": {
+        "workflow": [
+          "krea2*"
+        ]
+      },
+      "ops": [
+        "image.t2i"
+      ],
+      "limits": {
+        "maxBatch": 1
+      },
+      "note": "原生 Krea2 单张出图，走比例 + 百万像素两个标准变量；没有素材槽，模板给不了参考图。",
+      "verified": "2026-11-16"
+    },
+    {
+      "id": "mj-krea",
+      "title": "MJ-Krea 生图",
+      "match": {
+        "workflow": [
+          "mj-krea*",
+          "mj_krea*"
+        ]
+      },
+      "ops": [
+        "image.t2i"
+      ],
+      "limits": {
+        "maxBatch": 1
+      },
+      "note": "MJ 风格 Krea 工作流。名字里带「生成编辑」但工作流没有图槽，所以只声明文生图，不声明图片编辑——声明了也提交不了。",
+      "verified": "2026-11-16"
+    },
+    {
+      "id": "moss-t2i",
+      "title": "MOSS 文生图",
+      "match": {
+        "workflow": [
+          "moss-t2i*",
+          "img-moss-t2i*"
+        ]
+      },
+      "ops": [
+        "image.t2i"
+      ],
+      "limits": {
+        "maxBatch": 1
+      },
+      "note": "MOSS 图像底座 + KOOK 观澜 LoRA（c_lora_strength 可调），无素材槽，只有文生图。",
+      "verified": "2026-11-16"
+    },
+    {
+      "id": "qwen21-t2i",
+      "title": "Qwen Image 2.1 文生图",
+      "match": {
+        "workflow": [
+          "qwen21-t2i*",
+          "img-qwen21-t2i*"
+        ]
+      },
+      "ops": [
+        "image.t2i"
+      ],
+      "limits": {
+        "maxBatch": 1
+      },
+      "note": "Qwen Image 2.1 底座（qwen3vl_8b 文本编码器），9 节点纯文生图，无素材槽。注意本机没有 qwen2.5 的生图工作流或权重，这条就是 Qwen 图像线。",
+      "verified": "2026-11-16"
+    },
+    {
+      "id": "h3",
+      "title": "MiniMax H3（参考素材视频）",
+      "match": {
+        "workflow": [
+          "h3*"
+        ]
+      },
+      "ops": [
+        "video.t2v"
+      ],
+      "limits": {
+        "maxImageReferences": 9,
+        "maxVideoReferences": 3,
+        "maxAudioReferences": 3
+      },
+      "note": "H3 的可入参是「参考图 1~9 / 参考音频 1~3 / 参考视频 1~3」，没有首帧/尾帧槽。所以动作是文生视频 + 参考素材，不能声明图生视频或首尾帧。",
+      "verified": "2026-11-18"
+    }
+  ]
+}

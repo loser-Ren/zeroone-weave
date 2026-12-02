@@ -1,0 +1,18 @@
+# Rust / Tauri 构建产物
+/src-tauri/target/
+/src-tauri/gen/
+node_modules/
+
+# 打包中间产物（PyInstaller 的 dist/work、tauri build 日志）
+/build/
+
+# 冻结后端 50 MB，由 desktop/scripts/build_backend.py 生成，不入库
+/src-tauri/resources/backend/
+
+# 微软运行库安装包 24.4 MB，由 README 里的 curl 一行取回，不入库（签名可复核）
+/src-tauri/resources/redist/
+
+# 签名私钥（对外发布用，永不入库）
+/src-tauri/*.key
+/src-tauri/*.p12
+/src-tauri/*.pfx

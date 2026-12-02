@@ -1,0 +1,180 @@
+/* 模型接入页：连接 / 模型 / 协议三段式。
+   观感与「渠道」页一致（同一套 shell 变量），但信息密度更高：
+   一条连接展开后要同时看到认证、目录来源和它下面挂的模型。 */
+/* 4.32：顶栏以下自己滚（理由见 comfy-simple.css 同一条）。 */
+.mp-body {
+  padding: 22px 26px 40px; max-width: 1120px; width: 100%; margin: 0 auto;
+  flex: 1; min-height: 0; overflow-y: auto;
+}
+html[data-embed="1"] .mp-body { flex: none; overflow: visible; }
+.mp-intro {
+  display: flex; gap: 24px; align-items: center; justify-content: space-between;
+  border: 1px solid var(--line); background: var(--card); border-radius: var(--r);
+  padding: 18px 20px; margin-bottom: 18px; flex-wrap: wrap;
+}
+.mp-intro h2 { font-size: 15px; font-weight: 600; color: var(--text); margin: 0 0 8px; }
+.mp-intro p { font-size: 12px; line-height: 1.7; color: var(--text2); margin: 0; max-width: 700px; }
+.mp-stat { display: flex; gap: 22px; flex-shrink: 0; }
+.mp-stat div { display: flex; flex-direction: column; gap: 4px; min-width: 66px; }
+.mp-stat b { font-size: 18px; color: var(--text); font-weight: 600; }
+.mp-stat span { font-size: 11px; color: var(--text3); }
+.mp-alert {
+  border: 1px solid var(--line2); background: var(--pill); color: var(--tone-warn);
+  border-radius: 10px; padding: 10px 14px; font-size: 12px; margin-bottom: 14px;
+}
+.mp-list-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+.mp-list-head b { font-size: 13px; color: var(--text); font-weight: 600; }
+.mp-list-hint { font-size: 11.5px; color: var(--text3); }
+.mp-list { display: grid; gap: 12px; }
+.mp-empty { color: var(--text3); font-size: 12px; padding: 18px 2px; line-height: 1.8; }
+.mp-foot { font-size: 11.5px; color: var(--text3); line-height: 1.7; margin-top: 18px; }
+
+/* ------------------------------------------------------------------ 连接卡 */
+.mp-card { border: 1px solid var(--line); background: var(--card); border-radius: var(--r); overflow: hidden; }
+.mp-card.is-off { opacity: .62; }
+.mp-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; }
+.mp-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.mp-title b { font-size: 14px; color: var(--text); font-weight: 600; }
+.mp-title code { font-size: 11px; color: var(--text3); font-family: ui-monospace, Menlo, Consolas, monospace; }
+.mp-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.mp-tag {
+  font-size: 10.5px; padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+  border: 1px solid var(--line2); color: var(--text3);
+}
+.mp-tag.ok { color: var(--ok); border-color: var(--ok); }
+.mp-tag.warn { color: var(--tone-warn); border-color: var(--line2); }
+.mp-tag.bad { color: var(--danger); border-color: var(--danger); }
+.mp-tag.info { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.mp-acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.mp-acts .btn { padding: 4px 10px; font-size: 11.5px; height: 28px; }
+.mp-card-body { border-top: 1px solid var(--line); padding: 14px 18px 16px; background: var(--card2); }
+.mp-kv { display: flex; gap: 8px; font-size: 12px; color: var(--text2); margin-bottom: 6px; flex-wrap: wrap; }
+.mp-kv span:first-child { color: var(--text3); min-width: 68px; }
+.mp-kv code { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text); word-break: break-all; }
+.mp-note { font-size: 11.5px; line-height: 1.65; color: var(--tone-warn); margin: 8px 0 0; }
+.mp-note.plain { color: var(--text3); }
+
+/* ------------------------------------------------- 目录一键添加（+ 型号名规范化） */
+.mp-adopt {
+  margin: 10px 0 2px; padding: 10px 12px; border: 1px dashed var(--line2);
+  border-radius: 9px; background: var(--card);
+}
+.mp-adopt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mp-adopt-head b { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.mp-adopt-count { font-size: 11px; color: var(--text3); }
+.mp-adopt-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mp-adopt-acts .btn { padding: 3px 9px; font-size: 11px; height: 26px; }
+.mp-adopt .mp-hint { display: block; margin-top: 5px; }
+.mp-adopt .mp-note { margin-top: 4px; }
+/* 目录型号自选：可滚动的勾选列表。单选一项点一下就行，不要为了少导两个
+   还得开弹窗。已添加的置灰划线——用户要知道「目录里有、但我不需要再导」。 */
+.mp-adopt-list {
+  display: grid; gap: 1px; margin-top: 8px; max-height: 210px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; background: var(--card2);
+}
+.mp-adopt-row {
+  display: flex; align-items: center; gap: 8px; padding: 3px 5px;
+  border-radius: 5px; cursor: pointer; font-size: 12px; color: var(--text);
+}
+.mp-adopt-row:hover { background: var(--card); }
+.mp-adopt-row input { accent-color: var(--accent); cursor: pointer; flex: none; }
+.mp-adopt-row code { color: var(--text2); font-size: 11.5px; }
+.mp-adopt-row .mp-tag { margin-left: auto; }
+.mp-adopt-row.is-has { opacity: .52; cursor: default; }
+.mp-adopt-row.is-has:hover { background: transparent; }
+.mp-adopt-row.is-has code { text-decoration: line-through; }
+
+/* ------------------------------------------------------------------ 模型行 */
+.mp-models-head { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; }
+.mp-models-head b { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.mp-models-head .btn { margin-left: auto; padding: 3px 9px; font-size: 11px; height: 26px; }
+.mp-models { display: grid; gap: 8px; }
+.mp-model {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; background: var(--card);
+}
+.mp-model-main { display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+.mp-model-main b { font-size: 12.5px; color: var(--text); font-weight: 500; }
+.mp-model-main small { font-size: 10.5px; color: var(--text3); font-family: ui-monospace, Menlo, Consolas, monospace; }
+.mp-model .mp-acts { margin-left: auto; }
+.mp-model .mp-acts .btn { padding: 3px 9px; font-size: 11px; height: 26px; }
+
+/* ------------------------------------------------------------------ 表单 */
+.mp-form { border: 1px solid var(--accent); background: var(--card); border-radius: var(--r); padding: 18px; margin-bottom: 16px; }
+.mp-form h3 { font-size: 13px; color: var(--text); font-weight: 600; margin: 0 0 14px; }
+.mp-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.mp-field label { font-size: 11.5px; color: var(--text2); }
+.mp-field input, .mp-field select, .mp-field textarea {
+  background: var(--card2); color: var(--text); border: 1px solid var(--line2);
+  border-radius: 8px; padding: 8px 10px; font-size: 12px; outline: none; width: 100%;
+}
+.mp-field input:focus, .mp-field select:focus, .mp-field textarea:focus { border-color: var(--accent); }
+.mp-field textarea { font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1.55; resize: vertical; }
+.mp-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mp-field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.mp-form-acts { display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.mp-form-acts .mp-hint { margin: 0; }
+.mp-hint { font-size: 11.5px; color: var(--text3); line-height: 1.6; margin: 8px 0 0; }
+.mp-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+.mp-check input { width: auto; }
+
+/* ------------------------------------------------------------- 协议编辑器 */
+.mp-proto { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.mp-proto-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.mp-proto-head b { font-size: 12.5px; color: var(--text); }
+.mp-proto-head .mp-hint { margin: 0; }
+.mp-preview { margin-top: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--card2); padding: 12px; }
+.mp-preview h4 { font-size: 11.5px; color: var(--text2); font-weight: 500; margin: 0 0 8px; }
+.mp-preview pre {
+  margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+  line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: break-all;
+}
+.mp-preview .mp-url { color: var(--tone-info); }
+.mp-preview ul { margin: 8px 0 0; padding-left: 18px; font-size: 11.5px; color: var(--text3); line-height: 1.7; }
+.mp-preview.is-bad { border-color: var(--danger); }
+.mp-preview.is-bad pre { color: var(--tone-danger); }
+
+@media (max-width: 860px) {
+  .mp-field-row, .mp-field-row-3 { grid-template-columns: 1fr; }
+  .mp-acts { margin-left: 0; width: 100%; }
+}
+
+/* ------------------------------------------------- 领域分类（图片/文本/视频/音频）
+   一套控件三种用法：列表筛选（.mp-domain）、表单多选（.mp-chip）、卡片徽标（.mp-tag.dom）。
+   颜色只借主题变量，不写死：#f5f6fa 这类浅色在深色主题下会瞎。 */
+.mp-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.mp-domain {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--line2); border-radius: 999px; background: var(--card);
+  color: var(--text2); font-size: 11.5px; cursor: pointer;
+}
+.mp-domain i {
+  font-style: normal; font-size: 10.5px; min-width: 14px; text-align: center;
+  color: var(--text3); background: var(--pill); border-radius: 999px; padding: 0 4px;
+}
+.mp-domain:hover { border-color: var(--accent); color: var(--text); }
+.mp-domain.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.mp-domain.on i { color: var(--accent); background: transparent; }
+
+.mp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mp-chips-block { flex-direction: column; gap: 8px; }
+.mp-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--line2); border-radius: 7px; background: var(--card);
+  color: var(--text2); font-size: 11.5px; cursor: pointer;
+}
+.mp-chip i { font-style: normal; font-size: 10px; color: var(--text3); }
+.mp-chip:hover { border-color: var(--accent); color: var(--text); }
+.mp-chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.mp-chip.on i { color: var(--accent); }
+.mp-type-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mp-type-row b { font-size: 11px; color: var(--text3); font-weight: 500; min-width: 30px; }
+
+.mp-tag.dom { color: var(--accent); border-color: var(--line2); }
+.mp-tag.dom.multi { color: var(--tone-warn); }
+.mp-tag.io { color: var(--text3); font-family: ui-monospace, Menlo, Consolas, monospace; }
+/* 用途徽标：与领域徽标同形不同色，免得「文本」和「对话」被看成同一件事。 */
+.mp-tag.usr { color: var(--ok); border-color: var(--line2); }
+
+/* 表单里的 hidden 要真隐藏：.mp-field 自带 display，光靠 hidden 属性压不住 */
+.mp-field[hidden] { display: none !important; }

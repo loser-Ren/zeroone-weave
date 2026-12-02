@@ -1,0 +1,220 @@
+/* 新建连接向导弹窗（provider-wizard.js）
+   观感对齐第三方画布那张「选择 API 厂商 / 自定义接口」的弹窗：一屏一屏切换，
+   第一步只挑厂商，第二步才填地址与 Key，型号列表在同屏勾选。
+
+   颜色全部走令牌并带兜底：弹窗挂在 window.top.document 上，可能落在没有
+   shell.css 的页面（画布页）里——那时 --card / --line 都不存在，
+   没有兜底就会整块透明（AGENTS 9.3 第五节踩过一次）。 */
+.pw-modal {
+  --pwc-card: var(--card, #151518);
+  --pwc-card2: var(--card2, #101013);
+  --pwc-line: var(--line, rgba(255, 255, 255, .08));
+  --pwc-line2: var(--line2, rgba(255, 255, 255, .14));
+  --pwc-text: var(--text, #ececef);
+  --pwc-text2: var(--text2, #a7a7b0);
+  --pwc-text3: var(--text3, #6f6f7a);
+  --pwc-accent: var(--accent, #5b8cff);
+  --pwc-soft: var(--accent-soft, rgba(91, 140, 255, .16));
+  --pwc-danger: var(--danger, #ff5c5c);
+  --pwc-ok: var(--ok, #41d19a);
+  position: fixed; inset: 0; z-index: 3400; display: flex;
+  align-items: center; justify-content: center; padding: 24px 16px;
+  background: var(--st-overlay, rgba(0, 0, 0, .55));
+  backdrop-filter: blur(2px);
+}
+.pw-modal[hidden] { display: none !important; }
+body.pw-locked { overflow: hidden; }
+
+.pw-card {
+  width: min(760px, 100%); max-height: min(86vh, 880px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--pwc-card); color: var(--pwc-text);
+  border: 1px solid var(--pwc-line2); border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.pw-screen { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.pw-screen[hidden] { display: none !important; }
+
+/* ------------------------------------------------------------------ 头 / 脚 */
+.pw-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 20px 14px; border-bottom: 1px solid var(--pwc-line);
+  flex-shrink: 0;
+}
+.pw-head h3 { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--pwc-text); }
+.pw-crumb { font-size: 11px; color: var(--pwc-text3); }
+.pw-ident { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pw-x {
+  width: 28px; height: 28px; flex-shrink: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--pwc-text3); font-size: 14px; cursor: pointer;
+}
+.pw-x:hover { background: var(--pwc-soft); color: var(--pwc-text); }
+.pw-x:focus-visible { outline: 2px solid var(--pwc-accent); outline-offset: 1px; }
+.pw-link {
+  border: 0; background: transparent; color: var(--pwc-accent);
+  font-size: 12px; cursor: pointer; padding: 2px 4px;
+}
+.pw-link:hover { text-decoration: underline; }
+
+.pw-body { padding: 16px 20px 20px; overflow-y: auto; min-height: 0; }
+.pw-foot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 20px; border-top: 1px solid var(--pwc-line);
+  font-size: 12px; color: var(--pwc-text2); flex-shrink: 0;
+}
+.pw-foot .spacer, .pw-head .spacer { flex: 1; }
+#pwFootHint.is-ok { color: var(--pwc-ok); }
+#pwFootHint.is-bad { color: var(--pwc-danger); }
+
+/* --------------------------------------------------------------- 概览 / 说明 */
+.pw-lead { margin: 0 0 14px; font-size: 12.5px; line-height: 1.7; color: var(--pwc-text2); }
+.pw-preset-path {
+  margin: 14px 0 0; font-size: 11px; line-height: 1.7; color: var(--pwc-text3);
+}
+.pw-sec {
+  display: flex; align-items: baseline; gap: 8px; margin: 18px 0 12px;
+  padding-top: 14px; border-top: 1px solid var(--pwc-line);
+}
+.pw-screen .pw-body > .pw-sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.pw-sec b { font-size: 12.5px; font-weight: 600; color: var(--pwc-text); }
+.pw-sec span { font-size: 11px; color: var(--pwc-text3); }
+.pw-sec .pw-btn { margin-left: auto; }
+.pw-notice {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--pwc-line2); background: var(--pwc-card2);
+  color: var(--tone-warn, #f5c97b); font-size: 11.5px; line-height: 1.7;
+}
+.pw-links { display: flex; gap: 6px; align-items: center; margin: 2px 0 12px; flex-wrap: wrap; }
+.pw-links a { color: var(--pwc-accent); font-size: 12px; text-decoration: none; }
+.pw-links a:hover { text-decoration: underline; }
+.pw-links span { color: var(--pwc-text3); }
+
+/* ------------------------------------------------------------- 厂商卡片网格 */
+.pw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pw-vcard {
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 11px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--pwc-line); background: var(--pwc-card2);
+  color: inherit; font: inherit; transition: border-color .14s, background .14s;
+}
+.pw-vcard:hover { border-color: var(--pwc-accent); background: var(--pwc-soft); }
+.pw-vcard.is-custom { border-style: dashed; }
+.pw-av {
+  width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px;
+  display: grid; place-items: center;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+  background: var(--pill, #212126); color: var(--tone-info, #cfe0ff);
+}
+.pw-av[data-tone="accent"] { color: var(--tone-accent, #8fb6ff); }
+.pw-av[data-tone="violet"] { color: var(--tone-violet, #dcc9ff); }
+.pw-av[data-tone="ok"] { color: var(--tone-ok, #a7f0d2); }
+.pw-av[data-tone="warn"] { color: var(--tone-warn, #f5c97b); }
+.pw-av[data-tone="danger"] { color: var(--tone-danger, #ffb3b3); }
+.pw-vmain { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pw-vmain b { font-size: 12.5px; font-weight: 600; color: var(--pwc-text); }
+.pw-vmain small {
+  font-size: 11px; color: var(--pwc-text3); line-height: 1.5;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.pw-vbadge { font-size: 10.5px; color: var(--pwc-accent); font-style: normal; }
+.pw-vchev { color: var(--pwc-text3); font-size: 15px; flex-shrink: 0; }
+
+/* ------------------------------------------------------------------ 表单字段 */
+.pw-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.pw-field > span { font-size: 11.5px; color: var(--pwc-text2); }
+.pw-field > span i { color: var(--pwc-danger); font-style: normal; }
+.pw-field > em { font-size: 11px; color: var(--pwc-text3); font-style: normal; line-height: 1.6; }
+.pw-field input, .pw-field select {
+  width: 100%; padding: 8px 10px; font: inherit; font-size: 12.5px;
+  color: var(--pwc-text); background: var(--pwc-card2);
+  border: 1px solid var(--pwc-line2); border-radius: 9px; outline: none;
+}
+.pw-field input:focus, .pw-field select:focus { border-color: var(--pwc-accent); }
+.pw-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pw-verify { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; flex-wrap: wrap; }
+#pwTestState { font-size: 11.5px; color: var(--pwc-text3); }
+#pwTestState.is-ok { color: var(--pwc-ok); }
+#pwTestState.is-bad { color: var(--pwc-danger); }
+
+.pw-more { margin: 4px 0 6px; border: 1px dashed var(--pwc-line2); border-radius: 10px; padding: 8px 12px; }
+.pw-more summary { font-size: 11.5px; color: var(--pwc-text2); cursor: pointer; }
+.pw-more-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.pw-more p { margin: 6px 0 2px; font-size: 11px; color: var(--pwc-text3); line-height: 1.7; }
+
+.pw-btn {
+  padding: 6px 12px; font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--pwc-text); background: var(--pill, #212126);
+  border: 1px solid var(--pwc-line2); border-radius: 9px;
+}
+.pw-btn:hover:not(:disabled) { border-color: var(--pwc-accent); color: var(--pwc-accent); }
+.pw-btn.primary { background: var(--pwc-accent); border-color: var(--pwc-accent); color: #fff; }
+.pw-btn.primary:hover:not(:disabled) { filter: brightness(1.06); color: #fff; }
+.pw-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ------------------------------------------------------------------ 型号清单 */
+.pw-filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+.pw-filters button {
+  padding: 3px 10px; font: inherit; font-size: 11px; cursor: pointer;
+  color: var(--pwc-text3); background: transparent;
+  border: 1px solid var(--pwc-line2); border-radius: 20px;
+}
+.pw-filters button.on { color: var(--pwc-accent); border-color: var(--pwc-accent); background: var(--pwc-soft); }
+.pw-empty {
+  font-size: 11.5px; color: var(--pwc-text3); line-height: 1.8;
+  padding: 14px 2px; border: 1px dashed var(--pwc-line2); border-radius: 10px;
+  text-align: center;
+}
+.pw-empty[hidden] { display: none !important; }
+.pw-rows { display: grid; gap: 10px; max-height: 34vh; overflow-y: auto; padding-right: 2px; }
+.pw-rows[hidden] { display: none !important; }
+/* 用途分组：组头是「这些型号会被谁看见」的答案，不是装饰。
+   两组的分隔靠一条细线与更小的字号，不用大色块——弹窗里已经有一个厂商网格了。 */
+.pw-group { display: grid; gap: 6px; }
+.pw-group + .pw-group { padding-top: 10px; border-top: 1px solid var(--pwc-line); }
+.pw-group-head {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--pwc-text2);
+}
+.pw-group-head b { font-size: 12px; color: var(--pwc-text); font-weight: 600; }
+.pw-group-head span { font-size: 11px; color: var(--pwc-text3); }
+.pw-row {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) 148px 78px 40px 22px;
+  align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px;
+  border: 1px solid var(--pwc-line); background: var(--pwc-card2);
+}
+.pw-row.on { border-color: var(--pwc-accent); }
+.pw-check { display: flex; align-items: center; justify-content: center; margin: 0; }
+.pw-check input { width: 14px; height: 14px; accent-color: var(--pwc-accent); cursor: pointer; }
+.pw-mid {
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+  color: var(--pwc-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pw-row input.pw-mlabel, .pw-row select.pw-mcap {
+  width: 100%; padding: 5px 8px; font: inherit; font-size: 11.5px;
+  color: var(--pwc-text); background: var(--pwc-card);
+  border: 1px solid var(--pwc-line); border-radius: 7px; outline: none;
+}
+.pw-row input.pw-mlabel:focus, .pw-row select.pw-mcap:focus { border-color: var(--pwc-accent); }
+.pw-msrc { font-size: 10.5px; color: var(--pwc-text3); text-align: center; }
+.pw-msrc[data-src="remote"] { color: var(--pwc-ok); }
+.pw-msrc[data-src="preset"] { color: var(--tone-warn, #f5c97b); }
+.pw-mdel {
+  border: 0; background: transparent; color: var(--pwc-text3);
+  font-size: 12px; cursor: pointer; padding: 0;
+}
+.pw-mdel:hover { color: var(--pwc-danger); }
+
+.pw-add { display: grid; grid-template-columns: minmax(0, 1fr) 160px 90px 40px; gap: 8px; margin-top: 8px; }
+.pw-add input, .pw-add select {
+  width: 100%; padding: 7px 9px; font: inherit; font-size: 11.5px;
+  color: var(--pwc-text); background: var(--pwc-card2);
+  border: 1px solid var(--pwc-line2); border-radius: 8px; outline: none;
+}
+.pw-add input:focus, .pw-add select:focus { border-color: var(--pwc-accent); }
+
+@media (max-width: 620px) {
+  .pw-grid, .pw-grid2, .pw-add, .pw-more-grid { grid-template-columns: 1fr; }
+  .pw-row { grid-template-columns: 22px minmax(0, 1fr) 78px 22px; }
+  .pw-row .pw-mlabel { grid-column: 2 / -1; }
+  .pw-msrc { display: none; }
+}

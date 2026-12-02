@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>执行端控制台</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>执行端控制台</h1>
+      <p class="sub">示例插件 · 独立界面 · 只经数据桥访问自己的资源</p>
+    </div>
+    <span class="pill" id="state">等待主程序握手…</span>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>出厂配置</h2>
+      <p class="hint">包内 config/ 只读；用户改动写到自己的配置目录，不会改包。</p>
+      <pre id="factory">读取中…</pre>
+      <div class="row">
+        <button type="button" id="btnFactory">重新读取</button>
+        <span class="src" id="factorySrc"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>我的配置</h2>
+      <p class="hint">config.write 只写插件自己的 config_dir。</p>
+      <textarea id="userConfig" spellcheck="false" placeholder='{"theme":"dark"}'></textarea>
+      <div class="row">
+        <button type="button" id="btnConfigSave">保存配置</button>
+        <button type="button" class="ghost" id="btnConfigLoad">重新读取</button>
+        <span class="src" id="configSrc"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>我的数据</h2>
+      <p class="hint">data.read / data.write 只落在插件自己的 data_dir。</p>
+      <textarea id="notes" spellcheck="false" placeholder="写点什么，保存后刷新页面还在"></textarea>
+      <div class="row">
+        <button type="button" id="btnDataSave">保存数据</button>
+        <button type="button" class="ghost" id="btnDataLoad">重新读取</button>
+        <span class="src" id="dataSrc"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>项目模型目录</h2>
+      <p class="hint">gen.models.read：只读查看主项目的模型清单。</p>
+      <ul class="list" id="models"><li>读取中…</li></ul>
+      <div class="row">
+        <button type="button" class="ghost" id="btnModels">刷新</button>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>包内工作流 → AI 应用</h2>
+      <p class="hint">工作流与出入参契约都在这个 zip 包的 config/ 里：正反提示词、横版 / 竖版、
+        比例、分辨率、种子，以及应用自带的 LoRA 与采样参数。主程序只负责加载，
+        画布统一从 AI 应用调用；停用或卸载本插件，下面这些应用会一起从模型目录消失。</p>
+      <div class="row">
+        <button type="button" id="btnPackImport">封装成 AI 应用</button>
+        <button type="button" class="ghost" id="btnAppList">刷新应用</button>
+        <span class="src" id="packState">还没封装</span>
+      </div>
+      <pre id="appContract" class="mini-pre">读取中…</pre>
+      <ul class="list short" id="appList"><li>读取中…</li></ul>
+    </section>
+
+    <section class="card wide">
+      <h2>引入工作流 → 生成</h2>
+      <p class="hint">三步都在本插件界面完成，不用回主程序的导入页：粘贴工作流 JSON → 引入成 AI 应用 → 提交生成并自动刷新结果。落点全在本插件自己的命名空间里。</p>
+      <div class="steps">
+        <div class="step">
+          <label for="wfJson">① ComfyUI 工作流 JSON（API 格式）</label>
+          <textarea id="wfJson" spellcheck="false" placeholder='{"1":{"class_type":"..."}}'></textarea>
+          <div class="row">
+            <label class="mini" for="wfSlug">应用名</label>
+            <input id="wfSlug" value="demo" spellcheck="false">
+            <button type="button" id="btnImport">引入为 AI 应用</button>
+            <span class="src" id="importState">还没引入</span>
+          </div>
+        </div>
+        <div class="step">
+          <label for="taskPrompt">② 提示词与参数</label>
+          <input id="taskPrompt" spellcheck="false" placeholder="一只橘猫趴在窗台上，柔光，写实">
+          <div class="row param-rows" id="paramRows">
+            <span class="src">引入工作流后自动带出可编辑参数</span>
+          </div>
+          <p class="hint">参数由 apps.import 自动反推；尺寸越大越慢，先改小宽高再提交能明显加快出图。</p>
+          <div class="row">
+            <button type="button" id="btnSubmit" disabled>提交生成</button>
+            <button type="button" class="ghost" id="btnTaskRefresh" disabled>刷新状态</button>
+            <span class="src" id="taskState">等待提交</span>
+          </div>
+          <ul class="list short" id="taskResult"><li>暂无产物</li></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card log">
+    <h2>桥接日志</h2>
+    <pre id="log"></pre>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

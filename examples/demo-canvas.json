@@ -1,0 +1,76 @@
+{
+  "id": "demo0000000000000000000000000abc",
+  "title": "示例 · 雨夜门口",
+  "icon": "🎬",
+  "kind": "h3",
+  "owner": "",
+  "color": "",
+  "pinned": false,
+  "project": "示例项目",
+  "created_at": 1794000000000,
+  "updated_at": 1794000000000,
+  "nodes": [
+    {
+      "id": "txt_tone",
+      "type": "prompt",
+      "x": 40,
+      "y": 40,
+      "w": 300,
+      "h": 180,
+      "title": "整场调性",
+      "prompt": "低饱和、手持、浅景深；环境声以雨声为主，台词靠前。"
+    },
+    {
+      "id": "img_ref",
+      "type": "image",
+      "x": 40,
+      "y": 300,
+      "w": 300,
+      "h": 240,
+      "title": "门的参考图",
+      "images": []
+    },
+    {
+      "id": "shot_01",
+      "type": "minimax",
+      "x": 420,
+      "y": 40,
+      "w": 360,
+      "h": 320,
+      "title": "C01 门口",
+      "episode": 1,
+      "segments": [
+        {
+          "prompt": "镜头从雨里由远及近推向旧木门，门上水痕反光；门缝透出暖色灯光，人物只有半张侧脸。",
+          "duration": 5,
+          "results": []
+        }
+      ]
+    },
+    {
+      "id": "shot_02",
+      "type": "minimax",
+      "x": 840,
+      "y": 40,
+      "w": 360,
+      "h": 320,
+      "title": "C02 进门",
+      "episode": 1,
+      "segments": [
+        {
+          "prompt": "跟拍人物推门进屋，镜头随肩过门框；屋里台灯亮着，桌上有一杯没喝完的水。",
+          "duration": 5,
+          "results": []
+        }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "c1", "from": "txt_tone", "to": "shot_01" },
+    { "id": "c2", "from": "img_ref", "to": "shot_01" },
+    { "id": "c3", "from": "shot_01", "to": "shot_02" }
+  ],
+  "viewport": { "x": 90, "y": 90, "s": 1 },
+  "logs": [],
+  "settings": { "h3Tidy": true }
+}

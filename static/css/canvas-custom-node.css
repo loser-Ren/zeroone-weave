@@ -1,0 +1,65 @@
+/* 自定义节点参数区（canvas-custom-node.js 专用）。只做样式，不改基线面板布局。 */
+
+.cn-params {
+  margin: 0 0 8px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid rgba(127, 127, 127, 0.18);
+  max-height: 42vh;
+  overflow: auto;
+}
+.cn-sec { margin-bottom: 8px; }
+.cn-sec-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  opacity: .62;
+  margin: 2px 0 6px;
+}
+.cn-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cn-row[data-cn-type="textarea"] { display: block; }
+.cn-row[data-cn-type="textarea"] .cn-label { display: block; margin-bottom: 4px; }
+.cn-label {
+  flex: 0 0 72px;
+  font-size: 12px;
+  opacity: .82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cn-req { color: #e0564a; font-style: normal; margin-left: 2px; }
+.cn-row input[type="text"],
+.cn-row input[type="number"],
+.cn-row select,
+.cn-row textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(127, 127, 127, 0.28);
+  background: rgba(127, 127, 127, 0.08);
+  color: inherit;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+.cn-row input:focus,
+.cn-row select:focus,
+.cn-row textarea:focus { border-color: rgba(90, 150, 255, 0.75); }
+.cn-row input[type="checkbox"] { width: 16px; height: 16px; }
+.cn-hint,
+.cn-note {
+  font-size: 11px;
+  opacity: .55;
+  line-height: 1.4;
+  margin: 2px 0 6px 80px;
+}
+.cn-note { margin-left: 0; }
+.cn-foot {
+  font-size: 11px;
+  opacity: .5;
+  border-top: 1px dashed rgba(127, 127, 127, 0.22);
+  padding-top: 5px;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+.cn-driver { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

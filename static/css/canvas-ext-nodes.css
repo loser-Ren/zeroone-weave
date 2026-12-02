@@ -1,0 +1,156 @@
+/* 画布补丁样式：自定义节点在「添加节点」菜单里的分组 + Markdown 卡片排版。
+ * 全部基于基线的 --h3-* 变量，纸白主题（canvas-themes.css 的 paper 段）自动跟随。
+ * 基线 h3-canvas.css 一行不改（AGENTS R3）。 */
+
+/* ---------------- 菜单里的「自定义」分组 ---------------- */
+
+/* 条目变多了，菜单给个最高高度自己滚，别顶出屏幕 */
+.h3-createmenu.en-cm-host{max-height:calc(100vh - 20px);overflow-y:auto;overscroll-behavior:contain}
+
+.en-cm{margin-top:4px;padding-top:4px;border-top:1px solid var(--h3-line)}
+.en-cm .en-cm-hint{color:var(--h3-text-3)}
+.en-cm .en-cm-item svg{width:14px;height:14px;opacity:.72}
+.en-cm .en-cm-item:hover svg{opacity:1}
+.en-cm .en-cm-import{color:var(--h3-text-3)}
+.en-cm .en-cm-import:hover{color:var(--h3-text)}
+
+/* 每条自定义节点右侧一个卸载按钮：平时透明，hover 整行才露出来（避免误点）。
+   只有扩展目录里的类型有这一颗 —— 插件/文档自带的没有文件可删。
+   选择器带 `.en-cm` 前缀是必须的：基线 `.h3-createmenu button` 是 (0,1,1)，
+   光写 `.en-cm-del`(0,1,0) 压不住它的 width:100% / padding，按钮会撑满整行。 */
+.en-cm-row{display:flex;align-items:center;gap:2px}
+.en-cm-row .en-cm-item{flex:1;min-width:0}
+.en-cm .en-cm-del{
+  flex:none;display:flex;align-items:center;justify-content:center;
+  width:22px;height:22px;margin:0 4px 0 0;padding:0;border:0;border-radius:6px;
+  background:transparent;color:var(--h3-text-3);font:400 15px/1 system-ui,sans-serif;
+  cursor:pointer;opacity:0;transition:opacity .12s ease,background .12s ease,color .12s ease;
+}
+.en-cm-row:hover .en-cm-del,.en-cm .en-cm-del:focus-visible{opacity:1}
+.en-cm .en-cm-del:hover{background:rgba(229,83,75,.16);color:#e5534b}
+
+/* 禁用按钮：与卸载并排，但语义更轻（可逆），所以用中性色、不用红。
+   同样要带 `.en-cm` 前缀压过基线 `.h3-createmenu button` 的 width:100%。 */
+.en-cm .en-cm-act{
+  flex:none;display:flex;align-items:center;justify-content:center;
+  width:22px;height:22px;margin:0;padding:0;border:0;border-radius:6px;
+  background:transparent;color:var(--h3-text-3);font:400 13px/1 system-ui,sans-serif;
+  cursor:pointer;opacity:0;transition:opacity .12s ease,background .12s ease,color .12s ease;
+}
+.en-cm-row:hover .en-cm-act,.en-cm .en-cm-act:focus-visible{opacity:1}
+.en-cm .en-cm-act:hover{background:rgba(127,127,140,.18);color:var(--h3-text)}
+
+/* 「已禁用」分组：整行灰掉，只有恢复按钮可点（点条目本身即恢复）。 */
+.en-cm .en-cm-hint-off{margin-top:6px;opacity:.8}
+.en-cm-row-off .en-cm-item{color:var(--h3-text-3)}
+.en-cm-row-off .en-cm-item svg{opacity:.45}
+.en-cm-row-off .en-cm-item:hover{color:var(--h3-text)}
+.en-cm-row-off .en-cm-del{opacity:.35}
+.en-cm-row-off:hover .en-cm-del{opacity:1}
+
+/* ---------------- 被禁用 / 已卸载类型的卡片 ---------------- */
+
+/* 禁用的类型不进注册表，卡片退回基线的空图卡。淡出 + 角标，让它看起来是
+   「被关掉了」而不是「坏了」；不挡交互（用户仍可拖、可连、可编辑正文）。 */
+.h3-node.h3-extoff .h3-card{opacity:.5;filter:grayscale(.55)}
+/* left/top 由 JS 按 .h3-card 的 offset 现算（卡片上方还有一行标题，写死像素会压字） */
+.h3-node.h3-extoff .en-off-tag{
+  position:absolute;z-index:3;pointer-events:none;white-space:nowrap;
+  padding:2px 7px;border-radius:999px;border:1px solid var(--h3-line-2);
+  background:var(--h3-card);color:var(--h3-text-3);
+  font:500 10.5px/1.5 "Inter","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  letter-spacing:.04em;box-shadow:0 1px 4px rgba(0,0,0,.16);
+}
+
+/* ---------------- 自定义节点卡片 ---------------- */
+
+/* 这类节点不是生成节点，右上角「生成/素材」角标和分类角标对它是错的 */
+.h3-extnode .h3-cat{display:none}
+
+/* 文档型卡片（x-render=markdown）：内容要能滚动，不能像图片位那样居中留白。
+   只对打了 .en-doc 的 media 生效 —— 将来带媒体的扩展类型（出图/出片的那类）
+   仍走基线排版，不会被这条改坏。 */
+.h3-extnode .h3-media.en-doc{
+  display:block;overflow:auto;overscroll-behavior:contain;
+  background:var(--h3-card-2);cursor:auto;
+}
+
+/* 没有专门画法的扩展类型：基线画的是图片空态，文案与图标在 canvas-ext-nodes.js
+   里按类型名替换；这里只保证它仍然居中。 */
+.h3-extnode .h3-media .h3-ph{min-height:100%;justify-content:center;text-align:center;padding:0 12px}
+
+.en-md-tag{font-variant-numeric:tabular-nums;letter-spacing:.06em;opacity:.9}
+
+.en-md{
+  padding:12px 14px 14px;text-align:left;
+  font:400 12.5px/1.7 "Inter","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--h3-text-2);word-break:break-word;
+}
+.en-md>*:first-child{margin-top:0}
+.en-md>*:last-child{margin-bottom:0}
+.en-md h1,.en-md h2,.en-md h3,.en-md h4{
+  margin:14px 0 6px;color:var(--h3-text);font-weight:600;line-height:1.35;
+}
+.en-md h1{font-size:16px}
+.en-md h2{font-size:14.5px}
+.en-md h3{font-size:13.5px}
+.en-md h4{font-size:12.5px;color:var(--h3-text-2)}
+.en-md p{margin:0 0 8px}
+.en-md ul,.en-md ol{margin:0 0 8px;padding-left:18px}
+.en-md li{margin:2px 0}
+.en-md li::marker{color:var(--h3-text-3)}
+.en-md blockquote{
+  margin:0 0 8px;padding:4px 10px;border-left:2px solid var(--h3-accent);
+  background:var(--h3-accent-soft);border-radius:0 6px 6px 0;color:var(--h3-text-2);
+}
+.en-md code{
+  padding:1px 5px;border-radius:4px;background:rgba(127,127,140,.18);
+  font:500 11.5px/1.5 "JetBrains Mono","Cascadia Code",Consolas,monospace;
+  color:var(--h3-text);
+}
+.en-md pre{
+  margin:0 0 8px;padding:8px 10px;border-radius:8px;overflow:auto;
+  background:rgba(127,127,140,.14);border:1px solid var(--h3-line);
+}
+.en-md pre code{padding:0;background:none;font-size:11.5px;white-space:pre}
+.en-md hr{margin:12px 0;border:0;border-top:1px solid var(--h3-line-2)}
+.en-md a{color:var(--h3-accent);text-decoration:none}
+.en-md a:hover{text-decoration:underline}
+.en-md del{color:var(--h3-text-3)}
+.en-md .en-md-empty{color:var(--h3-text-3)}
+
+/* ---------------- 面板字段区：声明里 prompt 之外的字段 ---------------- */
+
+/* 只对纯展示节点渲染；prompt 仍走基线那个编辑框（两个输入口最坑）。
+   行内布局（label 左、控件右）是刻意的：坞高固定 640 宽、浮在节点旁，
+   多占一行就可能把整框挤到节点身上去（place() 的避让只有下/上/右/左四档）。
+   多行文本仍占整行；字段多了整块自己滚。 */
+.en-fields{padding:8px 12px 4px;border-bottom:1px solid var(--h3-line);max-height:32vh;overflow:auto}
+.en-fr{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:6px}
+.en-fr-wide{grid-template-columns:minmax(0,1fr)}
+.en-fr:last-child{margin-bottom:0}
+.en-fl{font-size:11.5px;color:var(--h3-text-3);letter-spacing:.02em;line-height:1.4}
+.en-req{color:#e5534b;font-style:normal;margin-left:2px}
+.en-fr input[type="text"],.en-fr input[type="number"],
+.en-fr textarea,.en-fr select{
+  width:100%;box-sizing:border-box;padding:4px 8px;border-radius:7px;
+  border:1px solid var(--h3-line);background:var(--h3-card-2);color:var(--h3-text);
+  font:400 12px/1.5 "Inter","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  outline:none;
+}
+.en-fr input[type="text"]:focus,.en-fr input[type="number"]:focus,
+.en-fr textarea:focus,.en-fr select:focus{border-color:var(--h3-accent)}
+.en-fr textarea{resize:vertical;min-height:40px}
+.en-fr input[type="checkbox"]{width:14px;height:14px;accent-color:var(--h3-accent);justify-self:start}
+/* 字段说明走 placeholder（空的才显示），不另占一行 */
+.en-fr input::placeholder,.en-fr textarea::placeholder{color:var(--h3-text-3);opacity:.75}
+
+/* ---------------- 节点坞：纯展示节点不需要生成工具 ---------------- */
+
+/* 上传/存资产/模板/媒体工具都是给生成节点的；笔记卡只用下面那行提示词框。
+   （只隐藏工具行，不动坞本身的排版与位置） */
+/* 工具行只留类型名（右侧那行字），按钮全收：上传/存资产/模板/媒体工具都是给生成节点的 */
+.nd-dock[data-ext-type] .nd-tools button{display:none}
+.nd-dock[data-ext-type] .nd-refbar{display:none}
+/* 底栏是「生成 / 版本 / 模型 / 画幅」：笔记卡不生成任何东西，整行收掉 */
+.nd-dock[data-ext-type] .nd-foot{display:none}

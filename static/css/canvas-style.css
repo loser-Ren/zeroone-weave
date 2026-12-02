@@ -1,0 +1,148 @@
+/* 画面风格库 · 弹窗 / 面板行 / 顶栏胶囊
+   画布是固定深色（见 h3-canvas.css 头注释），这里只吃 --h3-* 变量，不做浅色分支。 */
+
+/* ---------------- 顶栏胶囊 ---------------- */
+.h3-chip--set{ color:var(--h3-text); }
+.h3-chip--set::after{
+  content:'';width:5px;height:5px;border-radius:50%;background:var(--h3-accent);
+  margin-left:2px;flex:none;
+}
+
+/* ---------------- 节点 dock 里的风格 pill ---------------- */
+/* 底栏一行已经有「模型 / 比例清晰度数量 / 参数 / 衔接」，风格名再长就会把整行挤出去 */
+.nd-params .nd-nd[data-act="style"]{
+  max-width:154px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  display:inline-flex;align-items:center;min-width:0;
+}
+
+/* ---------------- 面板里的一行 ---------------- */
+.h3-style-row{
+  /* 面板是 flex column：不写 flex:none，这一行会被下面的提示词框压成 0 高
+     （实测 getBoundingClientRect().height === 0，界面上等于不存在） */
+  flex:none;display:flex;align-items:center;gap:8px;padding:2px 12px 8px;
+}
+.h3-style-pick{
+  display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 9px;
+  border:1px solid var(--h3-line-2);border-radius:9px;background:var(--h3-pill);
+  color:var(--h3-text-2);font-size:12px;max-width:100%;
+}
+.h3-style-pick:hover{background:var(--h3-pill-hi);color:var(--h3-text)}
+.h3-style-pick i{
+  width:10px;height:10px;border-radius:3px;flex:none;
+  background:var(--c,transparent);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.h3-style-pick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h3-style-pick svg{width:12px;height:12px;opacity:.6}
+.h3-style-layout{
+  height:28px;padding:0 10px;border:1px dashed var(--h3-line-2);border-radius:9px;
+  color:var(--h3-text-3);font-size:12px;background:none;
+}
+.h3-style-layout:hover{color:var(--h3-text);border-color:var(--h3-text-3)}
+
+/* ---------------- 弹窗 ---------------- */
+.h3-style-modal{
+  position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.62);backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .16s ease;
+}
+.h3-style-modal.on{opacity:1;pointer-events:auto}
+.h3-style-modal[hidden]{display:none}
+
+.h3-style-dialog{
+  width:min(940px,92vw);max-height:84vh;display:flex;flex-direction:column;
+  background:var(--h3-panel);border:1px solid var(--h3-line-2);border-radius:18px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;
+  transform:translateY(10px) scale(.99);transition:transform .18s cubic-bezier(.2,.8,.2,1);
+}
+.h3-style-modal.on .h3-style-dialog{transform:none}
+
+.h3-style-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+  padding:18px 20px 12px;border-bottom:1px solid var(--h3-line);
+}
+.h3-style-head b{display:block;font-size:15px;font-weight:600;letter-spacing:.2px}
+.h3-style-sub{display:block;margin-top:4px;font-size:12px;color:var(--h3-text-3)}
+.h3-style-x{
+  width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;
+  color:var(--h3-text-3);
+}
+.h3-style-x:hover{background:var(--h3-pill);color:var(--h3-text)}
+
+.h3-style-body{padding:16px 20px 4px;overflow:auto;flex:1;min-height:0}
+.h3-style-body::-webkit-scrollbar{width:6px}
+.h3-style-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:6px}
+
+.h3-style-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+}
+.h3-style-grid--mini{grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px}
+@media (max-width:820px){ .h3-style-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+.h3-style-card{
+  display:flex;flex-direction:column;gap:6px;padding:8px;text-align:left;
+  border:1px solid var(--h3-line);border-radius:13px;background:var(--h3-card);
+  transition:border-color .14s ease,transform .14s ease,background .14s ease;
+}
+.h3-style-card:hover{border-color:var(--h3-line-2);background:var(--h3-card-2);transform:translateY(-1px)}
+.h3-style-card.on{border-color:var(--h3-accent);box-shadow:0 0 0 1px var(--h3-accent-soft),0 8px 24px rgba(91,140,255,.16)}
+.h3-style-card b{font-size:12.5px;font-weight:600;color:var(--h3-text)}
+.h3-style-card span{font-size:11.5px;line-height:1.45;color:var(--h3-text-3)}
+.h3-style-card--flat{min-height:64px;justify-content:center}
+
+.h3-style-thumb{
+  display:block;width:100%;aspect-ratio:16/9;border-radius:9px;overflow:hidden;
+  background-size:cover;background-position:center;background-color:#26262c;
+}
+.h3-style-thumb--grad{
+  display:grid;place-items:end start;padding:8px;
+  background:radial-gradient(120% 120% at 15% 0%,color-mix(in srgb,var(--c) 78%,#000 22%) 0%,#141418 78%);
+}
+.h3-style-thumb--grad em{
+  font-style:normal;font-size:10.5px;letter-spacing:.06em;color:rgba(255,255,255,.72);
+  text-transform:uppercase;
+}
+.h3-style-thumb--grid{
+  display:grid;place-items:center;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/calc(100%/3) 100%,
+    linear-gradient(180deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/100% 50%,
+    #1b1b20;
+}
+.h3-style-thumb--grid em{
+  font-style:normal;font-size:10.5px;color:rgba(255,255,255,.6);letter-spacing:.04em;
+}
+
+.h3-style-split{
+  display:flex;align-items:center;gap:10px;margin:16px 0 10px;
+  font-size:11px;color:var(--h3-text-3);
+}
+.h3-style-split::after{content:'';flex:1;height:1px;background:var(--h3-line)}
+
+.h3-style-layout-link{
+  display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;
+  border:1px dashed var(--h3-line-2);color:var(--h3-text-2);font-size:12.5px;
+  background:rgba(255,255,255,.02);
+}
+.h3-style-layout-link:hover{color:var(--h3-text);border-color:var(--h3-text-3);background:rgba(255,255,255,.05)}
+
+.h3-style-note{
+  margin:14px 0 8px;padding:10px 12px;border-radius:10px;background:rgba(91,140,255,.08);
+  font-size:11.5px;line-height:1.6;color:var(--h3-text-2);
+}
+.h3-style-note code{
+  padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.08);font-size:11px;
+}
+
+.h3-style-foot{
+  display:flex;align-items:center;gap:10px;padding:14px 20px 18px;border-top:1px solid var(--h3-line);
+}
+.h3-style-gap{flex:1}
+.h3-style-btn{
+  height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--h3-line-2);
+  background:var(--h3-pill);color:var(--h3-text-2);font-size:12.5px;
+}
+.h3-style-btn:hover{background:var(--h3-pill-hi);color:var(--h3-text)}
+.h3-style-btn--main{
+  border-color:transparent;background:linear-gradient(135deg,#5b8cff,#7f6bff);color:#fff;font-weight:600;
+}
+.h3-style-btn--main:hover{filter:brightness(1.06);color:#fff}

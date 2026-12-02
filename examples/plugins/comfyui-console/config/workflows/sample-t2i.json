@@ -1,0 +1,12 @@
+{
+  "1": {"class_type": "UNETLoader",
+        "inputs": {"unet_name": "placeholder-model.safetensors", "weight_dtype": "default"}},
+  "2": {"class_type": "PrimitiveStringMultiline",
+        "inputs": {"value": "一只橘猫趴在窗台上，柔光，写实"}},
+  "3": {"class_type": "KSampler",
+        "inputs": {"model": ["1", 0], "positive": ["2", 0], "seed": 1, "steps": 4,
+                   "cfg": 8.0, "sampler_name": "euler", "scheduler": "normal",
+                   "denoise": 1.0}},
+  "4": {"class_type": "SaveImage",
+        "inputs": {"images": ["3", 0], "filename_prefix": "plugin-demo"}}
+}

@@ -1,0 +1,528 @@
+/* 全局 AI 助手：跨全部页面可用的右侧抽屉 + 悬浮入口。
+ * 配色优先取站点主题变量（--h3-* / shell 通用 --*），都给回退值，
+ * 保证画布页（有 h3 变量）与普通页（只有 shell 变量）都能跟随主题。
+ * 前缀 ga- 与旧画布助手 .ag- 完全隔离，互不干扰。
+ * R21：富媒体输入/预览、结论卡、可折叠过程、跨会话搜索。
+ * R16：不写死版本号 —— JS 注入时用 window.__ASSET_V__ 拼 ?v=。
+ */
+
+.ga-launch {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 118;
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  border-radius: 50%;
+  background: var(--h3-panel, var(--card2, #1b1d24));
+  color: var(--h3-text, var(--text, #eef0f6));
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.ga-launch:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); }
+.ga-launch svg { width: 26px; height: 26px; }
+.ga-launch .ga-dot {
+  position: absolute; top: 4px; right: 4px; width: 9px; height: 9px;
+  border-radius: 50%; background: #e24b4a; border: 2px solid var(--h3-panel, var(--card2, #1b1d24));
+  display: none;
+}
+.ga-launch.has-unread .ga-dot { display: block; }
+.ga-launch[hidden], .ga-panel[hidden], .ga-veil[hidden], .ga-search[hidden], .ga-attachments[hidden],
+.ga-mention[hidden], .ga-refs[hidden], .ga-setup[hidden] {
+  display: none !important;
+}
+
+.ga-veil {
+  position: fixed; inset: 0; z-index: 118; background: rgba(0, 0, 0, .32);
+}
+.ga-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 119;
+  width: 460px; max-width: 96vw;
+  display: flex; flex-direction: column;
+  border-left: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .14)));
+  background: var(--h3-panel, var(--card, #15161b));
+  color: var(--h3-text, var(--text, #e8eaf0));
+  font-size: 13px; line-height: 1.6;
+  box-shadow: -18px 0 50px rgba(0, 0, 0, .42);
+}
+.ga-panel.ga-drag { outline: 2px dashed var(--h3-accent, var(--accent, #7c9cff)); outline-offset: -8px; }
+
+.ga-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px; border-bottom: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  flex: 0 0 auto;
+}
+.ga-head .ga-mark { color: var(--h3-accent, var(--accent, #7c9cff)); font-size: 18px; }
+.ga-head b { font-size: 14px; font-weight: 600; }
+.ga-head .ga-sp { flex: 1; }
+.ga-icon {
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+  width: 30px; height: 30px; border-radius: 8px; font-size: 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ga-icon:hover { background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .14))); }
+
+/* 控制条：全局模式 + 能力勾选 */
+.ga-bar {
+  padding: 7px 14px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+  border-bottom: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  flex: 0 0 auto; font-size: 12px;
+}
+.ga-bar label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.ga-bar select, .ga-threadbar select, .ga-modelrow select, .ga-search input {
+  background: var(--h3-panel, var(--card2, #1b1d24)); color: inherit;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  border-radius: 7px; padding: 3px 6px; font-size: 12px;
+}
+.ga-mode-note { color: var(--h3-text3, var(--text3, #8b8f9c)); }
+
+/* 会话切换：一条对话内的上下文必须连着看 */
+.ga-threadbar {
+  padding: 6px 14px; display: flex; gap: 8px; align-items: center;
+  border-bottom: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  flex: 0 0 auto;
+}
+.ga-threadbar select { flex: 1; min-width: 0; padding: 4px 8px; }
+/* 模型行：输入框正上方一条，和画布面板的 .ag-picks 同一个位置与语义。
+   放会话下拉旁边会挤掉「画布会话」标签，也读不出「这一轮用哪个脑子」。 */
+.ga-modelrow {
+  display: flex; align-items: center; gap: 8px; padding: 0 0 6px;
+  font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-modelrow select { flex: 1; min-width: 0; padding: 4px 8px; }
+.ga-modelrow select:disabled { opacity: .65; }
+.ga-thread-scope { color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 11px; white-space: nowrap; }
+
+/* 助手行：换助手＝换模型清单＋换会话记录，所以在会话下拉上面单独一行。
+   和会话下拉挤一行会分不清「换的是谁」——一个换人，一个换话头。 */
+.ga-agentbar {
+  padding: 6px 14px; display: flex; gap: 8px; align-items: center;
+  border-bottom: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  flex: 0 0 auto; font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-agentbar select { flex: 1; min-width: 0; padding: 4px 8px; }
+.ga-agentbar select:disabled { opacity: .7; }
+
+.ga-search {
+  padding: 8px 14px; border-bottom: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  background: var(--h3-panel-2, var(--card2, #1d1f27)); flex: 0 0 auto;
+}
+.ga-search input { width: 100%; box-sizing: border-box; padding: 6px 9px; }
+.ga-search-results { margin-top: 8px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+.ga-search-count, .ga-hint { color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 11px; }
+.ga-hit {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  border-radius: 8px; background: transparent; color: inherit; padding: 6px 8px; font: inherit;
+}
+.ga-hit:hover { border-color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-hit b { display: block; font-size: 12px; }
+.ga-hit-meta { float: right; color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 10px; }
+.ga-hit-text { display: block; color: var(--h3-text2, var(--text2, #b9bdca)); font-size: 11px; }
+.ga-hit mark { background: var(--h3-warn, #ba7517); color: #fff; border-radius: 3px; padding: 0 2px; }
+
+.ga-msgs { flex: 1 1 auto; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.ga-empty { margin: auto; text-align: center; color: var(--h3-text3, var(--text3, #8b8f9c)); line-height: 1.9; }
+.ga-empty b { color: var(--h3-text, var(--text, #e8eaf0)); font-size: 15px; }
+
+.ga-msg { max-width: 100%; position: relative; }
+.ga-msg.user { align-self: flex-end; max-width: 88%; }
+.ga-msg.ai { align-self: stretch; }
+.ga-msg.user .ga-bubble {
+  background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .16)));
+  border-radius: 12px 12px 2px 12px;
+}
+.ga-msg.ai > .ga-bubble {
+  background: var(--h3-panel-2, var(--card2, #1d1f27));
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  border-radius: 12px 12px 12px 2px;
+}
+.ga-bubble { padding: 9px 12px; white-space: normal; word-break: break-word; }
+.ga-bubble p { margin: 0 0 7px; }
+.ga-bubble p:last-child { margin-bottom: 0; }
+.ga-bubble h3, .ga-bubble h4, .ga-bubble h5, .ga-bubble h6 { margin: 9px 0 5px; font-size: 13px; }
+.ga-bubble ul, .ga-bubble ol { margin: 5px 0; padding-left: 20px; }
+.ga-bubble blockquote {
+  margin: 6px 0; padding: 3px 9px; border-left: 3px solid var(--h3-accent, var(--accent, #7c9cff));
+  color: var(--h3-text2, var(--text2, #b9bdca));
+}
+.ga-bubble code, .ga-final code {
+  font-family: var(--font-mono, monospace); font-size: 11px;
+  background: rgba(127, 140, 170, .16); border-radius: 4px; padding: 1px 4px;
+}
+.ga-bubble a, .ga-final a { color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-code {
+  margin: 7px 0; padding: 8px 10px; border-radius: 7px; overflow: auto;
+  background: rgba(0, 0, 0, .28); border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+}
+.ga-code code { background: none; padding: 0; font-size: 11px; line-height: 1.5; }
+/* 表格：助手最常输出的就是任务清单 / 参数对照。列多时整块横滚，绝不把字切掉。 */
+.ga-table {
+  margin: 7px 0; max-width: 100%; overflow-x: auto; scrollbar-width: thin;
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  border-radius: 8px; background: rgba(0, 0, 0, .14);
+}
+/* width:auto + min-width:100% 是关键：列少时铺满，列多时让表格自己长出去触发横滚。
+   写成 width:100% 会把「报错」这类长列压成 20px 宽的一竖条。 */
+.ga-table table { width: auto; min-width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.55; }
+.ga-table th, .ga-table td {
+  padding: 5px 9px; text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  /* 用 break-word 而不是 anywhere：任务 ID 这类长 token 不再被拆成
+     「task_4b5 / b1518」两行，装不下时整块横滚。 */
+  word-break: normal; overflow-wrap: break-word;
+}
+.ga-table th {
+  font-weight: 600; white-space: nowrap;
+  background: rgba(127, 140, 170, .14); color: var(--h3-text, var(--text, #e8eaf0));
+}
+.ga-table tbody tr:last-child td { border-bottom: 0; }
+.ga-table code { white-space: nowrap; }
+/* 列多时给一条常驻细滚动条：不提示的话，用户只会看到右边被切掉的一列，以为又坏了。 */
+.ga-table::-webkit-scrollbar { height: 8px; }
+.ga-table::-webkit-scrollbar-track { background: transparent; }
+.ga-table::-webkit-scrollbar-thumb {
+  background: rgba(127, 140, 170, .45); border-radius: 4px;
+}
+.ga-table::-webkit-scrollbar-thumb:hover { background: rgba(127, 140, 170, .7); }
+.ga-md-img { display: block; max-width: 100%; max-height: 220px; border-radius: 7px; margin: 6px 0; }
+.ga-muted { color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.ga-time { display: block; margin-top: 3px; font-size: 10px; color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.ga-msg.user .ga-time { text-align: right; }
+
+/* 结论：每条助手回答最重要的一屏，永远比过程显眼 */
+.ga-final {
+  margin: 0 0 8px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--h3-accent, var(--accent, #7c9cff));
+  background: linear-gradient(135deg,
+    var(--h3-accent-soft, rgba(124, 156, 255, .18)),
+    var(--h3-panel-2, rgba(29, 31, 39, .9)));
+  box-shadow: 0 3px 14px rgba(80, 110, 220, .12);
+}
+.ga-final-label {
+  display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .12em;
+  color: var(--h3-accent, var(--accent, #7c9cff)); margin-bottom: 5px;
+}
+.ga-final-label::after { content: ' / RESULT'; opacity: .6; font-weight: 400; }
+.ga-final-text { font-size: 13px; line-height: 1.7; }
+.ga-final-text p { margin: 0 0 5px; }
+.ga-final-text p:last-child { margin: 0; }
+
+/* 执行过程：收起时只占一行（标题自带进度），展开是紧凑的步骤清单。
+   一屏能放下十几步，这才是「过程不占屏」——以前每步一张卡 + 入参 JSON，
+   三步就顶掉结论卡的位置。 */
+.ga-trace {
+  margin-top: 7px; border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  border-radius: 9px; background: var(--h3-panel-2, var(--card2, #1d1f27)); overflow: hidden;
+}
+.ga-trace > summary {
+  display: flex; align-items: center; gap: 7px;
+  cursor: pointer; list-style: none; padding: 6px 10px; font-size: 11px;
+  color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-trace > summary::-webkit-details-marker { display: none; }
+.ga-trace > summary::before { content: '▸'; font-size: 9px; opacity: .65; }
+.ga-trace[open] > summary::before { content: '▾'; }
+.ga-trace > summary:hover { color: var(--h3-text, var(--text, #e8eaf0)); }
+.ga-tr-t { font-weight: 600; color: var(--h3-text2, var(--text2, #c8ccd6)); }
+.ga-tr-s { margin-left: auto; font-variant-numeric: tabular-nums; opacity: .85; }
+.ga-trace-body { padding: 2px 6px 6px; max-height: 300px; overflow-y: auto; }
+
+/* 一步一行：状态点 + 名称 + 摘要 + 状态字。参数默认不露。 */
+.ga-step {
+  display: block; margin: 1px 0; border-radius: 6px;
+  font-size: 12px; border: 0; background: transparent;
+}
+.ga-step > summary.ga-step-h {
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 6px; border-radius: 6px; cursor: pointer; list-style: none;
+}
+.ga-step.no-more > summary.ga-step-h { cursor: default; }
+.ga-step > summary::-webkit-details-marker { display: none; }
+.ga-step:hover > summary.ga-step-h { background: rgba(127, 137, 160, .10); }
+.ga-step .ga-name { flex: none; color: var(--h3-text, var(--text, #e8eaf0)); }
+.ga-step .ga-brief {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-step .ga-st { margin-left: auto; flex: none; font-size: 11px; opacity: .85; }
+.ga-dot {
+  width: 14px; height: 14px; flex: none; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 9px; line-height: 1; color: transparent;
+  border: 1.5px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .22)));
+}
+.ga-step.done .ga-dot {
+  border-color: var(--h3-ok, var(--ok, #3ba776)); background: var(--h3-ok, var(--ok, #3ba776)); color: #fff;
+}
+.ga-step.done .ga-dot::after { content: '✓'; }
+.ga-step.done .ga-st { color: var(--h3-ok, var(--ok, #3ba776)); }
+.ga-step.fail .ga-dot {
+  border-color: var(--h3-danger, var(--danger, #e24b4a)); background: var(--h3-danger, var(--danger, #e24b4a)); color: #fff;
+}
+.ga-step.fail .ga-dot::after { content: '!'; }
+.ga-step.fail .ga-st { color: var(--h3-danger, var(--danger, #e24b4a)); }
+.ga-step.running .ga-dot {
+  border-color: var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent, var(--accent, #7c9cff));
+  animation: ga-pulse 1.1s ease-in-out infinite;
+}
+.ga-step.running .ga-st { color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-step .ga-st-warn { color: var(--h3-warn, var(--tone-warn, #ba7517)); }
+@keyframes ga-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .4; transform: scale(.78); }
+}
+.ga-step-body { padding: 2px 6px 6px 27px; }
+.ga-step .ga-args {
+  margin: 0; padding: 6px 8px; border-radius: 6px;
+  background: rgba(0, 0, 0, .22); font-family: var(--font-mono, monospace);
+  font-size: 11px; max-height: 140px; overflow: auto; white-space: pre-wrap;
+}
+
+/* 确认卡：开跑前一次问全。审批卡管「能不能」，这张管「做成什么样」。 */
+.ga-ask {
+  margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--h3-warn, var(--tone-warn, #ba7517));
+  background: var(--h3-panel-2, var(--card2, #1d1f27));
+}
+.ga-ask.done { border-color: var(--h3-line, var(--line, rgba(255, 255, 255, .12))); }
+.ga-ask-title { font-weight: 600; font-size: 12.5px; margin-bottom: 4px; }
+.ga-ask-note { font-size: 12px; line-height: 1.65; color: var(--h3-text2, var(--text2, #c8ccd6)); }
+.ga-ask-note p { margin: 0 0 4px; }
+.ga-ask-note p:last-child { margin: 0; }
+.ga-ask-group { margin-top: 9px; }
+.ga-ask-glabel {
+  font-size: 11px; letter-spacing: .02em; margin-bottom: 3px;
+  color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-ask-opts { display: flex; flex-direction: column; gap: 2px; }
+.ga-ask-opt {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
+  padding: 5px 7px; border-radius: 7px; cursor: pointer;
+}
+.ga-ask-opt:hover { background: rgba(127, 137, 160, .12); }
+.ga-ask-opt input { margin: 0; flex: none; accent-color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-ask-ot { font-size: 12px; }
+.ga-ask-od {
+  flex-basis: 100%; padding-left: 20px; font-size: 11px;
+  color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-ask-btns { display: flex; justify-content: flex-end; margin-top: 10px; }
+.ga-btn.primary {
+  border-color: var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent, var(--accent, #7c9cff));
+  color: #fff; font-weight: 600;
+}
+.ga-btn.primary:hover { filter: brightness(1.08); }
+
+/* 审批卡（三按钮）：与步骤行分开，别被行样式压扁 */
+.ga-approval {
+  margin: 7px 0; padding: 9px 11px; border-radius: 9px;
+  border: 1px solid var(--h3-warn, var(--tone-warn, #ba7517));
+  background: var(--h3-panel, var(--card2, #1b1d24)); font-size: 12px;
+}
+.ga-approval .ga-ap-title { font-weight: 600; margin-bottom: 4px; }
+.ga-approval .ga-ap-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.ga-btn {
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  background: var(--h3-panel, var(--card2, #1b1d24)); color: inherit;
+  border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+}
+.ga-btn:hover { background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .14))); }
+.ga-btn.decline { color: #e24b4a; }
+.ga-btn.session { color: var(--h3-warn, #ba7517); border-color: var(--h3-warn, #ba7517); }
+.ga-btn[disabled] { opacity: .5; cursor: default; }
+
+/* 附件：图片 / 音频 / 视频 / 文件，发送前与消息里同款预览 */
+.ga-atts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 7px 0; }
+.ga-media {
+  position: relative; min-width: 0; border-radius: 8px; padding: 6px;
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  background: var(--h3-panel, var(--card2, #1b1d24));
+  display: flex; flex-direction: column; gap: 4px; font-size: 11px;
+}
+.ga-media img, .ga-media video { width: 100%; max-height: 150px; object-fit: cover; border-radius: 5px; display: block; }
+.ga-media audio { width: 100%; height: 32px; }
+.ga-media-name, .ga-media-size { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-media-size { color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 10px; }
+.ga-media a { color: inherit; text-decoration: none; }
+.ga-file { flex-direction: row; align-items: center; gap: 7px; grid-column: 1 / -1; }
+.ga-file a { flex: 1; min-width: 0; }
+.ga-file-icon { color: var(--h3-accent, var(--accent, #7c9cff)); font-size: 18px; }
+.ga-media-rm {
+  position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border: 0;
+  border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; cursor: pointer; line-height: 1;
+}
+.ga-media-rm:hover { background: #e24b4a; }
+
+.ga-input { padding: 9px 14px 13px; border-top: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1))); flex: 0 0 auto; position: relative; }
+.ga-input textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 58px; max-height: 180px;
+  background: var(--h3-panel, var(--card2, #1b1d24)); color: inherit;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  border-radius: 9px; padding: 9px 10px; font: inherit; font-size: 13px;
+}
+.ga-input textarea:focus { outline: 1px solid var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-input #gaAttachments { max-height: 190px; overflow-y: auto; }
+.ga-input .ga-row { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+.ga-input .ga-hint { flex: 1; color: var(--h3-text3, var(--text3, #8b8f9c)); font-size: 11px; }
+.ga-attach { width: 32px; height: 32px; border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1))); font-size: 19px; }
+.ga-primary {
+  border: 0; border-radius: 8px; padding: 7px 16px; cursor: pointer;
+  background: var(--h3-accent, var(--accent, #5b8cff)); color: #fff; font-size: 13px;
+}
+.ga-primary[disabled] { opacity: .5; cursor: default; }
+/* 停止：只在生成中出现。红框而不是实心红，避免和「发送」抢注意力 */
+.ga-stop {
+  border: 1px solid var(--h3-danger, var(--danger, #e24b4a));
+  background: transparent; color: var(--h3-danger, var(--danger, #e24b4a));
+  border-radius: 8px; padding: 7px 14px; cursor: pointer; font-size: 13px;
+}
+.ga-stop:hover { background: rgba(226, 75, 74, .14); }
+.ga-stop[hidden] { display: none; }
+.ga-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.ga-quick button {
+  border: 1px solid var(--h3-line, var(--line, rgba(255, 255, 255, .1)));
+  background: transparent; color: var(--h3-text3, var(--text3, #8b8f9c));
+  border-radius: 14px; padding: 3px 10px; font-size: 11px; cursor: pointer;
+}
+.ga-quick button:hover { color: inherit; border-color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-status { font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c)); padding: 0 14px 4px; min-height: 14px; }
+
+/* @ 引用：输入 @ 弹候选（画布节点 / 素材库），选中写进正文；下面的胶囊是解析结果 */
+.ga-mention {
+  position: absolute; left: 14px; right: 14px; bottom: 100%; margin-bottom: 4px;
+  z-index: 7; max-height: 264px; overflow-y: auto; padding: 4px;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  border-radius: 10px;
+  background: var(--h3-panel-2, var(--card2, #1d1f27));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .44);
+}
+.ga-mi {
+  display: flex; align-items: center; gap: 7px; padding: 5px 7px;
+  border-radius: 7px; cursor: pointer;
+}
+.ga-mi.on, .ga-mi:hover {
+  background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .16)));
+}
+.ga-mi-thumb { width: 26px; height: 26px; border-radius: 5px; object-fit: cover; flex: 0 0 auto; }
+.ga-mi-badge {
+  flex: 0 0 auto; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; padding: 1px 6px; border-radius: 5px;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  color: var(--h3-text3, var(--text3, #8b8f9c));
+}
+.ga-mi-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ga-mi-main b {
+  font-weight: 500; font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ga-mi-main em {
+  font-style: normal; font-size: 10px; color: var(--h3-text3, var(--text3, #8b8f9c));
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ga-mi-locate {
+  flex: 0 0 auto; width: 24px; height: 24px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--h3-text3, var(--text3, #8b8f9c));
+  cursor: pointer; font-size: 13px; line-height: 1;
+}
+.ga-mi-locate:hover { color: var(--h3-accent, var(--accent, #7c9cff)); background: rgba(0, 0, 0, .22); }
+.ga-mi-empty { padding: 8px 9px; font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c)); }
+
+.ga-refs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+.ga-ref {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 2px 4px 2px 6px; border-radius: 12px; font-size: 11px; cursor: pointer;
+  border: 1px solid var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent-soft, var(--accent-soft, rgba(124, 156, 255, .14)));
+  color: inherit;
+}
+.ga-ref i { font-style: normal; font-size: 10px; opacity: .7; }
+.ga-ref-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-ref-rm {
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+  padding: 0 2px; font-size: 12px; line-height: 1; opacity: .6;
+}
+.ga-ref-rm:hover { opacity: 1; color: #e24b4a; }
+/* 「图」角标：@ 一个图片节点会把这张图发给云端模型，属于花钱 + 出网的动作。
+   不标出来，用户只知道「引用了一个节点」，不知道代价是什么。 */
+.ga-ref-eye {
+  font-style: normal; font-size: 9px; line-height: 1.5; padding: 0 3px;
+  border-radius: 6px; opacity: .85;
+  background: var(--h3-accent, var(--accent, #7c9cff)); color: #fff;
+}
+/* 用户消息里的 @ 点名：和上面的引用胶囊同一套强调色，指出「这句在说谁」 */
+.ga-at { color: var(--h3-accent, var(--accent, #7c9cff)); font-weight: 500; }
+
+.ga-thinking { color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.ga-dots { display: inline-flex; gap: 3px; margin-left: 5px; }
+.ga-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: ga-pulse 1s infinite; }
+.ga-dots i:nth-child(2) { animation-delay: .18s; }
+.ga-dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes ga-pulse { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+
+/* 出错卡：标题说「哪一类」，hint 说「下一步去哪儿」，原文收进 details。
+   以前整段上游英文直接摊在气泡里，用户读完也不知道该动哪。 */
+.ga-errbox {
+  margin-top: 6px; padding: 10px 11px; border-radius: 10px; line-height: 1.65;
+  border: 1px solid rgba(226, 75, 74, .42);
+  background: rgba(226, 75, 74, .09);
+}
+.ga-err-title { font-size: 12.5px; font-weight: 700; color: var(--h3-danger, var(--danger, #e24b4a)); }
+.ga-err-hint { margin-top: 3px; font-size: 11.5px; color: var(--h3-text2, var(--text2, #c3c7d3)); }
+.ga-err-detail { margin-top: 6px; font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.ga-err-detail summary { cursor: pointer; }
+.ga-err-detail pre {
+  margin: 5px 0 0; padding: 6px 8px; border-radius: 7px; max-height: 140px; overflow: auto;
+  background: rgba(0, 0, 0, .26); white-space: pre-wrap; word-break: break-word; font-size: 11px;
+}
+.ga-erracts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ga-errbtn {
+  padding: 4px 11px; border-radius: 7px; cursor: pointer; font-size: 11.5px;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  background: transparent; color: inherit;
+}
+.ga-errbtn:hover { border-color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-errbtn.primary {
+  border-color: transparent; background: var(--h3-accent, var(--accent, #5b8cff)); color: #fff;
+}
+.ga-stopped { margin-top: 6px; font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c)); }
+/* 点「换模型 / 换助手」时把该动的下拉闪一下——否则用户不知道眼睛该往哪看 */
+.ga-flash { animation: ga-flash 1.6s ease-out; }
+@keyframes ga-flash {
+  0%, 100% { box-shadow: none; }
+  15%, 55% { box-shadow: 0 0 0 2px var(--h3-accent, var(--accent, #7c9cff)); }
+}
+
+/* 没配助手时的配置引导：常驻在消息区上方，出错时消息里再附一张紧凑版。
+   按钮直接打开已有配置界面，不在这里再造一套表单。 */
+.ga-setup { flex: 0 0 auto; padding: 8px 12px 0; }
+.ga-setup-card {
+  padding: 10px 11px; border-radius: 10px; line-height: 1.6;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  background: var(--h3-panel-2, var(--card2, #1d1f27));
+  color: var(--h3-text, var(--text, #eef0f6));
+}
+.ga-setup-card.compact { margin-top: 7px; }
+.ga-setup-title {
+  font-size: 12px; font-weight: 700;
+  color: var(--h3-accent, var(--accent, #7c9cff)); margin-bottom: 3px;
+}
+.ga-setup-note { font-size: 11px; color: var(--h3-text3, var(--text3, #8b8f9c)); }
+.ga-setup-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ga-setup-btn {
+  padding: 4px 10px; border-radius: 7px; cursor: pointer; font-size: 11px;
+  border: 1px solid var(--h3-line-2, var(--line2, rgba(255, 255, 255, .16)));
+  background: transparent; color: var(--h3-text, var(--text, #eef0f6));
+}
+.ga-setup-btn:hover { border-color: var(--h3-accent, var(--accent, #7c9cff)); }
+.ga-setup-btn.primary {
+  border-color: var(--h3-accent, var(--accent, #7c9cff));
+  background: var(--h3-accent, var(--accent, #7c9cff)); color: #fff; font-weight: 600;
+}

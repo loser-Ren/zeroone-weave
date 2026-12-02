@@ -1,0 +1,99 @@
+/* 画布连线静默与点亮规则（见 static/js/canvas-wire-select.js）
+ *
+ * 2026-11-08 真浏览器逐帧实测（159 节点 / 354 连线）：
+ *   选中一个视频节点后，上游 renderWires() 按 state.selId 做焦点联动 ——
+ *   7 条线加 .lit 跑流光、其余 347 条加 .dim 压暗，并生成一条覆盖
+ *   (372,351)-(957,822) 的合并流光 path 持续跑 h3wireflow 动画。
+ *   每 170ms 约 330 采样像素在变，即「点开提示词后一片在闪」。
+ *   归因实验：暂停全部 video 只降到 295；关掉流光动画后直接归 0。
+ *
+ * 2026-11-08 第十四轮（用户口径「点节点把相关连线点亮的效果也加上」）：
+ *   .lit / .dim 的视觉**恢复**——上游本来就有值比对哨兵（pair.lit/pair.dim），
+ *   class 切换是一次性写入，点亮本身零持续开销。lit/dim 的 .18s transition 改瞬时
+ *   （切换时 354 条线一次性变，不逐帧补间）。
+ *
+ * 2026-11-18（用户口径「选中后增加线条流动性特效」）：
+ *   焦点流光**恢复显示**：2026-11-15 已把 svg#wires 从 1×1 + overflow:visible
+ *   的 150MB 合成层改成视口大小的 7MB 层，逐帧重绘面积降了一个数量级；
+ *   上游 renderWires 又只把「与选中节点相连」的线合成**一条** path（FLOW_MAX ≤ 8），
+ *   只跑一个 dashoffset 动画。这两个护栏在，流光可以开，不必整条隐藏。
+ *   仍然关掉的是主题全局流光（354 条线一起跑，无焦点、无上限）。
+ *
+ * 仍然抹平的视觉：端点圆点（display:none，线本体 + 流光表达选中态）、生成中红点脉冲、
+ * 生成中卡片 blur/spinner、+ 号 ghost 常驻动画。这些与点亮无关。
+ */
+
+/* 1. 端点圆点：选中/取消时在真实端点和 (-99,-99) 之间反复挪动，也是「两头闪」。
+      线本体 .h3-wire.active 已足够表达选中态。 */
+.h3-wire-dot { display: none; }
+
+/* 2. 焦点流光：2026-11-18 起恢复显示。
+      只在选中节点时由上游创建/更新 d（无选中时 display:none），且最多 8 条合并成
+      一条 path；视口层已收敛到 7MB，逐帧重绘代价可控。想全局关时用低级开关
+      html[data-h3w-flow="0"]，别再回来把这条规则设成 display:none。 */
+
+/* 2b. lit / dim 切换瞬时生效： themes.css 给 .h3-wire 挂了 .18s stroke/opacity
+      transition，354 条线在点亮/取消时会各补间 180ms——一次性变更不需要动画，
+      还让 GPU 在那 180ms 里逐帧重算合成层。 */
+#wireLayer .h3-wire { transition: none !important; }
+
+/* 3. 主题全局流光继续关（354 条线一起 dashoffset 动画更晃眼也更耗帧）。 */
+html[data-h3w-flow="1"] #wireLayer .h3-wire { animation: none !important; }
+
+/* 4. 左侧列表「生成中」红点：多个任务同时跑时一片脉冲。常亮即可表达状态。 */
+.h3-clip.run i { animation: none !important; opacity: .9; }
+
+/* 5. 「一批镜头在生成」：上游给每个 running 卡套 .h3-badge-run（覆盖整块媒体区、
+      backdrop-filter:blur(2px) 逐帧重绘）+ 一个无限旋转的 .h3-spin，每秒还刷一次
+      「生成中 Ns」。6 个卡同时跑就是 6 个 spinner + 6 层 blur，实测是最耗帧的一组。
+      改为静态圆环 + 去掉 blur，文字计时照旧 —— 状态仍看得见，但不再一片转。 */
+.h3-badge-run { backdrop-filter: none !important; }
+.h3-badge-run .h3-spin {
+  animation: none !important;
+  border-top-color: var(--h3-accent, #3d6ce0);
+}
+
+/* 6. + 号拖线的 ghost 虚线：资产桥给 .ab-ghost-line 挂了常驻无限动画，
+      getAnimations() 实测即使父层 hidden 也一直 running。只在真正拖线时开。 */
+.ab-ghost-line { animation: none !important; }
+body.ab-connecting-mode .ab-ghost-line { animation: ab-dash .6s linear infinite !important; }
+
+/* 7. 提示词框报错的一次性闪红、toast 淡入等短动画都不在本表范围内 —— 它们只闪一次，
+      是必要的反馈，不影响其它元素。 */
+@media (prefers-reduced-motion: reduce) {
+  #wireLayer .h3-wire,
+  #wireLayer .h3-wire-flow,
+  .h3-clip.run i,
+  .h3-badge-run .h3-spin,
+  .ab-ghost-line,
+  body.ab-connecting-mode .ab-ghost-line { animation: none !important; transition: none !important; }
+}
+
+/* 4. 左侧列表「生成中」红点：多个任务同时跑时一片脉冲。常亮即可表达状态。 */
+.h3-clip.run i { animation: none !important; opacity: .9; }
+
+/* 5. 「一批镜头在生成」：上游给每个 running 卡套 .h3-badge-run（覆盖整块媒体区、
+      backdrop-filter:blur(2px) 逐帧重绘）+ 一个无限旋转的 .h3-spin，每秒还刷一次
+      「生成中 Ns」。6 个卡同时跑就是 6 个 spinner + 6 层 blur，实测是最耗帧的一组。
+      改为静态圆环 + 去掉 blur，文字计时照旧 —— 状态仍看得见，但不再一片转。 */
+.h3-badge-run { backdrop-filter: none !important; }
+.h3-badge-run .h3-spin {
+  animation: none !important;
+  border-top-color: var(--h3-accent, #3d6ce0);
+}
+
+/* 6. + 号拖线的 ghost 虚线：资产桥给 .ab-ghost-line 挂了常驻无限动画，
+      getAnimations() 实测即使父层 hidden 也一直 running。只在真正拖线时开。 */
+.ab-ghost-line { animation: none !important; }
+body.ab-connecting-mode .ab-ghost-line { animation: ab-dash .6s linear infinite !important; }
+
+/* 7. 提示词框报错的一次性闪红、toast 淡入等短动画都不在本表范围内 —— 它们只闪一次，
+      是必要的反馈，不影响其它元素。 */
+@media (prefers-reduced-motion: reduce) {
+  #wireLayer .h3-wire,
+  #wireLayer .h3-wire-flow,
+  .h3-clip.run i,
+  .h3-badge-run .h3-spin,
+  .ab-ghost-line,
+  body.ab-connecting-mode .ab-ghost-line { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,428 @@
+/* 主页 · 总览
+ * ---------------------------------------------------------------------------
+ * 定位：把「画布」和「灵感市集」两件原本分居两页的事，收在一屏之内——
+ *   首屏右侧是一堵「画布封面 × 市集样片」的融合画壁（纯装饰，不接点击），
+ *   正文第一段是继续创作（画布），第二段是画布 × 灵感（同一张网格里两种内容）。
+ *
+ * 约定：
+ *   - 颜色全部走 .home-shell 的 --h-* 令牌：默认值是原味深色（一个像素不改），
+ *     非原味主题由 canvas-themes.css 里带 .home-shell 的规则映射到 --h3-* 色板；
+ *   - 令牌只在下面这一处定义，别再往页面里写死十六进制 / rgba，
+ *     否则换主题时弹窗跟着变、首页主体不变（2026-11-23 用户截图的现象）。
+ *   - 画壁上的白字胶囊 / 暗角是压在图片上的，刻意不跟主题走，深浅主题都可读。
+ *   - 动效只有画壁滚动与悬停位移两种，全部尊重 prefers-reduced-motion。
+ */
+
+.home-shell{
+  --h-panel:#0f1117;
+  --h-panel-2:#12141b;
+  --h-line:rgba(255,255,255,.075);
+  --h-line-2:rgba(255,255,255,.14);
+  --h-dim:#9aa1b0;
+  --h-mute:#666d7d;
+  --h-accent:#7c9cff;
+  --h-bg:#08090c;
+  --h-side:rgba(8,9,13,.72);
+  --h-topbar:rgba(8,9,13,.82);
+  --h-cover:#12141b;
+  --h-wash:rgba(255,255,255,.045);
+  --h-wash-2:rgba(255,255,255,.1);
+  --h-grid:rgba(255,255,255,.028);
+  --h-ink:rgba(255,255,255,.16);
+  --h-glow-1:rgba(78,104,255,.16);
+  --h-glow-2:rgba(160,110,255,.09);
+  --h-veil:
+    radial-gradient(58% 46% at 22% 22%,rgba(124,156,255,.14),transparent 70%),
+    radial-gradient(64% 58% at 100% 0%,rgba(8,9,13,.5),transparent 62%),
+    linear-gradient(to right,rgba(8,9,13,.55),transparent 34%);
+  --h-veil-sm:linear-gradient(to bottom,rgba(8,9,13,.1),rgba(8,9,13,.5));
+  --h-title-grad:linear-gradient(96deg,#ffffff 4%,#b8c7ff 46%,#c9b6ff 88%);
+  --h-radius:16px;
+  background:
+    radial-gradient(1100px 620px at 78% -8%, var(--h-glow-1), transparent 62%),
+    radial-gradient(760px 520px at 8% 108%, var(--h-glow-2), transparent 66%),
+    var(--h-bg);
+}
+.home-shell .side{background:var(--h-side);backdrop-filter:blur(14px)}
+.home-shell .side-meta{padding-top:10px}
+
+/* 顶栏：融进首屏，不画分隔线，只留一条极淡的底影，滚动时才显形。 */
+.home-topbar{
+  background:transparent;border-bottom:1px solid transparent;padding:14px 24px;
+  transition:background .2s,border-color .2s;
+}
+.home-topbar.stuck{
+  background:var(--h-topbar);border-bottom-color:var(--h-line);backdrop-filter:blur(14px);
+}
+.home-crumb{font-size:12px;color:var(--h-dim);letter-spacing:.02em}
+.home-topbar .count{font-size:11.5px;color:var(--h-mute)}
+.home-top-link{height:30px;font-size:12px}
+
+.home-main{min-height:0}
+.home-scroll{flex:1;min-height:0;overflow:auto;overflow-x:hidden;scroll-behavior:smooth}
+.home-scroll::-webkit-scrollbar{width:10px}
+.home-scroll::-webkit-scrollbar-thumb{background:var(--st-thumb);border-radius:10px}
+
+/* ══════════════════════════════ 首屏 ══════════════════════════════ */
+.hero{
+  position:relative;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+  gap:clamp(24px,3.4vw,56px);align-items:center;
+  padding:clamp(20px,3.4vh,44px) clamp(24px,3.6vw,52px) clamp(28px,4vh,52px);
+  max-width:1560px;margin:0 auto;
+}
+.hero-bg{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  background-image:linear-gradient(to right,var(--h-grid) 1px,transparent 1px),
+                   linear-gradient(to bottom,var(--h-grid) 1px,transparent 1px);
+  background-size:86px 86px;
+  mask-image:radial-gradient(70% 62% at 62% 34%,#000 0%,transparent 100%);
+  -webkit-mask-image:radial-gradient(70% 62% at 62% 34%,#000 0%,transparent 100%);
+}
+.hero-copy{position:relative;z-index:2;max-width:560px}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 11px 0 9px;
+  border-radius:999px;border:1px solid var(--h-line-2);background:var(--h-wash);
+  font-size:11.5px;color:var(--h-dim);letter-spacing:.02em;
+}
+.hero-eyebrow i{
+  width:6px;height:6px;border-radius:50%;background:var(--h-accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+  animation:pulse 2.6s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.86)}}
+
+.hero h1{
+  margin:20px 0 0;font-size:clamp(34px,4.1vw,58px);line-height:1.06;
+  font-weight:600;letter-spacing:-.032em;color:var(--text);
+}
+.hero h1 em{
+  font-style:normal;
+  background:var(--h-title-grad);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-sub{
+  margin:18px 0 0;max-width:496px;font-size:13.6px;line-height:1.85;color:var(--h-dim);
+}
+
+/* 搜索：首屏唯一的输入控件，回车直达市集（?tab=market&q=）。 */
+.hero-search{
+  display:flex;align-items:center;gap:10px;height:52px;margin:26px 0 0;padding:0 7px 0 16px;
+  border-radius:14px;background:var(--h-wash);border:1px solid var(--h-line-2);
+  transition:border-color .16s,background .16s,box-shadow .16s;
+}
+.hero-search:focus-within{
+  border-color:var(--h-accent);background:var(--h-wash);
+  box-shadow:0 0 0 4px var(--accent-soft);
+}
+.hero-search > svg{color:var(--h-mute);width:17px;height:17px}
+.hero-search input{
+  flex:1;min-width:0;background:none;border:0;outline:none;color:var(--text);font-size:13.5px;
+}
+.hero-search input::placeholder{color:var(--h-mute)}
+.hero-kbd{
+  flex:none;font:inherit;font-size:10.5px;color:var(--h-mute);letter-spacing:.04em;
+  padding:2px 7px;border-radius:6px;border:1px solid var(--h-line-2);background:var(--h-wash);
+}
+.hero-go{
+  flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:10px;
+  background:linear-gradient(180deg,#8fa8ff,#5f7dfb);color:#fff;
+  box-shadow:0 6px 18px -8px rgba(95,125,251,.9);
+}
+.hero-go:hover{filter:brightness(1.08)}
+.hero-go svg{width:16px;height:16px}
+
+.hero-cta{display:flex;align-items:center;gap:10px;margin:18px 0 0;flex-wrap:wrap}
+.btn.lg{height:44px;padding:0 20px;border-radius:12px;font-size:13.5px;gap:8px}
+.btn.lg svg{width:15px;height:15px}
+.btn.primary.lg{
+  background:linear-gradient(180deg,#8fa8ff,#5f7dfb);border-color:transparent;color:#fff;
+  box-shadow:0 12px 30px -14px rgba(95,125,251,.95);
+}
+.btn.primary.lg:hover{filter:brightness(1.07);background:linear-gradient(180deg,#8fa8ff,#5f7dfb)}
+.btn.ghost.lg{border-color:var(--h-line-2);color:var(--dim,var(--text2))}
+.btn.ghost.lg:hover{background:var(--h-wash);color:var(--text)}
+
+.hero-stats{
+  display:flex;gap:0;margin:30px 0 0;padding:0;flex-wrap:wrap;
+  border-top:1px solid var(--h-line);padding-top:16px;
+}
+.hero-stats > div{
+  display:flex;align-items:baseline;gap:8px;padding-right:26px;margin-right:26px;
+  border-right:1px solid var(--h-line);
+}
+.hero-stats > div:last-child{border-right:0;margin-right:0;padding-right:0}
+.hero-stats dt{font-size:11.5px;color:var(--h-mute);order:2}
+.hero-stats dd{
+  margin:0;font-size:19px;font-weight:600;letter-spacing:-.01em;color:var(--text);
+  font-variant-numeric:tabular-nums;order:1;
+}
+
+/* ─────────────────────── 融合画壁（首屏右侧） ─────────────────────── */
+.hero-wall{
+  position:relative;z-index:1;height:clamp(400px,60vh,600px);border-radius:22px;overflow:hidden;
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 11%,#000 86%,transparent 100%),
+             linear-gradient(to right,transparent 0%,#000 16%,#000 100%);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 11%,#000 86%,transparent 100%),
+             linear-gradient(to right,transparent 0%,#000 16%,#000 100%);
+  mask-composite:intersect;-webkit-mask-composite:source-in;
+}
+.wall-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;height:100%}
+.wall-col{overflow:hidden}
+.wall-track{display:flex;flex-direction:column;gap:12px;will-change:transform;animation:wallUp 46s linear infinite}
+.wall-col[data-col="1"] .wall-track{animation-duration:58s;animation-direction:reverse}
+.wall-col[data-col="2"] .wall-track{animation-duration:38s;animation-delay:-8s}
+@keyframes wallUp{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(0,calc(-50% - 6px),0)}
+}
+.hero-wall:hover .wall-track{animation-play-state:paused}
+
+.wall-item{
+  position:relative;flex:none;width:100%;border-radius:12px;overflow:hidden;
+  background:
+    linear-gradient(100deg,var(--h-wash) 30%,var(--h-wash-2) 50%,var(--h-wash) 70%)
+    0 0/220% 100% var(--h-cover);
+  border:1px solid var(--h-line);
+  animation:wallShim 1.8s ease-in-out infinite;
+}
+@keyframes wallShim{0%{background-position:120% 0}100%{background-position:-60% 0}}
+/* 图到位就把骨架停掉：继续跑动画只是白烧 GPU。
+   判据用 img 的 load 事件（.ready），不能用 `:has(img)`——img 元素一插进去就命中，
+   可视频封面要等 ffmpeg 抽帧，那几百毫秒里会留下一个纯黑方块，看着像破图。 */
+.wall-item.ready{animation:none;background:var(--h-cover)}
+/* 压一点亮度：市集样片里有大棚拍的纯白背景，铺满一列会亮得跳出来，
+   压到和整体暗调同一个曝光区间，墙才是一张「画面」而不是一堆卡片。 */
+.wall-item img{display:block;width:100%;height:100%;object-fit:cover;position:relative;z-index:1;
+  filter:brightness(.9) saturate(.96)}
+/* 画布封面比样片更「冷」一点：再压一档、加一圈蓝边，两种内容仍能一眼分开 */
+.wall-item.is-canvas{border-color:rgba(124,156,255,.32)}
+.wall-item.is-canvas img{filter:saturate(.88) brightness(.84)}
+.wall-item.is-empty{display:grid;place-items:center;color:var(--h-ink)}
+.wall-item.is-empty svg{width:26px;height:26px}
+
+.wall-veil{
+  position:absolute;inset:0;pointer-events:none;
+  background:var(--h-veil);
+}
+
+/* ══════════════════════════════ 通用分段 ══════════════════════════════ */
+.sec{
+  padding:clamp(26px,3.4vh,40px) clamp(24px,3.6vw,52px) 0;
+  max-width:1560px;margin:0 auto;width:100%;
+}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sec-head h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.012em;color:var(--text)}
+.sec-sub{font-size:11.5px;color:var(--h-mute)}
+.sec-link{
+  font-size:12px;color:var(--h-dim);display:inline-flex;align-items:center;gap:5px;
+  padding:4px 2px;transition:color .14s;
+}
+.sec-link:hover{color:var(--h-accent)}
+.spacer{flex:1}
+
+.seg{
+  display:inline-flex;gap:2px;padding:3px;border-radius:11px;
+  background:var(--h-wash);border:1px solid var(--h-line);
+}
+.seg button{
+  height:26px;padding:0 12px;border-radius:8px;font-size:12px;color:var(--h-mute);
+  transition:background .14s,color .14s;
+}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--h-wash-2);color:var(--text)}
+
+/* ─────────────────────────── 继续创作：横向卡片 ─────────────────────────── */
+.recent-row{
+  display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 14px;
+  scroll-snap-type:x proximity;
+}
+.recent-row::-webkit-scrollbar{height:6px}
+.recent-row::-webkit-scrollbar-thumb{background:var(--st-thumb);border-radius:6px}
+
+.rv-card{
+  position:relative;flex:none;width:268px;scroll-snap-align:start;text-align:left;
+  background:var(--h-panel);border:1px solid var(--h-line);border-radius:var(--h-radius);
+  overflow:hidden;transition:transform .2s cubic-bezier(.2,.7,.3,1),border-color .18s,box-shadow .2s;
+}
+.rv-card:hover{
+  transform:translateY(-3px);border-color:var(--h-line-2);
+  box-shadow:0 24px 48px -26px rgba(0,0,0,.95);
+}
+.rv-cover{position:relative;aspect-ratio:16/10;background:var(--h-cover);overflow:hidden}
+.rv-cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+.rv-card:hover .rv-cover img{transform:scale(1.035)}
+.rv-cover.is-empty{display:grid;place-items:center;color:var(--h-ink)}
+.rv-cover.is-empty svg{width:30px;height:30px}
+.rv-play{
+  position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:5px;
+  height:20px;padding:0 8px;border-radius:6px;font-size:10px;letter-spacing:.02em;
+  background:rgba(6,8,12,.66);border:1px solid rgba(255,255,255,.16);color:#dbe2f5;
+  backdrop-filter:blur(6px);text-transform:uppercase;
+}
+.rv-body{padding:11px 13px 13px}
+.rv-title{
+  font-size:12.8px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.rv-meta{
+  display:flex;align-items:center;gap:8px;margin-top:6px;font-size:10.5px;color:var(--h-mute);
+}
+.rv-meta i{font-style:normal;width:2px;height:2px;border-radius:50%;background:currentColor;opacity:.6}
+.rv-go{
+  position:absolute;right:10px;bottom:10px;width:26px;height:26px;display:grid;place-items:center;
+  border-radius:8px;background:var(--h-wash);color:var(--text);
+  opacity:0;transform:translateX(-4px);transition:opacity .18s,transform .18s;
+}
+.rv-card:hover .rv-go{opacity:1;transform:none}
+.rv-go svg{width:13px;height:13px}
+
+/* 新建卡：虚线框，和内容卡区分开，但不抢视线 */
+.rv-new{
+  display:grid;place-items:center;gap:8px;width:184px;flex:none;
+  border:1px dashed var(--h-line-2);border-radius:var(--h-radius);
+  color:var(--h-mute);font-size:12px;background:transparent;transition:.16s;
+}
+.rv-new:hover{border-color:rgba(124,156,255,.5);color:var(--h-accent);background:rgba(124,156,255,.05)}
+.rv-new span{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;
+  border:1px solid currentColor;opacity:.9}
+.rv-new svg{width:15px;height:15px}
+
+/* ───────────────────────── 画布 × 灵感：同一张网格 ───────────────────────── */
+.fuse-grid{
+  display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));
+}
+.fz-tile{
+  position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;text-align:left;
+  background:var(--h-panel-2);border:1px solid var(--h-line);
+  transition:transform .22s cubic-bezier(.2,.7,.3,1),border-color .18s,box-shadow .22s;
+}
+.fz-tile:hover{
+  transform:translateY(-4px);border-color:var(--h-line-2);
+  box-shadow:0 26px 50px -28px rgba(0,0,0,.98);
+}
+.fz-tile img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .55s cubic-bezier(.2,.7,.3,1),filter .3s;
+}
+.fz-tile:hover img{transform:scale(1.045)}
+.fz-tile.is-empty{display:grid;place-items:center;color:var(--h-ink)}
+.fz-tile.is-empty svg{width:30px;height:30px}
+.fz-tile::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,8,12,.34) 0%,transparent 26%,transparent 44%,rgba(6,8,12,.9) 100%);
+}
+.fz-badge{
+  position:absolute;left:10px;top:10px;z-index:2;height:20px;padding:0 8px;
+  display:inline-flex;align-items:center;gap:5px;border-radius:6px;
+  font-size:10px;letter-spacing:.03em;color:#e6ebf8;
+  background:rgba(6,8,12,.58);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);
+}
+.fz-badge.is-canvas{color:#cfe0ff;border-color:rgba(124,156,255,.5)}
+.fz-badge.is-insp{color:#e6d9ff;border-color:rgba(179,157,255,.45)}
+.fz-cap{
+  position:absolute;left:0;right:0;bottom:0;z-index:2;padding:10px 12px 11px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.fz-title{
+  font-size:12.4px;color:#f2f4fa;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.fz-meta{font-size:10.5px;color:rgba(226,232,246,.62);display:flex;align-items:center;gap:6px}
+.fz-act{
+  margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:#fff;
+  opacity:0;max-height:0;transform:translateY(3px);
+  transition:opacity .18s,transform .18s,max-height .18s;
+}
+.fz-tile:hover .fz-act{opacity:1;max-height:20px;transform:none}
+
+/* 骨架：数据没回来时先占位，避免「空页面闪一下再填满」 */
+.sk{
+  position:relative;overflow:hidden;background:var(--h-wash);
+  border-radius:12px;
+}
+.sk::after{
+  content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,var(--h-wash-2),transparent);
+  animation:sk 1.3s infinite;
+}
+@keyframes sk{to{transform:translateX(100%)}}
+.sk-card{width:268px;height:210px;flex:none;border-radius:var(--h-radius)}
+.sk-tile{aspect-ratio:3/4;border-radius:14px}
+
+/* ─────────────────────────── 灵感来源 ─────────────────────────── */
+.src-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(232px,1fr))}
+.src-pill{
+  display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;
+  background:var(--h-panel);border:1px solid var(--h-line);transition:.16s;text-align:left;
+}
+.src-pill:hover{border-color:rgba(124,156,255,.42);background:rgba(124,156,255,.055);transform:translateY(-1px)}
+/* 文本列必须能被压缩：flex 子项默认 min-width:auto，长来源名会把数字顶出卡片
+   （第一版「davidwu · GPT-Image2 提示词」的 494 就压到边框上，数字还被吃掉一半）。 */
+.src-pill .src-txt{flex:1;min-width:0}
+.src-pill b{font-size:12.4px;font-weight:500;color:var(--text);display:block;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src-pill small{display:block;font-size:10.5px;color:var(--h-mute);margin-top:3px}
+.src-pill em{
+  margin-left:auto;flex:none;font-style:normal;font-size:12px;color:var(--h-dim);
+  font-variant-numeric:tabular-nums;
+}
+.src-mark{
+  width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;
+  background:var(--h-wash);color:var(--h-accent);font-size:11px;font-weight:600;
+}
+.src-pill.is-local .src-mark{color:#ffd39b;background:rgba(255,190,110,.1)}
+
+/* ─────────────────────────── 页脚 ─────────────────────────── */
+.home-foot{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  max-width:1560px;margin:clamp(30px,4vh,46px) auto 0;
+  padding:18px clamp(24px,3.6vw,52px) 34px;
+  border-top:1px solid var(--h-line);
+  font-size:11.5px;color:var(--h-mute);
+}
+.home-foot-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.home-foot .dot{opacity:.5}
+.home-foot-r{margin-left:auto;display:flex;gap:16px}
+.home-foot-r a:hover{color:var(--text)}
+
+/* ══════════════════════════════ 响应式 ══════════════════════════════ */
+@media (max-width:1180px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,.82fr);gap:26px}
+}
+/* 窄屏：画壁从「右半屏」改成「文案下面的一条横带」。
+   试过让它退成整屏背景（opacity .34）——图片的矩形边缘从标题后面透出来，
+   像没加载完的脏块，读字也费劲；直接删掉又只剩字，整页太素。
+   收成 150px 高的横带：还在首屏里，也还看得见「画布 × 灵感」这件事。 */
+@media (max-width:980px){
+  .hero{grid-template-columns:minmax(0,1fr);padding-top:10px}
+  .hero-copy{max-width:none}
+  .hero h1{margin-top:16px}
+  .hero-wall{
+    height:150px;margin-top:24px;border-radius:14px;
+    mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);
+  }
+  .wall-grid{gap:8px}
+  .wall-track{gap:8px;animation-duration:32s}
+  .wall-veil{background:var(--h-veil-sm)}
+}
+@media (max-width:720px){
+  .home-topbar{padding:12px 14px}
+  .home-top-link{display:none}
+  .hero{padding-left:16px;padding-right:16px}
+  .sec{padding-left:16px;padding-right:16px}
+  .home-foot{padding-left:16px;padding-right:16px}
+  .fuse-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .rv-card{width:224px}
+  /* 统计改 2×2：四个数字都在，只是折一行。全塞一行会把「提示词来源」挤没，
+     藏掉又像缺了一块（第一版就只留前两项）。 */
+  .hero-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 0}
+  .hero-stats > div{border-right:0;padding-right:0;margin-right:0}
+  .hero-stats dd{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){
+  .wall-track{animation:none}
+  .hero-eyebrow i{animation:none}
+  .sk::after{animation:none}
+  .rv-card,.fz-tile,.fz-tile img,.rv-cover img{transition:none}
+}

@@ -1,0 +1,822 @@
+/* 画布主题皮肤 · 外挂样式表（补丁层 追加）
+ *
+ * 约束（对着 AGENTS.md R3）：h3-canvas.css 是上游文件，一行不改。
+ * 本表由 canvas-theme.js 在运行时插到 <head> 末尾，靠两点生效：
+ *   1) 加载顺序在 h3-canvas.css 之后 —— 同特异性时后者胜；
+ *   2) 主题规则统一带 html[data-h3-theme="..."] 前缀 —— 特异性再高一档。
+ *
+ * 默认主题 default **一条规则都不写**：它就是"关掉这个功能"的开关，
+ * 皮肤出任何问题，切回原味即可完全回到上游观感。
+ *
+ * 连线可调项全部走 --h3w-* 变量（由 JS 写在 html.style 上）：
+ *   --h3w-c 线色 / --h3w-w 线宽 / --h3w-dash 线型 / --h3w-glow 辉光 / --h3w-active 选中色
+ */
+
+/* ============================ 连线：变量消费 ============================ */
+.h3-wire{
+  stroke:var(--h3w-c, rgba(255,255,255,.22));
+  stroke-width:var(--h3w-w, 1.4px);
+  stroke-dasharray:var(--h3w-dash, none);
+  stroke-linecap:round;
+  filter:var(--h3w-glow, none);
+  opacity:var(--h3w-fade, 1);
+  transition:stroke .18s ease, stroke-width .12s ease, opacity .18s ease;
+}
+/* 选中和悬停的线不受低缩放淡化影响，否则缩略视图里根本点不出关系 */
+.h3-wire.hover{stroke:var(--h3w-c-hover, rgba(255,255,255,.5));opacity:1}
+.h3-wire.active{stroke:var(--h3w-active, var(--h3-accent));opacity:1}
+.h3-wire-dot{
+  fill:var(--h3w-dot-fill, #0a0a0b);
+  stroke:var(--h3w-dot-stroke, rgba(255,255,255,.35));
+}
+/* 流向动画：dasharray 由 JS 保证非空（实线时自动换成 9 13） */
+html[data-h3w-flow="1"] .h3-wire{animation:ctFlow 1.1s linear infinite}
+@keyframes ctFlow{to{stroke-dashoffset:-24}}
+@media (prefers-reduced-motion: reduce){
+  html[data-h3w-flow="1"] .h3-wire{animation:none}
+}
+
+/* ==================== 选中节点连线的「流光」（h3-canvas.js 打类） ====================
+ * .lit  = 与该节点相连的线；.dim = 其余线；.h3-wire-flow = 叠在同一条 d 上的流光虚线。
+ * 尺寸全部走 --wf-* 变量（applyView 按 1/缩放 写成 px），全景视图下也保持屏幕上的粗细，
+ * 否则 20% 缩放下 1.4px 的线只剩 0.28px，等于没亮。
+ */
+.h3-wire{transition:stroke .18s ease, opacity .18s ease}
+.h3-wire.lit{stroke:var(--h3w-lit, rgba(150,190,255,.52));opacity:1;stroke-width:var(--wf-lit-w, 1.35px)}
+.h3-wire.dim{opacity:var(--h3w-dim, .34)}
+/* 流光：短光点在**比主线更细**的轨道上跑。
+   早先是和主线同宽甚至更粗、颜色近纯白、7/34 的长划线——十几条并在一起就成了白毛线团。
+   现在一条合并 path + 3.5/24 的短点，重叠处只是几颗光点。 */
+.h3-wire-flow{
+  fill:none;stroke:var(--h3w-flow-c, #cfe2ff);stroke-width:var(--wf-w, .95px);
+  stroke-linecap:round;stroke-dasharray:var(--wf-a, 3.5px) var(--wf-b, 24px);
+  opacity:.85;pointer-events:none;
+  /* 不给 drop-shadow：SVG 滤镜要逐帧重绘，十几条就把帧率从 59 拖到 41（实测）。
+     亮度靠颜色和线宽顶上去，深色底上一样有"发光"的错觉。 */
+  animation:h3wireflow .9s linear infinite;
+}
+/* 枢纽节点（连几十条线）整体压淡一点，十几条同亮的线会糊成一团光墙 */
+.h3-wire-flow.lite{opacity:.55}
+@keyframes h3wireflow{from{stroke-dashoffset:var(--wf-off, 27.5px)}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){
+  .h3-wire-flow{animation:none;stroke-dasharray:none;opacity:.4}
+}
+
+/* ============ 选中节点的连流光配色（.h3-wire.lit / .h3-wire-flow） ============
+ * 浅底主题换成墨色，否则白线画在白底上等于没画。
+ */
+html[data-h3-theme="paper"]{
+  --h3w-lit:rgba(16,20,32,.52);
+  --h3w-dim:.5;
+  --h3w-flow-c:#2b5ce6;
+}
+html[data-h3-theme="starmap"]{
+  --h3w-lit:rgba(168,238,255,.9);
+  --h3w-dim:.38;
+  --h3w-flow-c:#a8ecff;
+}
+html[data-h3-theme="neon"]{
+  --h3w-lit:rgba(255,140,225,.9);
+  --h3w-dim:.38;
+  --h3w-flow-c:#ff8ae0;
+}
+html[data-h3-theme="blueprint"]{
+  --h3w-lit:rgba(191,228,255,.85);
+  --h3w-dim:.38;
+  --h3w-flow-c:#bfe4ff;
+}
+html[data-h3-theme="amber"]{
+  --h3w-lit:rgba(255,224,168,.85);
+  --h3w-dim:.38;
+  --h3w-flow-c:#ffe0a8;
+}
+
+/* 语义色令牌（基值）：与 shell.css 的同名变量保持一致。
+   画布页不加载 shell.css，但会加载本表——所以这里必须有兜底，
+   否则画布补丁样式里 `var(--tone-ok)` 这类引用会失效（颜色退回继承）。
+   纸白主题在下面的 paper 段里换成深色调。 */
+:root{
+  --tone-ok:#a7f0d2;
+  --tone-info:#cfe0ff;
+  --tone-accent:#8fb6ff;
+  --tone-warn:#f5c97b;
+  --tone-danger:#ffb3b3;
+  --tone-violet:#dcc9ff;
+}
+
+/* ============================ 主题 1 · 原味 ============================ */
+/* 不写规则。留空即上游原样。 */
+
+/* ============================ 主题 2 · 简约（纸白） ============================ */
+html[data-h3-theme="paper"]{
+  --h3-bg:#f2f3f6;
+  --h3-bg-2:#e9ebf0;
+  --h3-card:#ffffff;
+  --h3-card-2:#f6f7fa;
+  --h3-line:rgba(16,20,32,.08);
+  --h3-line-2:rgba(16,20,32,.15);
+  --h3-text:#191c24;
+  --h3-text-2:#535a6b;
+  /* 原 #8a92a4：在纸白底（#e9ebf0）上只有 2.62:1，10px 的分组标题、时长、版本号
+     整片糊成灰雾（用户 2026-11-13 报「换主题后字体显示不清楚」）。改成 #626a7b
+     后同一底上 4.55:1、白卡片上 5.4:1，仍是"次级"的观感，但读得清。 */
+  --h3-text-3:#626a7b;
+  --h3-accent:#3b6dff;
+  --h3-accent-soft:rgba(59,109,255,.13);
+  --h3-pill:#eef0f5;
+  --h3-pill-hi:#e2e6ef;
+  --h3-panel:#ffffff;
+  --h3-danger:#d93b3b;
+  --h3-ok:#12915f;
+  --ct-wash:rgba(16,20,32,.055);
+  color-scheme:light;
+}
+html[data-h3-theme="paper"] .h3-top{background:rgba(255,255,255,.86)}
+html[data-h3-theme="paper"] .h3-board::after{
+  background:radial-gradient(ellipse at 50% 38%,rgba(60,90,160,.055),transparent 60%);
+}
+html[data-h3-theme="paper"] .h3-grid{
+  background-image:radial-gradient(rgba(16,20,32,.22) 1px,transparent 1px);
+  opacity:.45;
+}
+html[data-h3-theme="paper"] .h3-card{
+  box-shadow:0 1px 2px rgba(16,20,32,.05),0 10px 26px -14px rgba(16,20,32,.28);
+}
+html[data-h3-theme="paper"] .h3-node.sel .h3-card{
+  border-color:rgba(59,109,255,.7);
+  box-shadow:0 0 0 1px rgba(59,109,255,.3),0 14px 34px -14px rgba(59,109,255,.42);
+}
+html[data-h3-theme="paper"] .h3-node.running .h3-card{border-color:rgba(59,109,255,.45)}
+html[data-h3-theme="paper"] .h3-media{background:#eef1f6}
+html[data-h3-theme="paper"] .h3-media img,
+html[data-h3-theme="paper"] .h3-media video{background:#e7ebf2}
+/* 生成中的节点：基线 .h3-badge-run 与 cgp 补丁层都写死了深色，纸白主题下
+   整块预览变成黑窟窿，白字/蓝圈浮在上面像加载失败（2026-11-23 用户反馈）。
+   这里只改「生成过程」的两层，出片后的视频/封面样式保持原样。 */
+html[data-h3-theme="paper"] .h3-badge-run{
+  background:rgba(238,241,246,.55);
+  color:var(--h3-text);
+}
+html[data-h3-theme="paper"] .h3-badge-run .h3-spin{
+  border:2px solid rgba(59,109,255,.18);
+  border-top-color:var(--h3-accent);
+}
+html[data-h3-theme="paper"] .h3-badge-run .tc-x{
+  background:rgba(16,20,32,.1);
+  color:var(--h3-text-2);
+}
+html[data-h3-theme="paper"] .h3-badge-run .tc-x:hover{
+  background:rgba(217,59,59,.12);
+  color:var(--h3-danger);
+}
+html[data-h3-theme="paper"] .cgp-layer{background:#eef1f6}
+html[data-h3-theme="paper"] .cgp-bare{
+  background:
+    radial-gradient(circle at 50% 42%, rgba(59,109,255,.1), rgba(238,241,246,0) 62%),
+    #eef1f6;
+}
+html[data-h3-theme="paper"] .cgp-bar{
+  color:var(--h3-text);
+  font-weight:500;
+  background:linear-gradient(to top, rgba(238,241,246,.96), rgba(238,241,246,0));
+}
+/* 运行中把角标抬到遮罩之上：默认它们在深色遮罩下靠白字辨识，纸白遮罩下
+   会整片泛灰；白底深字压在最上层，尺寸/版本信息才读得到。 */
+html[data-h3-theme="paper"] .h3-node.running .h3-tag{
+  z-index:6;
+  background:rgba(255,255,255,.92);
+  color:var(--h3-text-2);
+  border:1px solid var(--h3-line);
+  backdrop-filter:none;
+}
+html[data-h3-theme="paper"] .cgp-bar i{background:var(--h3-accent)}
+html[data-h3-theme="paper"] .cgp-bare::after{color:rgba(25,28,36,.55)}
+html[data-h3-theme="paper"] .h3-panel{
+  box-shadow:0 24px 60px -18px rgba(16,20,32,.3),0 1px 0 rgba(255,255,255,.9) inset;
+}
+html[data-h3-theme="paper"] .h3-ctx{
+  background:#ffffff;
+  box-shadow:0 20px 44px -12px rgba(16,20,32,.28);
+}
+html[data-h3-theme="paper"] .h3-menu,
+html[data-h3-theme="paper"] .h3-fab-menu,
+html[data-h3-theme="paper"] .h3-createmenu{box-shadow:0 20px 44px -14px rgba(16,20,32,.24)}
+html[data-h3-theme="paper"] .h3-panel-prompt{background:#fafbfd;border-color:rgba(16,20,32,.08)}
+html[data-h3-theme="paper"] .h3-opt.on{background:#2b3a66;color:#fff;border-color:rgba(16,20,32,.2)}
+html[data-h3-theme="paper"] .h3-pchip{background:rgba(16,20,32,.05);border-color:rgba(16,20,32,.12)}
+html[data-h3-theme="paper"] .h3-pchip em{color:#3c465c}
+html[data-h3-theme="paper"] .h3-primary{background:#191c24;color:#fff}
+html[data-h3-theme="paper"] .h3-primary:hover{background:#2a2f3d}
+html[data-h3-theme="paper"] .h3-wire-dot{fill:#ffffff;stroke:var(--h3w-dot-stroke,rgba(16,20,32,.4))}
+/* 白色叠加态统一换成深色叠加：否则浅底上 hover 完全没反馈 */
+html[data-h3-theme="paper"] .h3-nav:hover,
+html[data-h3-theme="paper"] .h3-clip:hover,
+html[data-h3-theme="paper"] .h3-icon-btn:hover,
+html[data-h3-theme="paper"] .h3-chip:hover,
+html[data-h3-theme="paper"] .h3-mini:hover,
+html[data-h3-theme="paper"] .h3-tool:hover,
+html[data-h3-theme="paper"] .h3-panel-close:hover,
+html[data-h3-theme="paper"] .h3-ghost:hover,
+html[data-h3-theme="paper"] .h3-menu button:hover,
+html[data-h3-theme="paper"] .h3-ctx-item:hover,
+html[data-h3-theme="paper"] .h3-createmenu button:hover,
+html[data-h3-theme="paper"] .h3-fab-menu button:hover,
+html[data-h3-theme="paper"] .h3-oplog-row:hover{background:var(--ct-wash);color:var(--h3-text)}
+html[data-h3-theme="paper"] .h3-clip.sel{background:rgba(16,20,32,.07)}
+html[data-h3-theme="paper"] .h3-top-center,
+html[data-h3-theme="paper"] .h3-zoom{background:rgba(16,20,32,.035)}
+html[data-h3-theme="paper"] .h3-title:focus{background:rgba(16,20,32,.05)}
+html[data-h3-theme="paper"] .h3-fab-btn{background:#ffffff;box-shadow:0 6px 18px -8px rgba(16,20,32,.3)}
+html[data-h3-theme="paper"] .h3-pill.on{box-shadow:0 0 0 1px rgba(16,20,32,.14) inset}
+html[data-h3-theme="paper"] .h3-slider::-webkit-slider-runnable-track{background:rgba(16,20,32,.14)}
+html[data-h3-theme="paper"] ::-webkit-scrollbar-thumb{background:rgba(16,20,32,.16)}
+html[data-h3-theme="paper"] .h3-side-scroll::-webkit-scrollbar-thumb{background:rgba(16,20,32,.14)}
+
+/* ---------------- 侧栏：纸白下"选中的那一条"是隐形的 ----------------
+ * 上游把选中态文字写死成 #cbdaff（给深底配的浅蓝），纸白上实测对比度
+ *   .h3-nav.on 文字 1.01 : 1、筛选项选中态 1.17 : 1 —— 等于没渲染（2026-11-13 报障）。
+ * 深色主题不动（那里 1.01 的反面正好是对的），只给纸白换一套：
+ *   选中态文字/图标 #1f46c0，压在 accent-soft 蓝底上约 5.6 : 1；
+ *   筛选条底色换成深色叠加，浅底上才看得出"这是一条分段控件"。
+ * 未选中项与分组标题不单独写色，跟着上面的 --h3-text-3 走。
+ */
+html[data-h3-theme="paper"] .h3-nav.on{color:#1f46c0}
+html[data-h3-theme="paper"] .h3-nav.on svg{color:#1f46c0}
+html[data-h3-theme="paper"] .h3-side-filter button{background:rgba(16,20,32,.05);color:#5b6373}
+html[data-h3-theme="paper"] .h3-side-filter button:hover{background:rgba(16,20,32,.09);color:var(--h3-text)}
+html[data-h3-theme="paper"] .h3-side-filter button.on{color:#1f46c0}
+html[data-h3-theme="paper"] .h3-side-nodes .h3-clip-group{box-shadow:0 1px 0 rgba(16,20,32,.06)}
+html[data-h3-theme="paper"] .h3-side-nodes .h3-side-clips::-webkit-scrollbar-thumb{background:rgba(16,20,32,.14)}
+
+/* 节点卡片上的「素材 / 生成」角标：底色是写死在 h3-canvas.js 里的 pastel（#4fc39b /
+ * #6f9dff），那是按深色卡片调的；挪到白卡上只剩 1.8–2.4:1。这里不解自己那层 var，
+ * 直接把「色相保留、明度压深」交给 color-mix —— 支持就压深，不支持就整条声明作废、
+ * 退回上游原样，不会画出更糟的结果。 */
+html[data-h3-theme="paper"] .h3-cat{
+  color:color-mix(in srgb, var(--cat) 60%, #101420);
+  border-color:color-mix(in srgb, var(--cat) 45%, #101420);
+  background:color-mix(in srgb, var(--cat) 12%, #ffffff);
+}
+
+/* ============================ 主题 3 · 星图 ============================ */
+html[data-h3-theme="starmap"]{
+  --h3-bg:#04060f;
+  --h3-bg-2:#060a18;
+  --h3-card:rgba(18,30,52,.96);
+  --h3-card-2:#0b1526;
+  --h3-line:rgba(120,190,255,.14);
+  --h3-line-2:rgba(140,205,255,.24);
+  --h3-text:#e6f1ff;
+  --h3-text-2:#a5bcd9;
+  --h3-text-3:#6b81a4;
+  --h3-accent:#4fd6ff;
+  --h3-accent-soft:rgba(79,214,255,.16);
+  --h3-pill:rgba(28,48,80,.72);
+  --h3-pill-hi:rgba(44,74,120,.88);
+  --h3-panel:rgba(8,14,28,.97);
+  color-scheme:dark;
+}
+html[data-h3-theme="starmap"] .h3-top{
+  background:rgba(4,6,15,.82);
+  border-bottom-color:rgba(120,190,255,.16);
+}
+/* 星尘：跟着画布一起缩放平移，相当于"近处的尘埃"，压得很淡，只在不缩放时看得见颗粒 */
+html[data-h3-theme="starmap"] .h3-grid{
+  background-image:
+    radial-gradient(1.6px 1.6px at 24px 34px,rgba(255,255,255,.85),transparent 100%),
+    radial-gradient(1.1px 1.1px at 152px 108px,rgba(190,225,255,.7),transparent 100%),
+    radial-gradient(1px 1px at 286px 52px,rgba(255,255,255,.5),transparent 100%),
+    radial-gradient(1.4px 1.4px at 96px 226px,rgba(200,232,255,.65),transparent 100%),
+    radial-gradient(1px 1px at 214px 188px,rgba(255,255,255,.42),transparent 100%),
+    radial-gradient(1.9px 1.9px at 330px 262px,rgba(255,242,214,.7),transparent 100%),
+    radial-gradient(1.2px 1.2px at 62px 118px,rgba(160,220,255,.55),transparent 100%),
+    radial-gradient(1px 1px at 250px 314px,rgba(255,255,255,.38),transparent 100%);
+  background-size:372px 348px;
+  background-position:0 0;
+  opacity:.72;
+}
+/* 真正的星空在 .h3-board::before 上 —— 它是视口层，不随 world 缩放。
+   上一版把星点全放在 .h3-grid 里，画面缩到 20% 时那些 1px 的星全被缩成亚像素，
+   等于没有。这里换成"星空不动、内容在上面漂"，也是星图该有的感觉。
+   注意不能设 background-color：底色交给 --h3-bg，否则这层不透明会把下面盖掉。 */
+html[data-h3-theme="starmap"] .h3-board::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    /* 亮星：一点点实心 + 一圈散开的光晕 */
+    radial-gradient(3.6px 3.6px at 14% 24%,rgba(255,255,255,.95),rgba(150,215,255,.4) 40%,transparent 74%),
+    radial-gradient(2.8px 2.8px at 72% 16%,rgba(255,252,242,.9),rgba(210,225,255,.32) 42%,transparent 76%),
+    radial-gradient(2.2px 2.2px at 41% 68%,rgba(255,255,255,.8),rgba(160,220,255,.3) 44%,transparent 78%),
+    radial-gradient(3.1px 3.1px at 88% 57%,rgba(226,240,255,.88),rgba(140,190,255,.32) 40%,transparent 74%),
+    radial-gradient(1.9px 1.9px at 27% 82%,rgba(255,255,255,.75),rgba(170,225,255,.26) 46%,transparent 80%),
+    radial-gradient(2.4px 2.4px at 58% 35%,rgba(255,255,255,.7),rgba(150,210,255,.24) 44%,transparent 78%),
+    radial-gradient(1.7px 1.7px at 6% 52%,rgba(255,246,228,.72),transparent 100%),
+    radial-gradient(1.7px 1.7px at 93% 8%,rgba(255,255,255,.6),transparent 100%),
+    /* 细碎星：平铺一层小点（固定视口，不随缩放），跟上面几颗亮星凑出密度 */
+    radial-gradient(1.1px 1.1px at 26px 44px,rgba(255,255,255,.5),transparent),
+    radial-gradient(.9px .9px at 132px 96px,rgba(198,224,255,.42),transparent),
+    radial-gradient(1.2px 1.2px at 218px 26px,rgba(255,255,255,.46),transparent),
+    radial-gradient(.9px .9px at 64px 148px,rgba(255,246,230,.4),transparent),
+    radial-gradient(1px 1px at 286px 132px,rgba(210,235,255,.38),transparent),
+    radial-gradient(.8px .8px at 176px 186px,rgba(255,255,255,.34),transparent),
+    radial-gradient(1.1px 1.1px at 246px 210px,rgba(190,222,255,.36),transparent),
+    radial-gradient(.8px .8px at 102px 240px,rgba(255,255,255,.3),transparent),
+    /* 星云 */
+    radial-gradient(ellipse 62% 46% at 21% 14%,rgba(64,104,255,.2),transparent 66%),
+    radial-gradient(ellipse 54% 42% at 79% 79%,rgba(168,80,255,.16),transparent 70%),
+    radial-gradient(ellipse 44% 32% at 56% 44%,rgba(52,190,255,.1),transparent 74%),
+    /* 银河：一道很斜的淡带，给背景一点方向感 */
+    linear-gradient(152deg,transparent 32%,rgba(96,150,255,.045) 45%,rgba(170,205,255,.075) 52%,rgba(96,150,255,.04) 59%,transparent 72%);
+  /* 跟上面的层一一对应：8 颗亮星是固定落点（auto），8 个细碎星要平铺，
+     星云和银河铺满。顺序错位会让星点铺成一整片，改这几行前先数层数。 */
+  background-size:auto,auto,auto,auto,auto,auto,auto,auto,
+                  320px 288px,320px 288px,320px 288px,320px 288px,
+                  320px 288px,320px 288px,320px 288px,320px 288px,
+                  auto,auto,auto,auto;
+}
+html[data-h3-theme="starmap"] .h3-board::after{
+  background:radial-gradient(ellipse at 50% 38%,rgba(120,190,255,.07),transparent 62%);
+}
+/* 卡片跟背景之间要拉开层次：底色浅一档 + 顶部一道内高光，
+   外发光只给 selected 用 —— 上一版每张卡都带 40px 的蓝光晕，
+   几十张挤在一起就成了一片蓝雾，节点边界反而消失。 */
+html[data-h3-theme="starmap"] .h3-card{
+  border-color:rgba(112,192,255,.24);
+  box-shadow:0 1px 0 rgba(150,215,255,.06) inset,0 14px 32px -22px rgba(0,10,30,.95);
+  backdrop-filter:blur(2px);
+}
+html[data-h3-theme="starmap"] .h3-node:hover .h3-card{border-color:rgba(150,220,255,.4)}
+html[data-h3-theme="starmap"] .h3-node.sel .h3-card{
+  border-color:rgba(79,214,255,.75);
+  box-shadow:0 0 0 1px rgba(79,214,255,.45),0 0 34px -6px rgba(79,214,255,.5),0 20px 46px -18px rgba(0,120,220,.7);
+}
+html[data-h3-theme="starmap"] .h3-node.running .h3-card{border-color:rgba(79,214,255,.5)}
+html[data-h3-theme="starmap"] .h3-media{background:#050b18}
+html[data-h3-theme="starmap"] .h3-media img,
+html[data-h3-theme="starmap"] .h3-media video{background:#050b18}
+html[data-h3-theme="starmap"] .h3-panel{
+  box-shadow:0 28px 70px rgba(0,10,30,.75),0 0 0 1px rgba(90,190,255,.08) inset;
+  backdrop-filter:blur(16px);
+}
+html[data-h3-theme="starmap"] .h3-ctx{background:#0a1224;box-shadow:0 22px 52px rgba(0,8,26,.8)}
+html[data-h3-theme="starmap"] .h3-fab-btn{
+  background:rgba(20,40,70,.85);border-color:rgba(120,205,255,.3);
+  box-shadow:0 0 18px -4px rgba(79,214,255,.45);
+}
+/* 端口做成一颗小星：线是暗的，落在节点上的点反而是亮的，整体读起来像星座 */
+html[data-h3-theme="starmap"] .h3-wire-dot{
+  fill:rgba(168,238,255,.92);
+  stroke:rgba(90,196,255,.4);
+  stroke-width:1.4;
+}
+html[data-h3-theme="starmap"] .h3-logo{
+  background:linear-gradient(150deg,#2a6cff,#4fd6ff);
+  box-shadow:0 4px 18px rgba(79,214,255,.4);
+}
+
+/* ============================ 主题 4 · 霓虹（炫酷） ============================ */
+html[data-h3-theme="neon"]{
+  --h3-bg:#07030f;
+  --h3-bg-2:#0b0518;
+  --h3-card:rgba(23,11,38,.9);
+  --h3-card-2:#0d0619;
+  --h3-line:rgba(200,90,255,.18);
+  --h3-line-2:rgba(160,220,255,.3);
+  --h3-text:#f4ecff;
+  --h3-text-2:#c0a8e6;
+  --h3-text-3:#7d63a8;
+  --h3-accent:#c15bff;
+  --h3-accent-soft:rgba(193,91,255,.18);
+  --h3-pill:rgba(52,20,80,.7);
+  --h3-pill-hi:rgba(80,32,120,.9);
+  --h3-panel:rgba(14,6,26,.97);
+  color-scheme:dark;
+}
+html[data-h3-theme="neon"] .h3-top{background:rgba(7,3,15,.84);border-bottom-color:rgba(193,91,255,.2)}
+html[data-h3-theme="neon"] .h3-grid{
+  background-image:radial-gradient(rgba(255,120,235,.16) 1px,transparent 1px);
+  opacity:.8;
+}
+html[data-h3-theme="neon"] .h3-board::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 58% 44% at 16% 12%,rgba(193,91,255,.26),transparent 66%),
+    radial-gradient(ellipse 52% 40% at 84% 82%,rgba(0,225,255,.2),transparent 68%),
+    radial-gradient(ellipse 44% 34% at 50% 50%,rgba(255,60,180,.1),transparent 72%);
+}
+html[data-h3-theme="neon"] .h3-board::after{
+  background:radial-gradient(ellipse at 50% 38%,rgba(193,91,255,.1),transparent 60%);
+}
+html[data-h3-theme="neon"] .h3-card{
+  border-color:rgba(193,91,255,.32);
+  box-shadow:0 0 0 1px rgba(0,225,255,.1),0 12px 36px -14px rgba(193,91,255,.55);
+}
+html[data-h3-theme="neon"] .h3-node:hover .h3-card{border-color:rgba(0,225,255,.5)}
+html[data-h3-theme="neon"] .h3-node.sel .h3-card{
+  border-color:rgba(255,90,210,.85);
+  box-shadow:0 0 0 1px rgba(255,90,210,.5),0 0 38px -6px rgba(193,91,255,.7),0 0 22px -8px rgba(0,225,255,.6);
+}
+html[data-h3-theme="neon"] .h3-node.running .h3-card{border-color:rgba(255,90,210,.5)}
+html[data-h3-theme="neon"] .h3-media{background:#0a0414}
+html[data-h3-theme="neon"] .h3-panel{
+  box-shadow:0 28px 70px rgba(20,0,40,.8),0 0 0 1px rgba(193,91,255,.12) inset;
+  backdrop-filter:blur(16px);
+}
+html[data-h3-theme="neon"] .h3-ctx{background:#120722;box-shadow:0 22px 52px rgba(20,0,40,.85)}
+html[data-h3-theme="neon"] .h3-fab-btn{
+  background:rgba(50,18,80,.9);border-color:rgba(255,90,210,.4);
+  box-shadow:0 0 20px -4px rgba(193,91,255,.6);
+}
+html[data-h3-theme="neon"] .h3-logo{
+  background:linear-gradient(150deg,#ff3ca8,#7b5bff);
+  box-shadow:0 4px 20px rgba(255,60,168,.5);
+}
+html[data-h3-theme="neon"] .h3-wire-dot{fill:#0a0414;stroke:var(--h3w-dot-stroke,#ff5bd0)}
+
+/* ============================ 主题 5 · 蓝图 ============================ */
+html[data-h3-theme="blueprint"]{
+  --h3-bg:#07182b;
+  --h3-bg-2:#061422;
+  --h3-card:rgba(12,38,62,.88);
+  --h3-card-2:#081a2c;
+  --h3-line:rgba(150,200,255,.16);
+  --h3-line-2:rgba(160,210,255,.28);
+  --h3-text:#e8f4ff;
+  --h3-text-2:#a0c2e0;
+  --h3-text-3:#66879f;
+  --h3-accent:#7fc4ff;
+  --h3-accent-soft:rgba(127,196,255,.16);
+  --h3-pill:rgba(16,52,84,.7);
+  --h3-pill-hi:rgba(26,74,116,.9);
+  --h3-panel:rgba(7,24,43,.97);
+  color-scheme:dark;
+}
+html[data-h3-theme="blueprint"] .h3-top{background:rgba(7,24,43,.86);border-bottom-color:rgba(150,200,255,.2)}
+/* 蓝图不用点阵，改用工程网格线 */
+html[data-h3-theme="blueprint"] .h3-grid{
+  background-image:
+    linear-gradient(rgba(150,200,255,.09) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(150,200,255,.09) 1px,transparent 1px);
+  background-size:26px 26px;
+  opacity:1;
+}
+html[data-h3-theme="blueprint"] .h3-board::after{
+  background:radial-gradient(ellipse at 50% 40%,rgba(127,196,255,.07),transparent 62%);
+}
+html[data-h3-theme="blueprint"] .h3-card{
+  border-color:rgba(160,210,255,.22);
+  box-shadow:0 12px 32px -16px rgba(0,20,40,.9),0 0 0 1px rgba(127,196,255,.06);
+}
+html[data-h3-theme="blueprint"] .h3-node:hover .h3-card{border-color:rgba(160,215,255,.45)}
+html[data-h3-theme="blueprint"] .h3-node.sel .h3-card{
+  border-color:rgba(127,196,255,.8);
+  box-shadow:0 0 0 1px rgba(127,196,255,.4),0 18px 44px -18px rgba(0,60,120,.85);
+}
+html[data-h3-theme="blueprint"] .h3-media{background:#05121f}
+html[data-h3-theme="blueprint"] .h3-logo{background:linear-gradient(150deg,#2a7cc0,#7fc4ff)}
+html[data-h3-theme="blueprint"] .h3-wire-dot{fill:#07182b;stroke:var(--h3w-dot-stroke,#7fc4ff)}
+
+/* ============================ 主题 6 · 暖金 ============================ */
+html[data-h3-theme="amber"]{
+  --h3-bg:#120e09;
+  --h3-bg-2:#16110b;
+  --h3-card:rgba(33,26,18,.94);
+  --h3-card-2:#1a140d;
+  --h3-line:rgba(240,200,140,.13);
+  --h3-line-2:rgba(240,200,140,.24);
+  --h3-text:#f7eede;
+  --h3-text-2:#c9b291;
+  --h3-text-3:#8e7a5f;
+  --h3-accent:#e5b96a;
+  --h3-accent-soft:rgba(229,185,106,.16);
+  --h3-pill:rgba(52,41,26,.72);
+  --h3-pill-hi:rgba(78,61,38,.9);
+  --h3-panel:rgba(22,17,11,.97);
+  color-scheme:dark;
+}
+html[data-h3-theme="amber"] .h3-top{background:rgba(18,14,9,.85);border-bottom-color:rgba(240,200,140,.16)}
+html[data-h3-theme="amber"] .h3-grid{
+  background-image:radial-gradient(rgba(240,200,140,.11) 1px,transparent 1px);
+  opacity:.7;
+}
+html[data-h3-theme="amber"] .h3-board::before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 56% 42% at 78% 14%,rgba(255,170,70,.14),transparent 68%),
+    radial-gradient(ellipse 50% 38% at 18% 82%,rgba(200,80,40,.1),transparent 70%);
+}
+html[data-h3-theme="amber"] .h3-board::after{
+  background:radial-gradient(ellipse at 50% 38%,rgba(255,200,130,.06),transparent 60%);
+}
+html[data-h3-theme="amber"] .h3-card{
+  border-color:rgba(240,200,140,.18);
+  box-shadow:0 12px 32px -16px rgba(0,0,0,.75),0 0 0 1px rgba(229,185,106,.06);
+}
+html[data-h3-theme="amber"] .h3-node:hover .h3-card{border-color:rgba(240,205,150,.4)}
+html[data-h3-theme="amber"] .h3-node.sel .h3-card{
+  border-color:rgba(229,185,106,.8);
+  box-shadow:0 0 0 1px rgba(229,185,106,.4),0 18px 44px -18px rgba(180,110,30,.7);
+}
+html[data-h3-theme="amber"] .h3-media{background:#100c08}
+html[data-h3-theme="amber"] .h3-logo{background:linear-gradient(150deg,#e5b96a,#c9762f)}
+html[data-h3-theme="amber"] .h3-wire-dot{fill:#120e09;stroke:var(--h3w-dot-stroke,#e5b96a)}
+
+/* ============================ 设置面板 ============================ */
+.ct-fab{
+  width:30px;height:30px;display:grid;place-items:center;border-radius:9px;
+  color:var(--h3-text-2);transition:.15s;
+}
+.ct-fab:hover{background:rgba(255,255,255,.07);color:var(--h3-text)}
+html[data-h3-theme="paper"] .ct-fab:hover{background:rgba(16,20,32,.06);color:var(--h3-text)}
+.ct-fab svg{width:16px;height:16px}
+/* 主题按钮的按下态：面板开着的时候按钮自己要看得出来 */
+.ct-fab.on{color:var(--h3-accent);background:var(--h3-accent-soft)}
+html[data-h3-theme="paper"] .ct-fab.on{background:rgba(59,109,255,.12);color:#2b5ce6}
+
+.ct-panel{
+  position:fixed;z-index:135;width:336px;
+  background:var(--h3-panel);border:1px solid var(--h3-line-2);border-radius:14px;
+  box-shadow:0 26px 64px rgba(0,0,0,.55);
+  padding:0;overflow:hidden;
+  animation:h3PanelIn .13s cubic-bezier(.2,.8,.3,1);
+  font-size:12.5px;color:var(--h3-text);
+  backdrop-filter:blur(18px);
+}
+html[data-h3-theme="paper"] .ct-panel{box-shadow:0 24px 56px -18px rgba(16,20,32,.32)}
+.ct-panel[hidden]{display:none}
+.ct-head{
+  display:flex;align-items:center;gap:8px;padding:11px 12px;
+  border-bottom:1px solid var(--h3-line);
+}
+.ct-head b{font-size:13px;font-weight:600;letter-spacing:.2px}
+.ct-head em{font-style:normal;font-size:11px;color:var(--h3-text-3)}
+.ct-x{margin-left:auto;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--h3-text-3)}
+.ct-x:hover{background:var(--h3-pill);color:var(--h3-text)}
+.ct-body{padding:10px 12px 4px;max-height:min(74vh,620px);overflow-y:auto}
+.ct-body::-webkit-scrollbar{width:4px}
+.ct-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:4px}
+
+.ct-sec{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--h3-text-3);margin:12px 0 7px}
+.ct-sec:first-child{margin-top:2px}
+
+/* 主题卡：两列 */
+.ct-themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ct-tcard{
+  position:relative;display:flex;flex-direction:column;gap:5px;
+  padding:7px;border-radius:9px;border:1px solid var(--h3-line);
+  background:var(--h3-card-2);cursor:pointer;text-align:left;transition:.14s;
+}
+.ct-tcard:hover{border-color:var(--h3-line-2)}
+.ct-tcard.on{border-color:var(--h3-accent);box-shadow:0 0 0 1px var(--h3-accent) inset}
+.ct-swatch{height:26px;border-radius:6px;border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden}
+.ct-swatch i{position:absolute;left:6px;right:6px;height:1.5px;top:50%;transform:translateY(-50%);border-radius:2px}
+.ct-swatch u{position:absolute;width:5px;height:5px;border-radius:50%;left:6px;top:50%;transform:translateY(-50%)}
+.ct-swatch s{position:absolute;width:5px;height:5px;border-radius:50%;right:6px;top:50%;transform:translateY(-50%)}
+.ct-tname{display:flex;align-items:baseline;gap:5px;font-size:12px;font-weight:500}
+.ct-tname em{font-style:normal;font-size:10px;color:var(--h3-text-3);font-weight:400}
+.ct-tcard.on .ct-tname::after{content:'✓';margin-left:auto;color:var(--h3-accent);font-size:11px}
+
+/* 行 */
+.ct-row{display:flex;align-items:center;gap:9px;min-height:30px;padding:2px 0}
+.ct-row > label{width:44px;flex:none;color:var(--h3-text-2);font-size:11.5px}
+.ct-row .ct-fill{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.ct-val{width:38px;flex:none;text-align:right;color:var(--h3-text-3);font-size:11px;font-variant-numeric:tabular-nums}
+
+/* 分段控件 */
+.ct-seg{display:flex;gap:2px;padding:2px;border-radius:8px;background:var(--h3-pill);flex:1}
+.ct-seg button{flex:1;height:22px;border-radius:6px;font-size:11.5px;color:var(--h3-text-2);transition:.12s}
+.ct-seg button:hover{color:var(--h3-text)}
+.ct-seg button.on{background:var(--h3-pill-hi);color:var(--h3-text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+
+/* 色板 */
+.ct-swatches{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ct-sw{
+  width:19px;height:19px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+  cursor:pointer;position:relative;transition:.12s;
+}
+.ct-sw:hover{transform:scale(1.12)}
+.ct-sw.on{box-shadow:0 0 0 2px var(--h3-bg),0 0 0 3.5px currentColor}
+.ct-sw.auto{display:grid;place-items:center;background:var(--h3-pill);color:var(--h3-text-2);font-size:9px}
+.ct-color{
+  width:22px;height:19px;padding:0;border:1px solid var(--h3-line-2);border-radius:5px;
+  background:transparent;cursor:pointer;
+}
+
+/* 滑块 */
+.ct-range{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:none;cursor:pointer}
+.ct-range::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:rgba(255,255,255,.18)}
+html[data-h3-theme="paper"] .ct-range::-webkit-slider-runnable-track{background:rgba(16,20,32,.16)}
+.ct-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:11px;height:11px;margin-top:-4px;
+  border-radius:50%;background:var(--h3-text);border:0;box-shadow:0 1px 3px rgba(0,0,0,.4);
+}
+
+/* 开关 */
+.ct-switch{
+  width:34px;height:19px;border-radius:999px;background:var(--h3-pill);
+  border:1px solid var(--h3-line-2);position:relative;transition:.16s;flex:none;
+}
+.ct-switch::after{
+  content:'';position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;
+  background:var(--h3-text-3);transition:.16s;
+}
+.ct-switch.on{background:var(--h3-accent-soft);border-color:var(--h3-accent)}
+.ct-switch.on::after{left:17px;background:var(--h3-accent)}
+
+.ct-foot{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;
+  border-top:1px solid var(--h3-line);background:rgba(255,255,255,.015);
+}
+html[data-h3-theme="paper"] .ct-foot{background:rgba(16,20,32,.02)}
+.ct-reset{font-size:11.5px;color:var(--h3-text-3);padding:4px 6px;border-radius:6px}
+.ct-reset:hover{color:var(--h3-danger);background:var(--h3-pill)}
+.ct-done{
+  margin-left:auto;height:27px;padding:0 14px;border-radius:7px;
+  background:var(--h3-text);color:var(--h3-bg);font-size:12px;font-weight:600;
+}
+html[data-h3-theme="paper"] .ct-done{background:#191c24;color:#fff}
+
+/* 音频节点里是浏览器原生 <audio controls>，深色底下一排灰条很碍眼。
+   color-scheme 已经把它翻成深色了，这里再压一点存在感 —— 它毕竟还是要点播放的，
+   不能拿掉。 */
+html[data-h3-theme]:not([data-h3-theme="default"]) .h3-media audio{opacity:.82}
+
+/* ==================== 全景视图去噪（#board.h3-far，由 applyView 打类） ====================
+ * 缩到 34% 以下时，卡片上 10px 的标题、16:9 角标、分辨率、播放条都会被压成 2–3px 高的白点，
+ * 一整片卡片看过去就是一片白色雪花 —— 既读不出信息，又比画面本身更抢眼。
+ * 这里只把这几层"淡出"（opacity，不改 display），卡片高度和排版一点不动。
+ * 阈值和 JS 里 applyView 的 0.34 是一对，改一处必须改另一处；别上调，
+ * 十来张卡的小画布默认就落在 35–40%，会上调成"标题突然消失"。
+ */
+#board.h3-far .h3-node-head b,
+#board.h3-far .h3-node-head .h3-cat,
+#board.h3-far .h3-node-head .h3-info,
+#board.h3-far .h3-node-head-actions,
+#board.h3-far .h3-tag,
+#board.h3-far .h3-playbar,
+#board.h3-far .h3-resize,
+#board.h3-far .h3-scrub{opacity:0 !important;pointer-events:none}
+/* 提示词卡的正文同理：整段白字缩成一片灰白噪点 */
+#board.h3-far .h3-node-text{color:transparent}
+/* 卡片描边也跟着收一点，几百个亮框同样会糊成一堵墙 */
+#board.h3-far .h3-card{box-shadow:none}
+
+/* ==================== 告警色：别用纯红怼在暗底上 ====================
+ * #ff5c5c 在深色小字号上色差太大，一眼过去只剩那一小块红，比内容本身还抢戏。
+ * 换成低饱和的珊瑚色，可读性和警示感都在，但不刺眼。
+ * --h3-warn 是 canvas-themes.css 补的变量（h3-canvas.css 是上游文件，不动）。
+ */
+:root{--h3-warn:#e08a6b}
+html[data-h3-theme="paper"]{--h3-warn:#b25a2e}
+html[data-h3-theme="starmap"]{--h3-warn:#ffb08a}
+html[data-h3-theme="neon"]{--h3-warn:#ff9bb0}
+html[data-h3-theme="ink"]{--h3-warn:#e0a07a}
+html[data-h3-theme="gold"]{--h3-warn:#e8b878}
+
+/* ==================== 闪动节奏：慢下来，别用"闪"来表达状态 ====================
+ * 这两条和配色无关，是纯粹的时间参数，所以 default 主题也照改（原味该是安静的）。
+ * h3pulse：列表里"生成中"的红点原本 1.1s 从满亮跑到 25%，几个任务同时跑就是一片心慌的闪；
+ *          拉到 1.7s、最低只到 35%，同样能看出在跑，但不催人。
+ * h3Flash：提示词框报错时整块背景闪红（rgba(255,92,92,.14)）；换成珊瑚色、只闪一次更轻。
+ */
+.h3-clip.run i{animation-duration:1.7s}
+@keyframes h3pulse{0%,100%{opacity:.9}50%{opacity:.35}}
+#promptBox.h3-flash{animation-duration:1.15s}
+@keyframes h3Flash{0%,100%{background:none}28%,58%{background:rgba(224,138,107,.11)}}
+
+/* ==================== 生成按钮：白得收敛一点 ====================
+ * .h3-run 是面板底栏的主 CTA（白底黑箭头），纯 #e9e9ee 贴在深面板上像一颗灯珠，
+ * 一眼过去只剩它。降一点亮度和对比，仍然是最容易找到的那个按钮。
+ * 浅底主题（paper）保持上游的深色按钮，不动。
+ */
+html:not([data-h3-theme="paper"]) .h3-run{background:rgba(233,233,238,.86)}
+html:not([data-h3-theme="paper"]) .h3-run:hover{background:rgba(248,248,252,.96)}
+
+/* ==================== 全景视图里把连线也压下去 ====================
+ * 15% 缩放看 153 个节点、353 条线，线本身会连成一片灰雾，把画面盖住了。
+ * 只压"没被选中"的普通线（.lit/.active/.hover 保持原样），结构还看得见，
+ * 但不再抢画面的戏。放大回 34% 以上立即恢复。
+ */
+#board.h3-far .h3-wire:not(.lit):not(.active):not(.hover){opacity:.5}
+#board.h3-far .h3-wire.dim{opacity:.26}
+
+/* ==================== 站点外壳：与画布共用同一套主题（2026-11-14） ====================
+ * 8 个自建页由 site-theme.js 注入本表，画布页由 canvas-theme.js 注入同一份。
+ * shell.css 用 --bg/--card/...，画布皮肤用 --h3-*；这里只做一次变量映射，
+ * 不复制 6 套色板 —— 一处切换，9 个页面一起换，不会再出现「主页一套、画布另一套」。
+ * 原味（default）不写规则：自建页保持原有深色外壳，一个像素都不动。
+ */
+html[data-h3-theme="paper"],
+html[data-h3-theme="starmap"],
+html[data-h3-theme="neon"],
+html[data-h3-theme="blueprint"],
+html[data-h3-theme="amber"]{
+  --bg:var(--h3-bg);
+  --bg2:var(--h3-bg-2);
+  --card:var(--h3-card);
+  --card2:var(--h3-card-2);
+  --line:var(--h3-line);
+  --line2:var(--h3-line-2);
+  --text:var(--h3-text);
+  --text2:var(--h3-text-2);
+  --text3:var(--h3-text-3);
+  --accent:var(--h3-accent);
+  --accent-soft:var(--h3-accent-soft);
+  --pill:var(--h3-pill);
+  --pill-hi:var(--h3-pill-hi);
+  --danger:var(--h3-danger,#ff5c5c);
+  --ok:var(--h3-ok,#41d19a);
+  --st-wash:var(--ct-wash,rgba(255,255,255,.055));
+  --st-on-accent:var(--h3-text);
+  --st-on-primary:var(--h3-bg);
+  --st-topbar:var(--h3-bg);
+  --st-thumb:rgba(255,255,255,.16);
+}
+html[data-h3-theme="paper"]{
+  --st-wash:rgba(16,20,32,.055);
+  --st-on-accent:#1f46c0;
+  --st-shadow:rgba(16,20,32,.2);
+  --st-overlay:rgba(16,20,32,.32);
+  --st-thumb:rgba(16,20,32,.18);
+  /* 语义色的浅底版本：亮色字（#cfe0ff 这类）压在纸白卡片上只有 1.3:1，
+     等于没显示；这里统一换成同色系的深色调，背景那几条半透明淡色底不用动。
+     对比度实测：#0d7a52 5.0:1 / #1f46c0 6.5:1 / #8a5a06 4.6:1 /
+     #b02424 5.8:1 / #5b2ea6 7.0:1（底为 #f6f7fa）。 */
+  --tone-ok:#0d7a52;
+  --tone-info:#1f46c0;
+  --tone-accent:#1f46c0;
+  --tone-warn:#8a5a06;
+  --tone-danger:#b02424;
+  --tone-violet:#5b2ea6;
+}
+
+/* 页面级 CSS 里还留着一批「深底专用」的写死色（#cbdaff / #cfe0ff 之类）。
+   只在纸白这一套浅底主题里压回深色，带 html[data-h3-theme="paper"] 前缀，
+   深色主题一律不受影响；选择器只列带文字的选中态 / 徽标，不碰画布页的 .h3-*。 */
+html[data-h3-theme="paper"] .manual-bar b,
+html[data-h3-theme="paper"] .tree-item.on,
+html[data-h3-theme="paper"] .tag-pill.on,
+html[data-h3-theme="paper"] .usage-node .role,
+html[data-h3-theme="paper"] .ap-tab.on,
+html[data-h3-theme="paper"] .ap-flag.builtin,
+html[data-h3-theme="paper"] .ap-badge.builtin,
+html[data-h3-theme="paper"] .ap-btn.primary,
+html[data-h3-theme="paper"] .we-seg button.on,
+html[data-h3-theme="paper"] .we-tabs button.on,
+html[data-h3-theme="paper"] .we-subtabs button.on,
+html[data-h3-theme="paper"] .we-table .layer.standard,
+html[data-h3-theme="paper"] .we-nd-tag.open,
+html[data-h3-theme="paper"] .we-link-hint,
+html[data-h3-theme="paper"] .we-note code,
+html[data-h3-theme="paper"] .we-howto code,
+html[data-h3-theme="paper"] .we-table td.mono,
+html[data-h3-theme="paper"] .we-table td code,
+html[data-h3-theme="paper"] .pp-chip.on,
+html[data-h3-theme="paper"] .pp-tabs button.on,
+html[data-h3-theme="paper"] .pp-card-row[data-mode="open"] .pp-card-name,
+html[data-h3-theme="paper"] .wgv-bar button.on{color:#1f46c0}
+
+/* 这几块是深色大面，浅底主题下会变成突兀的黑方块 */
+html[data-h3-theme="paper"] .asset-thumb{background:#eef1f6}
+html[data-h3-theme="paper"] .asset-thumb .placeholder{color:#8b93a5}
+html[data-h3-theme="paper"] .card-cover{background:linear-gradient(145deg,#e7eaf1,#dfe3ec)}
+html[data-h3-theme="paper"] .card-cover svg{color:#9aa3b5}
+
+/* ==================== 首页跟随主题（2026-11-23） ====================
+ * home.css 自带一套深底 --h-* 令牌（原味默认值，一个像素不改）。这里把非原味
+ * 主题映射到同一套 --h3-* 色板：选择器必须带 .home-shell —— html 上定义的变量
+ * 会被 .home-shell 上的同名自有定义挡住，只写 html[attr] 等于没写。
+ * 画壁上的白字胶囊 / 暗角是压在图片上的，深浅主题都可读，刻意不映射。
+ */
+html[data-h3-theme="paper"] .home-shell,
+html[data-h3-theme="starmap"] .home-shell,
+html[data-h3-theme="neon"] .home-shell,
+html[data-h3-theme="blueprint"] .home-shell,
+html[data-h3-theme="amber"] .home-shell{
+  --h-panel:var(--h3-card);
+  --h-panel-2:var(--h3-card-2);
+  --h-line:var(--h3-line);
+  --h-line-2:var(--h3-line-2);
+  --h-dim:var(--h3-text-2);
+  --h-mute:var(--h3-text-3);
+  --h-accent:var(--h3-accent);
+  --h-bg:var(--h3-bg);
+  --h-cover:var(--h3-card-2);
+  --h-wash:var(--ct-wash,var(--st-wash));
+  --h-wash-2:var(--h3-pill-hi);
+  --h-side:var(--h3-bg);
+  --h-topbar:var(--h3-bg);
+}
+/* 纸白专属：网格线 / 空态占位 / 光晕 / 画壁暗角 / 标题渐变在白底上都要翻深色，
+   否则白字压白底等于没写。 */
+html[data-h3-theme="paper"] .home-shell{
+  --h-grid:rgba(16,20,32,.035);
+  --h-ink:rgba(16,20,32,.22);
+  --h-glow-1:rgba(59,109,255,.12);
+  --h-glow-2:rgba(150,110,255,.07);
+  --h-veil:
+    radial-gradient(58% 46% at 22% 22%,rgba(59,109,255,.10),transparent 70%),
+    radial-gradient(64% 58% at 100% 0%,rgba(242,243,246,.5),transparent 62%),
+    linear-gradient(to right,rgba(242,243,246,.55),transparent 34%);
+  --h-veil-sm:linear-gradient(to bottom,rgba(242,243,246,.1),rgba(242,243,246,.5));
+  --h-title-grad:linear-gradient(96deg,#191c24 4%,#1f46c0 46%,#5b2ea6 88%);
+}

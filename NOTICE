@@ -1,0 +1,72 @@
+NOTICE · 版权与第三方组件归属
+================================
+
+听音
+Copyright 2026 storyboard-canvas-lite contributors
+
+本产品包含由 storyboard-canvas-lite contributors 开发的软件，
+按 Apache License 2.0 授权，许可全文见同目录 `LICENSE`。
+
+本文件只放归属声明，不放许可条件。核心 / 示例的分层授权、第三方依赖许可、
+商用与商标口径、贡献规则，见 `LICENSING.md`。
+
+--------------------------------------------------------------------
+第三方组件
+--------------------------------------------------------------------
+
+分两种分发形态，别混着读：
+
+**① 源码分发**——下面这些组件由使用者在本机 `pip install`，仓库里不含其代码：
+
+  python-multipart   Apache License 2.0
+                     Copyright (c) 2012 Andrew Dunham
+                     本仓库只经 FastAPI 的表单解析路径间接使用，未改动其源码；
+                     Apache 2.0 第 4(d) 条要求的归属声明在此保留。
+
+  fastapi            MIT
+  uvicorn            BSD-3-Clause
+  pillow             MIT-CMU (HPND)
+  httpx              BSD-3-Clause
+  mcp                MIT（官方 MCP Python SDK）
+  pytest             MIT（仅测试，不进运行时）
+
+传递依赖（starlette、anyio、h11、pydantic 等）以安装时的包元数据为准。
+
+**①b 源码内嵌的第三方代码**——以下代码随本仓库分发，不属于上述依赖：
+
+  app/h3_lint.py     MIT License
+                     Copyright (c) 2026 H3 Short-Drama Director contributors
+                     本仓库将其规则集移植为模块，去掉了原脚本的命令行入口与文件读写，
+                     新增了平台调用入口 `lint_text()`。许可全文：
+
+                     Permission is hereby granted, free of charge, to any person
+                     obtaining a copy of this software and associated documentation
+                     files (the "Software"), to deal in the Software without
+                     restriction, including without limitation the rights to use,
+                     copy, modify, merge, publish, distribute, sublicense, and/or
+                     sell copies of the Software, and to permit persons to whom the
+                     Software is furnished to do so, subject to the following
+                     conditions:
+
+                     The above copyright notice and this permission notice shall be
+                     included in all copies or substantial portions of the Software.
+
+                     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+                     EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+                     OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+                     NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+                     HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+                     WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+                     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+                     OTHER DEALINGS IN THE SOFTWARE.
+
+
+**② 二进制分发**——Windows 安装包里确实带着别人的代码，此时上面这段「不随仓库分发」
+的解释就不再适用了：PyInstaller 把 Python 依赖打进 `resources\backend\_internal`，
+Rust 把两百多个 crate 静态链接进 `libtvs-desktop.exe`，WebView2 引导器与 VC++ 运行库
+也随包提供。Apache 2.0 第 4 条、MIT/BSD/Zlib/Unicode 的保留声明义务，全部由随包附带的
+`resources\legal\THIRD-PARTY-LICENSES.txt` 履行（约 390 KB，逐条列出组件、版本、
+许可标识与许可全文，由 `scripts/third_party_notices.py` 从构建环境生成）。
+安装后该文件在 `<安装目录>\resources\legal\`。
+
+本项目与上述组件的维护者无隶属、代理或背书关系，也不对其可用性与费用负责。

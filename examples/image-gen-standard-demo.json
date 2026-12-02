@@ -1,0 +1,46 @@
+{
+  "_note": "image-gen-standard/v1 的 demo 应用契约。展示「所有生图工作流默认适配」的目标形态：用户只见比例/分辨率/数量三组胶囊 + 汇总行；画质固定标准档，不声明 quality；派生尺寸字段由 panel.hidden 收口。导入后与画布节点共用同一套胶囊 UI。",
+  "id": "demo/image-gen-standard",
+  "label": "标准生图（Demo）",
+  "short": "标准生图",
+  "kind": "image",
+  "note": "演示标准模式：比例 / 分辨率(1K·2K·4K) / 数量(1·2·4)，画质固定标准档不显示。",
+  "description": "image-gen-standard/v1 最小参照样例。导入后应用页只渲染三组胶囊与一行汇总；比例+分辨率查 param_standard.json 的 matrix 合成 WxH 写入 resolution，后端展开成节点尺寸；数量走 batch_size，多图结果网格展示。",
+  "tags": ["Demo", "文生图", "标准模式"],
+  "capabilities": {
+    "ref_slots": {"image": 0},
+    "image_standard": true
+  },
+  "params": {
+    "prompt": {
+      "label": "提示词",
+      "type": "text",
+      "hint": "描述你要生成的画面"
+    },
+    "resolution": {
+      "label": "画面尺寸",
+      "type": "select",
+      "default": "1024x1024",
+      "hint": "1K / 2K / 4K 是标准计费档位；比例 × 分辨率决定输出宽高",
+      "options": []
+    },
+    "batch_size": {
+      "label": "生成数量",
+      "type": "select",
+      "default": 1,
+      "options": [1, 2, 4],
+      "hint": "一次生成 1 / 2 / 4 张，结果区网格展示"
+    }
+  },
+  "panel": {
+    "hidden": ["width", "height", "aspect_ratio", "megapixels", "seed", "steps", "cfg"],
+    "groups": []
+  },
+  "standard_mode": {
+    "schema": "image-gen-standard/v1",
+    "expose": ["ratio", "resolution", "count"],
+    "hide": ["quality"],
+    "quality_fixed": "standard",
+    "summary_format": "{ratio} · {resolution} · {count}张"
+  }
+}

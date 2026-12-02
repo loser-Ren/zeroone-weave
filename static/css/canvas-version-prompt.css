@@ -1,0 +1,129 @@
+/* canvas-version-prompt.css —— 版本历史「文」弹窗：效果图在上、提示词在下（可复制 / 可复用）
+   只追加 .cvp-* 类，底色与圆角沿用 h3-canvas.css 的变量（AGENTS.md R3：不动基线）。 */
+
+.h3-modal.cvp-modal { padding: 24px; }
+
+.cvp-card {
+  width: min(880px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--h3-panel);
+  border: 1px solid var(--h3-line-2);
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+}
+
+.cvp-head { display: flex; align-items: center; gap: 10px; flex: none; }
+.cvp-head h3 {
+  margin: 0;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cvp-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+
+.cvp-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--h3-pill);
+  border: 1px solid var(--h3-line-2);
+  color: var(--h3-text-2);
+}
+.cvp-btn:hover { background: var(--h3-pill-hi); color: #fff; }
+.cvp-btn:disabled { opacity: .4; cursor: default; }
+.cvp-btn.primary { background: var(--h3-accent); border-color: transparent; color: #fff; }
+.cvp-btn.primary:hover { filter: brightness(1.08); }
+.cvp-btn.primary:disabled { background: var(--h3-pill); color: var(--h3-text-3); }
+
+.cvp-x {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--h3-text-3);
+  cursor: pointer;
+}
+.cvp-x:hover { background: rgba(255, 255, 255, .07); color: var(--h3-text); }
+.cvp-x svg { width: 13px; height: 13px; }
+
+/* 上图：默认装进 46vh，点一下放大（容器出滚动条），再点收回 */
+.cvp-media {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--h3-line-2);
+  border-radius: 10px;
+}
+.cvp-media img {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.cvp-media video { display: block; max-width: 100%; max-height: 46vh; background: #000; }
+.cvp-media audio { width: min(480px, 90%); margin: 18px 0; }
+.cvp-media.zoomed { overflow: auto; place-items: start center; }
+.cvp-media.zoomed img { max-height: none; cursor: zoom-out; }
+
+.cvp-meta {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--h3-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 下图：提示词原文，保留换行、可选中；内容长了在框内滚动，不顶开弹窗 */
+.cvp-prompt {
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 96px;
+  max-height: 26vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--h3-text-2);
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--h3-line-2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: inherit;
+}
+.cvp-prompt.empty { color: var(--h3-text-3); }
+
+.cvp-foot { flex: none; font-size: 11.5px; color: var(--h3-text-3); }
+
+/* 自己带的轻提示（上游 toast 未导出） */
+.cvp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  transform: translate(-50%, 8px);
+  z-index: 140;
+  max-width: 70vw;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(28, 28, 33, .95);
+  border: 1px solid var(--h3-line-2);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.cvp-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.cvp-toast.bad { border-color: rgba(255, 92, 92, .5); color: #ffd7d7; }

@@ -1,0 +1,16 @@
+{
+  "label": "文生图 · 插件示例",
+  "output_kind": "image",
+  "inputs": ["prompt", "negative_prompt", "orientation", "aspect_ratio",
+             "resolution", "seed", "ref_image", "lora"],
+  "loras": [
+    {"name": "默认", "strength": 0},
+    {"name": "胶片质感", "strength": 0.7}
+  ],
+  "params": {
+    "steps": {"type": "number", "label": "采样步数", "default": 20,
+              "min": 1, "max": 60, "step": 1},
+    "cfg_scale": {"type": "number", "label": "提示词权重", "default": 7,
+                  "min": 1, "max": 20, "step": 0.5}
+  }
+}

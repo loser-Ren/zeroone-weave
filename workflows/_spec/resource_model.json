@@ -1,0 +1,731 @@
+{
+  "format": "storyboard-resource-model",
+  "version": 1,
+  "note": "画布资源模型：每个节点是一个资源。基类定义槽位（资源「有什么」），子类把槽位映射到真实字段（资源「从哪读」），模式由输入事实推导（有参考图=编辑），自定义节点用 runtime 声明怎么调（不注入代码）。",
+  "conventions": {
+    "storage": "节点在画布 JSON 里是扁平对象（存量契约，不改）：字段直接放顶层。声明 storage=params 的类型允许把参数收进 node.params，避免与基类字段撞名。",
+    "slot_roles": {
+      "identity": "身份：id / type / label",
+      "geometry": "几何：x / y / w / h / z",
+      "param": "用户可调参数，由节点类型的 fields 声明",
+      "input": "上游连进来的实参，运行期计算，不落盘",
+      "output": "产物；媒体类资源是版本池 + 最终版指针",
+      "state": "运行态：running / error / attempts",
+      "provenance": "谁生成的：模型、工作流、参数快照、时间",
+      "relation": "与其他资源的关系：上游引用、派生子节点"
+    },
+    "mode_order": "modes 数组有序，从上往下第一个满足 when 的即为当前模式；最后一项应当是 when={} 的兜底。",
+    "when_syntax": "when 的每个键都要同时满足（AND）。值可以是字面量（相等），也可以是 {gte|lte|eq|in|exists} 之一。仅支持这几个比较符，前后端各实现一份不会漂。",
+    "facts_keys": [
+      "refs.images / refs.videos / refs.audios / refs.total：上游连线带来的素材数",
+      "own.versions：节点自己已有的版本数",
+      "model.id / model.modes：当前选中的模型与它声明的能力标签",
+      "params.<key>：参数是否为空（exists）或取值",
+      "mode：选完模式后回填，只给 conflicts 用"
+    ]
+  },
+  "classes": [
+    {
+      "id": "resource",
+      "label": "资源（基类）",
+      "inherit": null,
+      "abstract": true,
+      "note": "所有节点共用：身份、位置、参数容器、运行态、产物通道、来源。子类只需声明「这些槽位从哪个字段读」。",
+      "slots": {
+        "id": {
+          "role": "identity",
+          "field": "id",
+          "type": "text",
+          "required": true
+        },
+        "type": {
+          "role": "identity",
+          "field": "type",
+          "type": "text",
+          "required": true
+        },
+        "label": {
+          "role": "identity",
+          "field": "label",
+          "type": "text"
+        },
+        "position": {
+          "role": "geometry",
+          "field": "x",
+          "type": "number",
+          "required": true
+        },
+        "position.y": {
+          "role": "geometry",
+          "field": "y",
+          "type": "number",
+          "required": true
+        },
+        "size": {
+          "role": "geometry",
+          "field": "cardW",
+          "type": "number"
+        },
+        "layer": {
+          "role": "geometry",
+          "field": "z",
+          "type": "int"
+        },
+        "params": {
+          "role": "param",
+          "field": "params",
+          "type": "json"
+        },
+        "state": {
+          "role": "state",
+          "field": "runState",
+          "type": "json"
+        },
+        "error": {
+          "role": "state",
+          "field": "runError",
+          "type": "text"
+        },
+        "provenance": {
+          "role": "provenance",
+          "field": "provenance",
+          "type": "json"
+        }
+      },
+      "modes": [
+        {
+          "id": "static",
+          "label": "静态资源",
+          "when": {},
+          "produces": [],
+          "requires": []
+        }
+      ],
+      "invariants": [
+        "未在类型声明里出现的字段一律原样保留，不裁剪、不重排。",
+        "inputs 与 outputs 是语义槽位：子类决定它们落到哪个字段，基类不预设。"
+      ]
+    },
+    {
+      "id": "media",
+      "label": "媒体资源",
+      "inherit": "resource",
+      "abstract": true,
+      "note": "图片 / 视频 / 音频共用：版本池 + 最终版指针。历史上各类型的字段名不同（images / segments / history），子类负责映射，调用方只认槽位。",
+      "slots": {
+        "versions": {
+          "role": "output",
+          "field": "images",
+          "type": "media",
+          "multiple": true
+        },
+        "final": {
+          "role": "output",
+          "field": "finalUrl",
+          "type": "media"
+        },
+        "refs": {
+          "role": "input",
+          "field": "",
+          "type": "json",
+          "computed": true
+        }
+      },
+      "modes": [],
+      "invariants": [
+        "卡片显示与下游连线只认 final；versions 是历史，不参与对外引用。",
+        "final 为空但 versions 非空时，resolve 报 conflict=final_missing（warn）。"
+      ]
+    },
+    {
+      "id": "text",
+      "label": "文本资源",
+      "inherit": "resource",
+      "produces": [
+        "text"
+      ],
+      "consumes": [
+        "text"
+      ],
+      "slots": {
+        "body": {
+          "role": "output",
+          "field": "prompt",
+          "type": "text"
+        },
+        "segments": {
+          "role": "output",
+          "field": "segments",
+          "type": "json",
+          "multiple": true
+        }
+      },
+      "modes": [
+        {
+          "id": "static",
+          "label": "文本",
+          "when": {},
+          "produces": [
+            "text"
+          ],
+          "requires": []
+        }
+      ],
+      "invariants": [
+        "文本资源不产生生成任务；它是提示词的手写来源。"
+      ]
+    },
+    {
+      "id": "image",
+      "label": "图片资源",
+      "inherit": "media",
+      "produces": [
+        "image"
+      ],
+      "consumes": [
+        "image",
+        "video"
+      ],
+      "tools": {
+        "field": "imageModel",
+        "alternate": [
+          "customModel"
+        ],
+        "label": "图片模型",
+        "catalog": "gen",
+        "kinds": [
+          "image"
+        ],
+        "note": "imageModel 存的是前端短名（krea2），目录 id 是 img/krea2-t2i，两者靠 gen_catalog 的 aliases 对齐；customModel 走目录 id。"
+      },
+      "slots": {
+        "versions": {
+          "role": "output",
+          "field": "images",
+          "type": "media",
+          "multiple": true
+        },
+        "final": {
+          "role": "output",
+          "field": "finalUrl",
+          "type": "media"
+        },
+        "prompt": {
+          "role": "param",
+          "field": "prompt",
+          "type": "textarea"
+        },
+        "model": {
+          "role": "param",
+          "field": "imageModel",
+          "type": "model"
+        },
+        "custom_model": {
+          "role": "param",
+          "field": "customModel",
+          "type": "model"
+        },
+        "aspect": {
+          "role": "param",
+          "field": "aspectRatio",
+          "type": "aspect"
+        },
+        "count": {
+          "role": "param",
+          "field": "imgCount",
+          "type": "int"
+        }
+      },
+      "modes": [
+        {
+          "id": "asset",
+          "label": "素材",
+          "when": {
+            "model.exists": false
+          },
+          "produces": [
+            "image"
+          ],
+          "note": "没绑模型就是纯素材位：上传、粘贴、拖入都落这里，不触发生成。",
+          "requires": []
+        },
+        {
+          "id": "edit",
+          "label": "图片编辑",
+          "when": {
+            "refs.images": {
+              "gte": 1
+            }
+          },
+          "requires": [
+            "refs.ready.images",
+            "params.prompt"
+          ],
+          "needs_model_modes": [
+            "edit",
+            "i2i"
+          ],
+          "hint": "{refs.images} 张参考图",
+          "produces": [
+            "image"
+          ]
+        },
+        {
+          "id": "t2i",
+          "label": "文生图",
+          "when": {},
+          "requires": [
+            "params.prompt"
+          ],
+          "needs_model_modes": [
+            "t2i",
+            "text"
+          ],
+          "produces": [
+            "image"
+          ]
+        }
+      ],
+      "conflicts": [
+        {
+          "code": "refs_ignored",
+          "level": "warn",
+          "when": {
+            "refs.total": {
+              "gte": 1
+            },
+            "mode": "t2i"
+          },
+          "message": "当前模型只做文生图，{refs.total} 个上游素材不会参与生成；想用参考图请换成编辑类模型"
+        },
+        {
+          "code": "refs_required",
+          "level": "error",
+          "when": {
+            "mode": "edit",
+            "refs.images": {
+              "eq": 0
+            }
+          },
+          "message": "{mode_label} 需要至少一张底图：连一条上游图片，或把节点自己的最终版作为底图"
+        }
+      ],
+      "invariants": [
+        "edit 的底图取「上游第 1 张 → 节点自己 final」的顺序，与基线 runImage 一致。",
+        "mode 不落盘：同一份画布换模型或改连线，模式跟着变，避免存下与事实不符的标记。"
+      ]
+    },
+    {
+      "id": "video",
+      "label": "视频资源",
+      "inherit": "media",
+      "produces": [
+        "video"
+      ],
+      "consumes": [
+        "image",
+        "video",
+        "audio",
+        "text"
+      ],
+      "tools": {
+        "field": "workflow",
+        "alternate": [
+          "customModel"
+        ],
+        "label": "视频工作流",
+        "catalog": "gen",
+        "kinds": [
+          "video-h3",
+          "video-generic"
+        ],
+        "note": "workflow 存工作流文件名（canvas/WF-13-*.json），按目录条目的 workflow 反查；customModel 存目录 id。"
+      },
+      "slots": {
+        "versions": {
+          "role": "output",
+          "field": "segments",
+          "type": "json",
+          "multiple": true
+        },
+        "final": {
+          "role": "output",
+          "field": "result",
+          "type": "media"
+        },
+        "prompt": {
+          "role": "param",
+          "field": "prompt",
+          "type": "textarea"
+        },
+        "workflow": {
+          "role": "param",
+          "field": "workflow",
+          "type": "model"
+        },
+        "aspect": {
+          "role": "param",
+          "field": "aspectRatio",
+          "type": "aspect"
+        },
+        "duration": {
+          "role": "param",
+          "field": "duration",
+          "type": "number"
+        }
+      },
+      "modes": [
+        {
+          "id": "ref2v",
+          "label": "参考生视频",
+          "when": {
+            "refs.total": {
+              "gte": 2
+            }
+          },
+          "requires": [
+            "refs.ready.images",
+            "params.prompt"
+          ],
+          "needs_model_modes": [
+            "i2v",
+            "ref2v",
+            "general"
+          ],
+          "hint": "{refs.total} 个参考素材",
+          "produces": [
+            "video"
+          ]
+        },
+        {
+          "id": "i2v",
+          "label": "图生视频",
+          "when": {
+            "refs.images": {
+              "gte": 1
+            }
+          },
+          "requires": [
+            "refs.ready.images",
+            "params.prompt"
+          ],
+          "needs_model_modes": [
+            "i2v",
+            "i2v-lipsync"
+          ],
+          "hint": "首帧来自上游图片",
+          "produces": [
+            "video"
+          ]
+        },
+        {
+          "id": "lipsync",
+          "label": "对口型",
+          "when": {
+            "refs.audios": {
+              "gte": 1
+            },
+            "model.modes": {
+              "in": [
+                "lipsync",
+                "i2v-lipsync"
+              ]
+            }
+          },
+          "requires": [
+            "refs.ready.audios",
+            "refs.ready.images"
+          ],
+          "needs_model_modes": [
+            "lipsync",
+            "i2v-lipsync"
+          ],
+          "produces": [
+            "video"
+          ]
+        },
+        {
+          "id": "t2v",
+          "label": "文生视频",
+          "when": {},
+          "requires": [
+            "params.prompt"
+          ],
+          "needs_model_modes": [
+            "t2v",
+            "text"
+          ],
+          "produces": [
+            "video"
+          ]
+        }
+      ],
+      "conflicts": [
+        {
+          "code": "refs_ignored",
+          "level": "warn",
+          "when": {
+            "refs.total": {
+              "gte": 1
+            },
+            "mode": "t2v"
+          },
+          "message": "当前模型只做文生视频，{refs.total} 个上游素材不会参与生成"
+        },
+        {
+          "code": "lipsync_needs_audio",
+          "level": "warn",
+          "when": {
+            "model.modes": {
+              "in": [
+                "lipsync",
+                "i2v-lipsync"
+              ]
+            },
+            "refs.audios": {
+              "eq": 0
+            }
+          },
+          "message": "所选模型支持对口型，但没接音频；会按图生视频执行"
+        }
+      ],
+      "invariants": [
+        "视频的 versions 是 segments（每段自带 prompt/result），不是扁平数组；调用方用槽位读，别假设形状。",
+        "duration 与帧数换算由 h3FramePlan 负责，资源层只管值，不管取整规则。"
+      ]
+    },
+    {
+      "id": "audio",
+      "label": "音频资源",
+      "inherit": "media",
+      "produces": [
+        "audio"
+      ],
+      "consumes": [
+        "audio",
+        "text"
+      ],
+      "tools": {
+        "field": "voiceModel",
+        "alternate": [
+          "workflow",
+          "customModel"
+        ],
+        "label": "音色模型",
+        "catalog": "gen",
+        "kinds": [
+          "audio"
+        ],
+        "note": "voiceModel 是声明里的首选字段，但画布里的音频节点实际把工作流文件名写在 workflow 上，所以两个字段都要认。"
+      },
+      "slots": {
+        "versions": {
+          "role": "output",
+          "field": "history",
+          "type": "json",
+          "multiple": true
+        },
+        "final": {
+          "role": "output",
+          "field": "result",
+          "type": "media"
+        },
+        "prompt": {
+          "role": "param",
+          "field": "prompt",
+          "type": "textarea"
+        },
+        "model": {
+          "role": "param",
+          "field": "voiceModel",
+          "type": "model"
+        }
+      },
+      "modes": [
+        {
+          "id": "clone",
+          "label": "音色克隆",
+          "when": {
+            "refs.audios": {
+              "gte": 1
+            }
+          },
+          "requires": [
+            "refs.ready.audios",
+            "params.prompt"
+          ],
+          "produces": [
+            "audio"
+          ],
+          "needs_model_modes": [
+            "clone",
+            "tts"
+          ]
+        },
+        {
+          "id": "tts",
+          "label": "文本转语音",
+          "when": {},
+          "requires": [
+            "params.prompt"
+          ],
+          "produces": [
+            "audio"
+          ],
+          "needs_model_modes": [
+            "tts"
+          ]
+        }
+      ],
+      "conflicts": [],
+      "invariants": [
+        "音频资源的 versions 是 history（含多版试听），final 单独存。"
+      ]
+    },
+    {
+      "id": "output",
+      "label": "汇总资源",
+      "inherit": "resource",
+      "produces": [],
+      "consumes": [
+        "image",
+        "video",
+        "audio"
+      ],
+      "slots": {
+        "items": {
+          "role": "output",
+          "field": "images",
+          "type": "media",
+          "multiple": true
+        },
+        "name": {
+          "role": "param",
+          "field": "name",
+          "type": "text"
+        }
+      },
+      "modes": [
+        {
+          "id": "collect",
+          "label": "汇总",
+          "when": {},
+          "produces": [],
+          "requires": []
+        }
+      ],
+      "invariants": [
+        "汇总资源不生成、不产出端口；它只把上游产物收进一个可命名的集合。"
+      ]
+    },
+    {
+      "id": "custom",
+      "label": "自定义资源",
+      "inherit": "media",
+      "open": true,
+      "note": "第三方节点（ComfyUI / 外部 API / 插件）都继承这一支：语义上仍是媒体资源，界面与调用方式由类型声明描述，不执行任何随包代码。",
+      "tools": {
+        "field": "tool",
+        "alternate": [
+          "customModel"
+        ],
+        "label": "运行器",
+        "catalog": "runtime",
+        "kinds": [],
+        "note": "自定义节点的工具由 runtime.driver 决定（comfyui 用 workflow，http 用 endpoint，plugin 用插件页），不查生成目录。"
+      },
+      "slots": {
+        "versions": {
+          "role": "output",
+          "field": "outputs",
+          "type": "json",
+          "multiple": true
+        },
+        "final": {
+          "role": "output",
+          "field": "lastOutput",
+          "type": "media"
+        }
+      },
+      "modes": [
+        {
+          "id": "invoke",
+          "label": "自定义",
+          "when": {},
+          "requires": [
+            "runtime"
+          ],
+          "produces": [
+            "image",
+            "video",
+            "audio",
+            "text"
+          ],
+          "note": "具体模式由类型声明自己给，这里只是兜底。"
+        }
+      ],
+      "ui_contract": {
+        "sections": "分组的字段清单：[{title, fields:[字段key], note}]；空则表示按 fields 顺序自动分组。",
+        "controls": "控件类型来自字段的 type（text/textarea/number/int/bool/select/media/model/aspect/json），不允许自定义 HTML。",
+        "frame": "确实需要任意界面时填 ui.frame=\"plugin://<appid>/<page>\"，由插件宿主用 iframe 加载，画布只留占位卡片。",
+        "max_sections": 8,
+        "max_fields_per_section": 16
+      },
+      "runtime_contract": {
+        "driver": [
+          "comfyui",
+          "http",
+          "plugin"
+        ],
+        "required": [
+          "driver"
+        ],
+        "comfyui": {
+          "workflow": "包内相对路径，必须是仓库 workflows/ 下已存在的 JSON（安装时校验存在性）",
+          "bind": "参数 → 工作流节点输入的映射：{\"params.strength\": {\"node\":\"12\",\"input\":\"strength\"}}",
+          "outputs": "工作流节点 → 资源槽位：{\"node\":\"9\",\"kind\":\"image\",\"slot\":\"versions\"}"
+        },
+        "http": {
+          "endpoint": "http(s) 地址，不允许内网回环以外的协议",
+          "method": [
+            "POST"
+          ],
+          "bind": "参数 → 请求体字段：{\"params.prompt\": {\"body\":\"prompt\"}}",
+          "outputs": "响应体 → 资源槽位：{\"json\":\"data.images[0]\",\"kind\":\"image\"}"
+        },
+        "plugin": {
+          "handler": "插件 id + 处理函数名，由插件宿主进程执行，超时截图由宿主统一管"
+        },
+        "limits": {
+          "max_bindings": 48,
+          "timeout_s": [
+            10,
+            3600
+          ]
+        }
+      },
+      "invariants": [
+        "自定义资源只声明「怎么调」，不携带可执行脚本；代码要么在 ComfyUI 工作流里，要么在插件宿主里。",
+        "runtime 的 bind 键必须是已声明字段或 refs/params 槽位，键不存在即校验失败（防止静默丢参数）。",
+        "安装/导入时只校验契约，不解析、不执行 workflow 内容；workspace 的可执行性由执行器负责。"
+      ]
+    }
+  ],
+  "drivers": {
+    "comfyui": {
+      "label": "本地 ComfyUI",
+      "exec": "app/tasks.py",
+      "retry": true
+    },
+    "http": {
+      "label": "外部 HTTP API",
+      "exec": "app/external_api.py",
+      "retry": false
+    },
+    "plugin": {
+      "label": "插件宿主",
+      "exec": "app/plugin_tasks.py",
+      "retry": true
+    }
+  }
+}

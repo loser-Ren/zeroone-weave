@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>ComfyUI · 本机设置</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/app-nav.css">
+<link rel="stylesheet" href="/static/css/comfy-simple.css">
+<!-- 执行端卡片用的是 ch-* 一套（与 /channels 同一份组件、同一份样式） -->
+<link rel="stylesheet" href="/static/css/channels.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">ComfyUI · 本机设置</div>
+      </div>
+    </div>
+    <div class="side-scroll" id="appNav"></div>
+    <div class="side-foot">
+      <div class="side-meta"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>ComfyUI</h1>
+      <span class="count" id="csCount">读取中…</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" type="button" data-act="refresh">重新检测</button>
+    </header>
+
+    <div class="cs-body">
+      <div class="cs-intro">
+        <div>
+          <h2>本机 ComfyUI 只管这三件事。</h2>
+          <p>执行端（连的是哪台 / 有哪些工作流 / 显存够不够）全在这一页：地址、节点、Token
+            就地增删改，不再单开一页；精细参数收在下面的「高级」里。</p>
+        </div>
+        <div class="cs-stat">
+          <div><b id="csStatNodes">—</b><span>ComfyUI 节点</span></div>
+          <div><b id="csStatWf">—</b><span>已导入工作流</span></div>
+          <div><b id="csStatVram">—</b><span>显存空闲</span></div>
+        </div>
+      </div>
+
+      <section class="cs-sec" id="csServer">
+        <div class="cs-sec-head">
+          <div><h3>执行端</h3><p>任务往哪台机器发 · 一组 ComfyUI 节点自动分发到最闲的一台</p></div>
+          <button class="btn ghost" type="button" data-act="test">测试默认执行端</button>
+        </div>
+        <div class="cs-row"><span class="cs-key">默认</span><b id="csServerName">读取中…</b><span class="cs-badge" id="csServerState">未检测</span></div>
+        <div class="cs-row"><span class="cs-key">地址</span><code id="csServerUrl">—</code></div>
+
+        <!-- 新节点默认渠道（2026-11-28 用户口径）：属于「执行端」这一段，紧挨「默认」那行。
+             本页唯一允许落盘的设置项；渠道下拉复用下面执行端组件回调里已有的 channels，
+             不另发接口；策略值存同源 localStorage，与画布补丁层读同一把 key。 -->
+        <div class="cs-ncp-wrap" id="csNewNodeChannel">
+          <div class="cs-ncp-title">新节点默认渠道<span>画布新建节点按这里挑执行渠道，只影响之后新建的节点</span></div>
+          <div class="cs-ncp">
+            <label class="cs-ncp-opt"><input type="radio" name="ncpMode" value="random" id="ncpRandom" checked>
+              <div><b>随机可用</b><span>从在线执行端里挑最闲的一台；默认那台离线也照跑。</span></div></label>
+            <label class="cs-ncp-opt"><input type="radio" name="ncpMode" value="fixed" id="ncpFixed">
+              <div><b>指定渠道</b><span>钉在下面选的渠道上，之后仍可在节点上单独改。</span></div></label>
+            <div class="cs-ncp-pick" id="ncpPick" hidden>
+              <label for="ncpChannel">固定使用</label>
+              <select id="ncpChannel"></select>
+            </div>
+          </div>
+          <p class="cs-ncp-hint" id="ncpHint">读取渠道中…</p>
+        </div><!-- /csNewNodeChannel -->
+
+        <!-- 执行端管理（列表 / 新建 / 编辑 / 测试 / 释放显存 / 设默认 / 生成并发）
+             与 /channels 是同一个组件，这里只给一个挂载点（AGENTS 9.5）。 -->
+        <div class="cs-pool" id="csPool"></div>
+      </section>
+
+      <section class="cs-sec" id="csWorkflows">
+        <div class="cs-sec-head">
+          <div><h3>工作流</h3><p>导入与参数编排在「工作流互通」，这里只看数量与状态</p></div>
+          <a class="btn ghost" href="/workflow-exchange?direction=import&amp;from=apps" target="_blank" rel="noopener" data-import-open>导入工作流</a>
+        </div>
+        <div class="cs-wf-list" id="csWfList"><span class="cs-empty">读取中…</span></div>
+      </section>
+
+      <section class="cs-sec" id="csMemory">
+        <div class="cs-sec-head">
+          <div><h3>显存与缓存</h3><p>只读读数可以随时刷；释放是整台服务级操作</p></div>
+          <button class="btn ghost" type="button" data-act="free">释放显存（仅卸模型）</button>
+        </div>
+        <div class="cs-row"><span class="cs-key">占用</span><b id="csMemText">—</b><span class="cs-badge" id="csMemState">未读数</span></div>
+        <div class="cs-bar"><i id="csMemBar"></i></div>
+      </section>
+
+      <details class="cs-sec cs-advanced" id="csAdvanced">
+        <summary>高级 · 精细参数与其余接入</summary>
+        <div class="cs-links">
+          <a href="/plugin-roots" target="_blank" rel="noopener">高级调参：权重、调度、四档超时</a>
+          <a href="/workflow-exchange" target="_blank" rel="noopener">工作流互通：导入、契约、参数面板</a>
+          <a href="/model-providers" target="_blank" rel="noopener">模型接入：厂商、模型、协议</a>
+          <!-- 渠道插件是后台能力：本机 ComfyUI 已内置，平时不需要配。
+               入口只留在这里，想装别的执行端（ZIP）时找得到（AGENTS 9.4）。 -->
+          <a href="/plugins" target="_blank" rel="noopener">渠道插件：ZIP 导入、启停、检查连接</a>
+        </div>
+        <p class="cs-note">执行端已经收在上面那段，不再单开页；其余页面改完回来点「重新检测」即可。</p>
+      </details>
+    </div>
+  </main>
+</div>
+
+<div class="cs-toast" id="csToast" hidden></div>
+<script src="/static/js/app-nav.js"></script>
+<script src="/static/js/exec-pool.js"></script>
+<script src="/static/js/comfy-simple.js"></script>
+<!-- 全局导入弹窗：本页常被设置弹窗以 iframe ?embed=1 嵌入，组件会挂到顶层窗口 -->
+<script src="/static/js/import-simple.js"></script>
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

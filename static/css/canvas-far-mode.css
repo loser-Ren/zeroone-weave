@@ -1,0 +1,160 @@
+/* 大画布 / 远景态适配（配套 static/js/canvas-far-mode.js）
+ *
+ * 背景（2026-11-08 真浏览器实测，161 节点 / 356 连线，view.s=0.1）：
+ *   上游 applyView() 在缩放 < 0.34 时给 #board 打 .h3-far，此时一张节点卡只有 33×25px。
+ *   但追加组件的浮层全是 fixed 固定尺寸、不随画布缩放：
+ *     · .nd-dock 640×214 压在画布中央 —— 点一个节点后「采样命中节点」243 → 161，
+ *       浮层独占 200 个采样点；同时把滚轮缩放（view.s 不动）与拖拽平移
+ *       （view.x/y 不动）一并吃掉，视觉上就是「鼠标点上去节点都没有了」。
+ *     · + 号 22px / 44px 热区、工具条 163×34 比节点卡还大，hover 必误触。
+ *
+ * 本表只在 html[data-h3-far="1"]（由 JS 同步上游 #board.h3-far）下生效：
+ *   正常缩放时 dock 仍是「节点正下方固定 640×120」，与前几轮的产品约定完全一致。
+ *   不修改 h3-canvas.css / canvas-themes.css 的任何一行。
+ */
+
+/* 1. 提示词框：远景态紧凑化。
+      第十六轮改口径「框跟节点走」（2026-11-08 截图实证：节点在左上、框被钉在
+      底部中央，隔半个屏幕够不着）——dock 的 place() 现在按「节点 bbox 是否与
+      视口相交」分流：
+        · 相交 → 加 .nd-far-near：只压尺寸（420 宽 + 60 高文本区），位置不抢，
+          框贴节点正下方；紧凑是为了不挡 33×25 的节点群，不是要挪走；
+        · 不相交 → 加 .nd-far-dock：底部停靠兜底（左侧列表跳转等节点不在
+          视口的瞬间），本块的 .nd-far-dock 规则用 !important 接管 inline style。
+      十轮的「停靠底部」只对后者生效，不再一刀切。 */
+html[data-h3-far="1"] .nd-dock {
+  width: 420px;
+  transform-origin: center top;
+  scale: .88;
+  padding: 8px 10px 6px;
+  gap: 5px;
+}
+html[data-h3-far="1"] .nd-dock.nd-far-near {
+  transform: none;
+}
+/* 节点不在视口：底部停靠（place() 不写 inline，位置全交给这里） */
+html[data-h3-far="1"] .nd-dock.nd-far-dock {
+  left: 50% !important;
+  top: auto !important;
+  bottom: 12px !important;
+  transform: translateX(-50%) scale(.88);
+  transform-origin: bottom center;
+}
+html[data-h3-far="1"] .nd-prompt {
+  height: 60px;
+  min-height: 60px;
+  max-height: 60px;
+  padding: 6px 9px;
+}
+html[data-h3-far="1"] .nd-refstrip {
+  max-height: 30px;
+  overflow: hidden;
+}
+html[data-h3-far="1"] .nd-foot { padding-top: 0; }
+/* 远景态 dock 只有 420 宽：工具行右侧留给标题的空间不到 100px，
+   写死上限让标题先省略，别去挤「上传 / 模板 / 工具」的按钮宽度。 */
+html[data-h3-far="1"] .nd-title { max-width: 96px; }
+
+/* 2. 比节点卡还大的浮层在远景态一律收起：33×25 的卡上 44px 热区会盖住
+      相邻 2–3 张卡，误点 + 号会直接弹菜单/建节点。想加节点用顶栏或右键菜单。 */
+html[data-h3-far="1"] .nux-bar,
+html[data-h3-far="1"] .ab-plus,
+html[data-h3-far="1"] .ab-plus-zone { display: none !important; }
+
+/* 3. 可读性：0.1 缩放下 1px 边框只剩 0.1px，等于没有 —— 按缩放反向补偿描边，
+      让用户看得出「这是一张卡」，而不是一片散落的缩略图。 */
+html[data-h3-far="1"] #nodeLayer .h3-node {
+  outline: 7px solid rgba(130, 165, 235, .38);
+  outline-offset: -4px;
+}
+html[data-h3-far="1"] #nodeLayer .h3-node.sel {
+  outline: 10px solid rgba(91, 140, 255, .95);
+  outline-offset: -5px;
+}
+
+/* 4. 绘制优化：上游全景去噪只用了 opacity:0 / color:transparent，
+      元素仍参与绘制。改成 visibility:hidden 保留原布局（卡片高度不变、连线端点不漂），
+      直接跳过这几层的 paint —— 159 张卡 × 8 层装饰，是远景态最划算的一刀。
+
+      2026-11-15 收窄：只压「控件 / 角标」，不再压任何文字。
+      起因（用户：「画布放大这个大小中间有几个黑块」「文字也被抹去」）：
+        · canvas-themes.css:618 已把远景态 .h3-node-text 涂成 color:transparent；
+        · 本表又把 .h3-node-text / .h3-node-head b 设成 visibility:hidden。
+        两者叠加 = 文本节点只剩一张深色空卡，正是用户看到的「黑块」；
+        节点标题也一起消失。跨 0.34 阈值时（34% 正好压在边界上）16 张文本卡
+        从有字变纯黑，视觉上就是「缩放一下突然多出几块黑」。
+      结论：文字是内容不是装饰，远景态一律保留；只隐藏远景下必然误触的控件。
+
+      2026-11-15 第二刀：绝对定位的角标/播放条/缩放柄改成 display:none。
+      它们不参与布局（全部 absolute），visibility:hidden 只是不画，元素还在
+      合成树里各占一层 —— 189 张卡 × 角标 + 64 个播放条，远景态白养两百多层。 */
+#board.h3-far .h3-node-head .h3-cat,
+#board.h3-far .h3-node-head .h3-info { visibility: hidden !important; }
+
+#board.h3-far .h3-node-head-actions,
+#board.h3-far .h3-tag,
+#board.h3-far .h3-playbar,
+#board.h3-far .h3-resize,
+#board.h3-far .h3-scrub { display: none !important; }
+
+/* 4b. 文字反压：上游 themes 的 color:transparent 必须显式盖回来，否则
+      visibility 恢复了也还是看不见（同特异性，靠 !important 胜出）。 */
+#board.h3-far .h3-node-text,
+#board.h3-far .h3-node-text * {
+  visibility: visible !important;
+  color: var(--h3-text-2, #a7a7b0) !important;
+}
+#board.h3-far .h3-node-head b {
+  visibility: visible !important;
+}
+
+/* 卡片圆角/阴影/滤镜在 33×25 下看不出来，却仍要逐帧合成。 */
+html[data-h3-far="1"] #nodeLayer .h3-card {
+  border-radius: 0;
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  transition: none !important;
+}
+
+/* 5. 356 条 SVG 线：远景态不需要抗锯齿描边。 */
+html[data-h3-far="1"] #wireLayer { shape-rendering: optimizeSpeed; }
+
+/* 6. 远景态把 + 号 / 工具条收起了，给一句说明，免得用户以为功能坏了。
+      伪元素不进 DOM，不影响 dock 的 querySelector 和事件委托。 */
+html[data-h3-far="1"] .nd-dock::before {
+  content: "远景模式 · 放大到 34% 以上恢复 + 号与工具条";
+  display: block;
+  font-size: 10px;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  color: var(--h3-text-3, rgba(180, 185, 200, .72));
+  opacity: .85;
+}
+
+/* 7. 系统级减少动效时，远景态一律不跑过渡（与 wire-select 的静默规则叠加）。 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-h3-far="1"] .nd-dock,
+  html[data-h3-far="1"] #nodeLayer .h3-node { transition: none !important; animation: none !important; }
+}
+
+/* 8. 用户主动点 ⤢ 的大版：远景态也不缩成 420px 紧凑条。
+      放大是「读全文」的明确意图，此时保持大版尺寸 + 屏幕居中，
+      内容与交互和小版完全一致（远景紧凑条只管默认小版）。 */
+html[data-h3-far="1"] .nd-dock.nd-large {
+  width: min(1080px, calc(100vw - 32px));
+  left: 50% !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%);
+  scale: none;
+  padding: 14px 16px 12px;
+  gap: 10px;
+}
+html[data-h3-far="1"] .nd-dock.nd-large .nd-prompt {
+  height: min(52vh, 440px);
+  min-height: min(52vh, 440px);
+  max-height: min(52vh, 440px);
+}
+html[data-h3-far="1"] .nd-dock.nd-large .nd-refstrip { max-height: none; overflow: visible; }
+html[data-h3-far="1"] .nd-dock.nd-large::before { content: none; }

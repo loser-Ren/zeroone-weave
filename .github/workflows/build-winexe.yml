@@ -1,0 +1,146 @@
+# =============================================================================
+# Windows 安装包自动打包（winexe CI）
+#
+# 触发：推送 v* tag（发布）或手动 workflow_dispatch。
+# 链路与本地 desktop/scripts/build_winexe.py 完全一致：
+#   开源合规(release 档) → 第三方声明 → 冻结后端(PyInstaller) → Tauri/NSIS
+#   → 发布门禁(release_check) → 上传 artifact / GitHub Release
+#
+# 自动更新签名（可选）：仓库 Secrets 配 TAURI_SIGNING_PRIVATE_KEY（minisign 私钥
+# 全文）与 TAURI_SIGNING_PRIVATE_KEY_PASSWORD 后，--updater 生效，Release 会带上
+# .sig 与 latest.json；不配则只出常规安装包。
+#
+# 用法：见仓库 README「打包与发布」。
+# =============================================================================
+name: build-winexe
+
+on:
+  push:
+    tags: ["v*"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+    inputs:
+      updater:
+        description: "带自动更新产物（需要签名 Secret）"
+        type: boolean
+        default: false
+
+# 同一个 tag 重复推 / 手动重跑：取消旧的，只留最后一次
+concurrency:
+  group: build-winexe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 版本与更新说明要从 git tag 取，浅克隆拿不到
+          fetch-depth: 0
+
+      # ---------- 后端：Python 3.13 + 锁定依赖 ----------
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-lock.txt
+
+      - name: 安装后端依赖（含 PyInstaller）
+        run: |
+          python -m pip install --disable-pip-version-check `
+            -r requirements-lock.txt `
+            "pyinstaller>=6.0"
+
+      # ---------- 壳：Node(tauri-cli) + Rust ----------
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 安装 Tauri CLI
+        run: npm install --no-save @tauri-apps/cli@^2
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+
+      # WebView2 引导器（打包嵌进安装包，官方恒定地址）
+      - name: 取 vc_redist 运行库
+        run: |
+          New-Item -ItemType Directory -Force desktop/src-tauri/resources/redist | Out-Null
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" `
+            -OutFile "desktop/src-tauri/resources/redist/vc_redist.x64.exe"
+
+      # ---------- 链路：与本地一键脚本同一套 ----------
+      - name: 开源合规门禁（release 档）
+        run: python scripts/open_source_check.py --tier release
+
+      - name: 第三方声明
+        run: python scripts/third_party_notices.py
+
+      - name: 冻结后端 + 自检
+        run: python desktop/scripts/build_backend.py --check
+
+      - name: Tauri 构建（NSIS 安装包）
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ "${{ inputs.updater }}" = "true" ] || [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            # --updater：要求签名 Secret 已配；没配就明确报错，不出假更新包
+            if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+              echo "::error::tag 构建需要 TAURI_SIGNING_PRIVATE_KEY Secret（npx tauri signer generate 生成）"
+              exit 1
+            fi
+            npx tauri build --config src-tauri/tauri.updater.conf.json
+          else
+            npx tauri build
+          fi
+
+      - name: 生成 latest.json（更新清单）
+        if: ${{ inputs.updater == true || startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          # base-url 未配置时跳过清单（客户端 endpoint 还是占位符，清单没有意义）
+          if [[ "${{ vars.UPDATES_BASE_URL }}" == *REPLACE-WITH* || -z "${{ vars.UPDATES_BASE_URL }}" ]]; then
+            echo "::warning::UPDATES_BASE_URL 未配置，跳过 latest.json（自动更新 endpoint 定下来后再发版）"
+          else
+            python scripts/make_latest_json.py --base-url "${{ vars.UPDATES_BASE_URL }}" \
+              --notes "$(git log -1 --format=%B)"
+          fi
+
+      - name: 发布门禁
+        run: python scripts/release_check.py --full
+
+      # ---------- 产物 ----------
+      - name: 收集产物
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp desktop/src-tauri/target/release/bundle/nsis/* dist/ 2>/dev/null || true
+          ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TingyinCanvas-${{ github.ref_name }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: 发布到 GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          Notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          if [ -z "$Notes" ]; then Notes="$(git log -1 --format=%B)"; fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "$GITHUB_REF_NAME" --notes "$Notes" \
+            --latest || gh release upload "$GITHUB_REF_NAME" dist/* --clobber

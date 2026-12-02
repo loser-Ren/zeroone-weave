@@ -1,0 +1,21 @@
+{
+  "$comment": "桌面壳的运行配置。端口/地址只允许出现在这里，禁止写进 py/js（会被 hardcode_audit 拦）。",
+  "backend": {
+    "host": "127.0.0.1",
+    "port": 3200,
+    "$portSpan": "配置端口被占用时向后顺延几个号。固定窗口而非系统随机分配：MCP 客户端里写死了 http://127.0.0.1:<port>/api/mcp，端口一变用户就得重配。",
+    "portSpan": 10,
+    "readyTimeoutSecs": 40,
+    "readyPollMillis": 250,
+    "autoStart": true,
+    "homeOverride": null
+  },
+  "home": {
+    "$comment": "reuseLegacy：首次启动若发现旧数据根（含 data/canvases/*.json）就直接复用，不建空目录。legacyCandidates 支持 ~ 与 %VAR%，开发版还会自动把工程根作为候选。",
+    "reuseLegacy": true,
+    "legacyCandidates": []
+  },
+  "window": {
+    "loadingTimeoutHintSecs": 15
+  }
+}

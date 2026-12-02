@@ -1,0 +1,32 @@
+/* 空画布入口 · 补丁层（不改上游 h3-canvas.css，见 AGENTS.md §4.57）
+ *
+ * 这里只有两件事：
+ *   1) 空态第一屏的入口排版（四主项 + 副行三个文字入口）；
+ *   2) #board 不用 hidden 当裁剪 —— hidden 仍然是一个滚动容器，
+ *      页面一换布局浏览器就会自己把 scrollLeft/scrollTop 挪走（实测 499/471），
+ *      把刚建好的节点推到视口外，看上去就像「点了没反应」。clip 不建立滚动容器。
+ */
+
+.h3-empty-btns { flex-wrap: wrap; }
+
+/* 次要入口（图片编辑 / 音频生成 / 提示词）：与「+」菜单一一对应，但不抢主按钮注意力 */
+.h3-empty-more {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--h3-text-3);
+}
+.h3-empty-more button {
+  padding: 2px;
+  font-size: 12px;
+  color: var(--h3-text-3);
+  transition: .15s;
+}
+.h3-empty-more button:hover { color: var(--h3-text); }
+.h3-empty-more i { font-style: normal; color: var(--h3-line-2); }
+
+/* 见文件头第 2 条：clip 之后 #board 不再是滚动容器，scrollLeft/Top 恒为 0 */
+#board.h3-board { overflow: clip; }

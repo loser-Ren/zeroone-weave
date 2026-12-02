@@ -1,0 +1,14 @@
+/* 统一侧栏导航：复用 shell.css 的 side-group / side-item，只补观感
+ * ① 当前项左侧 2px 亮蓝指示条 + 背景提亮，加强位置感知；
+ * ② 圆角统一（12px 卡片级）。
+ */
+#appNav .side-group:first-child { padding-top: 2px; }
+#appNav .side-item { text-decoration: none; border-radius: 8px; position: relative; }
+#appNav .side-item.on { font-weight: 500; }
+#appNav .side-item.on::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%;
+  width: 2px; border-radius: 2px;
+  background: linear-gradient(180deg, #5b8cff, #40bea0);
+}
+#appNav .side-item.on { background: rgba(91,140,255,.14); }
+/* 画布页 h3 用独立组件重排时，分组标题沿用 h3 自己的样式，这里不覆盖 */

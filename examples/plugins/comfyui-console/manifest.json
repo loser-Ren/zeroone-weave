@@ -1,0 +1,22 @@
+{
+  "format": "storyboard-channel-plugin",
+  "version": 2,
+  "id": "official.comfyui-console",
+  "appid": "official.comfyui-console",
+  "name": "执行端控制台（示例）",
+  "vendor": "official",
+  "description": "示例 v2 插件：独立界面读写自己的配置与数据，把工作流显式引入成 AI 应用，再提交生成任务并查看结果。",
+  "protocol": "comfyui",
+  "capabilities": ["image", "video"],
+  "entry": "ui/index.html",
+  "permissions": ["data.read", "data.write", "config.read", "config.write", "gen.models.read", "apps.import", "apps.list", "apps.revoke", "gen.tasks.submit", "gen.tasks.read"],
+  "registration": {"key_env": ""},
+  "paths": {"data": "data", "config": "user-config"},
+  "settings": [
+    {"key": "base", "label": "执行端地址", "type": "url", "required": true, "hint": "不填则跟随 SIMPLE_COMFY_URL"},
+    {"key": "token_env", "label": "Token 环境变量名", "type": "text", "hint": "只写变量名，密钥值放 .env"},
+    {"key": "timeout", "label": "超时（秒）", "type": "number"}
+  ],
+  "checks": [{"name": "执行端在线", "protocol": "comfyui", "endpoint": "/system_stats"}],
+  "inject": {"models": false, "workflows": false, "group": "本机"}
+}

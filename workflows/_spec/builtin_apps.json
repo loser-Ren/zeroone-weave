@@ -1,0 +1,829 @@
+{
+  "schema": "builtin-apps/v1",
+  "note": "内置模板清单。模板本体在 workflows/canvas/（同名 .config.json 是参数契约），这里只写门面：id / 名称 / 短名 / 分类 / 说明 / 参考槽上限。参数面与落点归契约，不在这里重抄。`ship` 决定这条是否进安装包：源码仓库一律保留（开发、测试、案例都要用），安装包只带 ship=true 的那批，其余条目在装好的机器上因为没有模板文件而自动隐去。用户想改门面就在 data/gen_catalog.json 里按同 id 覆盖；想下架就在应用库里软删（进 hidden 清单，文件不动）。",
+  "fields": {
+    "id": "必须是 builtin/ 前缀：应用库据此走「软删」而不是真删",
+    "label": "选择器与应用卡上的全名",
+    "short": "画布节点胶囊上的短名，超过 8 字会被截断",
+    "kind": "video-h3 / video-generic / image / upscale / audio",
+    "workflow": "相对 workflows/ 的模板路径，必须存在，否则这条自动跳过",
+    "ship": "true = 随安装包分发（默认模板，开箱即用）；false/缺省 = 只在源码仓库里，不打包。判据是「开源用户装完能不能直接跑」，不是「作者本地能不能跑」",
+    "capabilities.ref_slots": "画布上最多能挂几张参考图 / 视频 / 音频，按模板真实槽位写",
+    "purpose": "t2v / i2v / r2v / lipsync / anchor / general，缺省按能力画像与名字推断",
+    "default": "同一 kind 里只标一条，作为没有用户默认值时的兜底",
+    "tool": "image / video：这是「节点工具」而不是可选模型，只在对应类型的节点上用，不进选模型下拉。缺省 = 普通生成模型"
+  },
+  "apps": [
+    {
+      "id": "builtin/h3-lossless",
+      "ship": true,
+      "label": "无损融合 · 单采满血（1.0MP）",
+      "short": "无损融合",
+      "kind": "video-h3",
+      "workflow": "canvas/WF-13-h3-lossless-canvas.json",
+      "note": "一次成片。参考槽全空＝文生视频，挂 1~9 张参考图＝参考生视频，最长 15 秒。",
+      "description": "H3 原生单采：9 图 / 3 视频 / 3 音频的参考槽全部可选，1.0MP 一次出片，带音轨。画布默认视频模板。",
+      "tags": [
+        "H3",
+        "单采",
+        "通用"
+      ],
+      "default": true,
+      "capabilities": {
+        "ref_slots": {
+          "image": 9,
+          "video": 3,
+          "audio": 3
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "hint": "这一段的分镜描述；参考图用 <Picture 1> 这类占位符引用"
+        },
+        "duration_seconds": {
+          "label": "时长（秒）",
+          "type": "number",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "default": 8,
+          "hint": "1~15 秒；帧数由契约按 17k+5 网格对齐"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "default": -1,
+          "hint": "−1 = 每次随机；填正数可复现同一段画面"
+        }
+      }
+    },
+    {
+      "id": "builtin/h3-anchor",
+      "ship": true,
+      "label": "段间锚点接续（多分镜无缝）",
+      "short": "段间接续",
+      "kind": "video-h3",
+      "workflow": "canvas/WF-15-h3-anchor-continuation.json",
+      "note": "接上一段的尾部画面继续生成，接缝不用二次裁切；必须给「接续源视频」。",
+      "description": "取上一段尾 22 帧钉进 latent 前几步，解码后连画面带声音裁掉前缀。时长按成片算，锚点窗自动补。分镜连戏用这条。",
+      "tags": [
+        "H3",
+        "接续",
+        "多分镜"
+      ],
+      "purpose": "anchor",
+      "capabilities": {
+        "ref_slots": {
+          "image": 9,
+          "video": 3,
+          "audio": 3
+        },
+        "anchor": true
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "hint": "这一段的分镜描述；参考图用 <Picture 1> 这类占位符引用"
+        },
+        "duration_seconds": {
+          "label": "时长（秒）",
+          "type": "number",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "default": 8,
+          "hint": "这一段成片的长度。锚点窗 0.92s 由服务端自动加进请求，出片按 17 帧（0.708s）台阶向上取，会比这个数略长"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "default": -1,
+          "hint": "−1 = 每次随机；填正数可复现同一段画面"
+        }
+      },
+      "request": {
+        "params": {
+          "prompt": "138.value"
+        },
+        "refs": {
+          "context": {
+            "slot": "900.file",
+            "max": 1,
+            "direct": true,
+            "title": "接续源视频"
+          }
+        }
+      }
+    },
+    {
+      "id": "builtin/h3-lipsync",
+      "ship": true,
+      "label": "口型贴轨（唱段 / 对白）",
+      "short": "口型贴轨",
+      "kind": "video-h3",
+      "workflow": "canvas/WF-14-h3-lipsync-canvas.json",
+      "note": "一条音频驱动口型，音频原样保留；再挂 1~3 张参考图锁人物。",
+      "description": "lock_source 模式：音频不改调不改速，只让画面里的嘴对上；成片音轨原样取驱动音频（不重编码）。唱段、配音、口播都走这条。",
+      "tags": [
+        "H3",
+        "口型",
+        "唱段"
+      ],
+      "purpose": "lipsync",
+      "capabilities": {
+        "ref_slots": {
+          "image": 3,
+          "video": 0,
+          "audio": 1
+        },
+        "lipsync": true
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "hint": "这一段的分镜描述；参考图用 <Picture 1> 这类占位符引用"
+        },
+        "duration_seconds": {
+          "label": "时长（秒）",
+          "type": "number",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "default": 8,
+          "hint": "画面长度。成片音轨原样取驱动音频（不重编码），比画面长时按画面截断"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "default": -1,
+          "hint": "−1 = 每次随机；填正数可复现同一段画面"
+        }
+      }
+    },
+    {
+      "id": "builtin/h3-lipsync-anchor",
+      "ship": true,
+      "label": "口播锚点接续（口型贴轨 + 段间锚点）",
+      "short": "口播接续",
+      "kind": "video-h3",
+      "workflow": "canvas/WF-16-h3-lipsync-anchor.json",
+      "note": "又要有接续源、又要对口型时用这条：两条链路同时生效。",
+      "description": "口型贴轨与段间锚点合并版：接上一段画面继续说话，口型跟着新音频走。驱动音自动前接 0.9167s 上一段尾音，出片音轨直接取源文件。",
+      "tags": [
+        "H3",
+        "口型",
+        "接续"
+      ],
+      "purpose": "lipsync",
+      "capabilities": {
+        "ref_slots": {
+          "image": 3,
+          "video": 0,
+          "audio": 1
+        },
+        "lipsync": true,
+        "anchor": true
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "hint": "这一段的分镜描述；参考图用 <Picture 1> 这类占位符引用"
+        },
+        "duration_seconds": {
+          "label": "时长（秒）",
+          "type": "number",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "default": 8,
+          "hint": "这一段成片的长度。锚点窗 0.92s 自动加进请求，驱动音前会接上一段尾音，接缝处口型不漂"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "default": -1,
+          "hint": "−1 = 每次随机；填正数可复现同一段画面"
+        }
+      },
+      "request": {
+        "params": {
+          "prompt": "138.value"
+        },
+        "refs": {
+          "context": {
+            "slot": "900.file",
+            "max": 1,
+            "direct": true,
+            "title": "接续源视频"
+          }
+        }
+      }
+    },
+    {
+      "id": "builtin/h3-full-single",
+      "ship": true,
+      "label": "满血 5 图 · 单采 0.7MP",
+      "short": "满血单采",
+      "kind": "video-h3",
+      "workflow": "canvas/H3-02_通用模板_单采.json",
+      "note": "官方满血参数、5 张参考图、0.7MP 单采；短耗时，适合批量。",
+      "description": "对齐官方满血 API 的采样链，5 图参考，一采出片。批量出草稿用这条。",
+      "tags": [
+        "H3",
+        "满血",
+        "单采"
+      ],
+      "capabilities": {
+        "ref_slots": {
+          "image": 5,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "hint": "这一段的分镜描述；参考图用 <Picture 1> 这类占位符引用"
+        },
+        "duration_seconds": {
+          "label": "时长（秒）",
+          "type": "number",
+          "min": 1,
+          "max": 15,
+          "step": 1,
+          "default": 5,
+          "hint": "官方满血短耗时档，批量草稿用 5 秒"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "default": -1,
+          "hint": "−1 = 每次随机；填正数可复现同一段画面"
+        }
+      }
+    },
+    {
+      "id": "builtin/qwen21-turbo-t2i",
+      "ship": true,
+      "label": "Qwen2.1 Turbo 九步｜生图",
+      "short": "Q21-t2i",
+      "kind": "image",
+      "workflow": "canvas/IMG-Qwen21Turbo-t2i.json",
+      "note": "Qwen2.1 Turbo 9 步文生图，支持比例与百万像素。",
+      "description": "九步 Turbo 调度文生图；提示词优化分支默认关闭，保证一次只跑一条采样链。",
+      "tags": [
+        "生图",
+        "九步",
+        "Qwen"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 0,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "default": "一位年轻亚洲少女，古典汉服，柔和阳光，真实皮肤质感",
+          "hint": "主提示词；扩图/移除/重绘都写「要补成什么样 / 要去掉什么」"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "hint": "-1 = 每次随机；正数可复现"
+        },
+        "aspect_ratio": {
+          "label": "画面比例",
+          "type": "select",
+          "default": "1:1 (Square)",
+          "options": [
+            "1:1 (Square)",
+            "4:3 (Standard)",
+            "3:4 (Portrait Standard)",
+            "16:9 (Widescreen)",
+            "9:16 (Portrait Widescreen)",
+            "2:3 (Portrait Photo)",
+            "3:2 (Photo)",
+            "21:9 (Ultrawide)"
+          ]
+        },
+        "megapixels": {
+          "label": "百万像素",
+          "type": "number",
+          "default": 1,
+          "min": 0.16,
+          "max": 4.2,
+          "step": 0.08
+        }
+      },
+      "rev": "2026-11-21",
+      "default": true,
+      "recommended": true
+    },
+    {
+      "id": "builtin/moss-t2i",
+      "ship": true,
+      "label": "MOSS 照片感生图｜25 步",
+      "short": "MOSS-t2i",
+      "kind": "image",
+      "workflow": "canvas/IMG-Moss-t2i.json",
+      "note": "本机照片质感最强的一档：毛孔、自然光、手部结构都稳，画面里的中文也准。",
+      "description": "MOSS + 观澜 LoRA 25 步文生图，默认出片就是胶片质感的纪实照片；观澜强度 0.8 = 精致人像，0 = 纪实抓拍。",
+      "tags": [
+        "生图",
+        "MOSS",
+        "照片感",
+        "中文文字"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 0,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "default": "竖幅构图的纪实人像。午后窄巷，一位穿灰蓝工装的中年男人靠在砖墙上抽着烟，侧脸被斜射的阳光切开，皮肤有毛孔和汗迹，头发被风吹乱几缕。背景是褪色的红砖、晾着的衣物和一辆旧自行车，景深浅，胶片颗粒，自然光，没有摆拍感。",
+          "hint": "MOSS 吃自然语言长句（谁、在哪、什么光、什么材质），标签堆料几乎不起作用"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "hint": "-1 = 每次随机；正数可复现"
+        },
+        "width": {
+          "label": "宽",
+          "type": "number",
+          "default": 1024,
+          "min": 512,
+          "max": 4096,
+          "step": 16,
+          "hint": "由上面的画面尺寸统一换算；手填时按 16 网格对齐"
+        },
+        "height": {
+          "label": "高",
+          "type": "number",
+          "default": 1024,
+          "min": 512,
+          "max": 4096,
+          "step": 16,
+          "hint": "由上面的画面尺寸统一换算；手填时按 16 网格对齐"
+        }
+      },
+      "rev": "2026-11-22",
+      "default": false,
+      "recommended": true
+    },
+    {
+      "id": "builtin/qwen21-turbo-edit",
+      "ship": true,
+      "label": "Qwen2.1 Turbo 九步｜多图编辑",
+      "short": "Q21-edit",
+      "kind": "image",
+      "workflow": "canvas/IMG-Qwen21Turbo-edit.json",
+      "note": "1–3 张图的指令编辑/融合，支持 <image1> 这种编号。",
+      "description": "Qwen2.1 Turbo 多图编辑：图 1 为主图，图 2/3 可选；不传的参考图会自动摘掉。",
+      "prompt_ref_style": "image",
+      "tags": [
+        "编辑",
+        "多图",
+        "九步",
+        "Qwen"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 3,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "default": "在<image1>中，把服装换成<image2>中的样式，其余保持不变",
+          "hint": "主提示词；扩图/移除/重绘都写「要补成什么样 / 要去掉什么」"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "hint": "-1 = 每次随机；正数可复现"
+        },
+        "megapixels": {
+          "label": "参考图百万像素",
+          "type": "number",
+          "default": 1,
+          "min": 0.25,
+          "max": 4.2,
+          "step": 0.1,
+          "hint": "参考图送入编码器前的总像素；输出画幅由下方宽/高决定"
+        },
+        "width": {
+          "label": "输出宽度",
+          "type": "int",
+          "default": 1024,
+          "min": 64,
+          "max": 4096,
+          "step": 8,
+          "hint": "画布比例 + 清晰度落到输出 latent；比例和清晰度都选「原图」时分别由底图真实宽高比/原始长边决定（长边夹 4096）；改变画幅可能改变构图"
+        },
+        "height": {
+          "label": "输出高度",
+          "type": "int",
+          "default": 1024,
+          "min": 64,
+          "max": 4096,
+          "step": 8,
+          "hint": "画布比例 + 清晰度落到输出 latent；比例和清晰度都选「原图」时分别由底图真实宽高比/原始长边决定（长边夹 4096）；改变画幅可能改变构图"
+        }
+      },
+      "rev": "2026-11-21",
+      "default": false,
+      "recommended": true,
+      "inputs": {
+        "images": {
+          "label": "参考图 / 蒙版底图",
+          "max": 3,
+          "accept": "image",
+          "slots": [
+            "input_image",
+            "ref_image_2",
+            "ref_image_3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "builtin/qwen21-turbo-inpaint",
+      "ship": true,
+      "label": "Qwen2.1 Turbo 九步｜局部重绘",
+      "short": "Q21-inpaint",
+      "kind": "image",
+      "workflow": "canvas/IMG-Qwen21Turbo-inpaint.json",
+      "note": "原图 + 第二参考图，透明区=要重绘的区域。",
+      "description": "Qwen2.1 一致性 LoRA 的局部重绘：上传带 alpha 透明区的 PNG，透明处按提示词重画。",
+      "prompt_ref_style": "image",
+      "tags": [
+        "重绘",
+        "局部",
+        "九步",
+        "Qwen"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 2,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "default": "把选中的产品换成苹果，保持原图光影",
+          "hint": "主提示词；扩图/移除/重绘都写「要补成什么样 / 要去掉什么」"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "hint": "-1 = 每次随机；正数可复现"
+        },
+        "c_max_size": {
+          "label": "最大采样尺寸（长边）",
+          "type": "number",
+          "default": 2048,
+          "min": 512,
+          "max": 4096,
+          "step": 64,
+          "hint": "孤海缩放链路的长边上限；显存吃紧就调小"
+        }
+      },
+      "rev": "2026-11-21",
+      "default": false,
+      "recommended": false,
+      "inputs": {
+        "images": {
+          "label": "参考图 / 蒙版底图",
+          "max": 2,
+          "accept": "image",
+          "slots": [
+            "input_image",
+            "ref_image_2"
+          ]
+        }
+      },
+      "tool": "image"
+    },
+    {
+      "id": "builtin/qwen21-turbo-remove",
+      "ship": true,
+      "label": "Qwen2.1 Turbo 九步｜元素移除",
+      "short": "Q21-remove",
+      "kind": "image",
+      "workflow": "canvas/IMG-Qwen21Turbo-remove.json",
+      "note": "一张带透明蒙版的图，透明区被自然抹除并补全背景。",
+      "description": "Qwen2.1 万物移除 LoRA：把想去掉的部分涂成透明，模型无缝补背景。",
+      "prompt_ref_style": "image",
+      "tags": [
+        "移除",
+        "九步",
+        "Qwen"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 1,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "default": "移除透明区域中的物体，无缝延展为背景",
+          "hint": "主提示词；扩图/移除/重绘都写「要补成什么样 / 要去掉什么」"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "hint": "-1 = 每次随机；正数可复现"
+        },
+        "c_max_size": {
+          "label": "最大采样尺寸（长边）",
+          "type": "number",
+          "default": 2048,
+          "min": 512,
+          "max": 4096,
+          "step": 64,
+          "hint": "孤海缩放链路的长边上限；显存吃紧就调小"
+        }
+      },
+      "rev": "2026-11-21",
+      "default": false,
+      "recommended": false,
+      "inputs": {
+        "images": {
+          "label": "参考图 / 蒙版底图",
+          "max": 1,
+          "accept": "image",
+          "slots": [
+            "input_image"
+          ]
+        }
+      },
+      "tool": "image"
+    },
+    {
+      "id": "builtin/qwen21-turbo-outpaint",
+      "ship": true,
+      "label": "Qwen2.1 Turbo 九步｜扩图",
+      "short": "Q21-outpaint",
+      "kind": "image",
+      "workflow": "canvas/IMG-Qwen21Turbo-outpaint.json",
+      "note": "灰底画板向外扩，靠专用 LoRA 补出新区域。",
+      "description": "Qwen2.1 扩图 LoRA：上传带外扩灰底的 PNG，模型把新画幅补完整。",
+      "prompt_ref_style": "image",
+      "tags": [
+        "扩图",
+        "九步",
+        "Qwen"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 1,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "prompt": {
+          "label": "提示词",
+          "type": "text",
+          "default": "把画面自然向外延展，保持主体一致",
+          "hint": "主提示词；扩图/移除/重绘都写「要补成什么样 / 要去掉什么」"
+        },
+        "seed": {
+          "label": "随机种子",
+          "type": "number",
+          "default": -1,
+          "min": -1,
+          "max": 9007199254740991,
+          "step": 1,
+          "hint": "-1 = 每次随机；正数可复现"
+        },
+        "c_pad_left": {
+          "label": "左扩（%）",
+          "type": "number",
+          "default": 20,
+          "min": -90,
+          "max": 300,
+          "step": 5,
+          "hint": "百分比：左右按宽度算、上下按高度算；负值 = 向内裁"
+        },
+        "c_pad_right": {
+          "label": "右扩（%）",
+          "type": "number",
+          "default": 20,
+          "min": -90,
+          "max": 300,
+          "step": 5,
+          "hint": "百分比：左右按宽度算、上下按高度算；负值 = 向内裁"
+        },
+        "c_pad_top": {
+          "label": "上扩（%）",
+          "type": "number",
+          "default": 20,
+          "min": -90,
+          "max": 300,
+          "step": 5,
+          "hint": "百分比：左右按宽度算、上下按高度算；负值 = 向内裁"
+        },
+        "c_pad_bottom": {
+          "label": "下扩（%）",
+          "type": "number",
+          "default": 20,
+          "min": -90,
+          "max": 300,
+          "step": 5,
+          "hint": "百分比：左右按宽度算、上下按高度算；负值 = 向内裁"
+        },
+        "c_max_size": {
+          "label": "最大采样尺寸（长边）",
+          "type": "number",
+          "default": 2048,
+          "min": 512,
+          "max": 4096,
+          "step": 64,
+          "hint": "孤海缩放链路的长边上限；显存吃紧就调小"
+        }
+      },
+      "rev": "2026-11-21",
+      "default": false,
+      "recommended": false,
+      "inputs": {
+        "images": {
+          "label": "参考图 / 蒙版底图",
+          "max": 1,
+          "accept": "image",
+          "slots": [
+            "input_image"
+          ]
+        }
+      },
+      "tool": "image"
+    },
+    {
+      "id": "builtin/upscale-esrgan",
+      "ship": true,
+      "label": "本地超分 · ESRGAN 4x",
+      "short": "超分",
+      "kind": "upscale",
+      "tool": "image",
+      "workflow": "canvas/IMG-Upscale-ESRGAN.json",
+      "note": "把已有图片放大 4 倍并补细节；只在图片节点上用。",
+      "description": "本地 ESRGAN 超分：UpscaleModelLoader + ImageUpscaleWithModel，一次 4x 放大并补细节。默认权重 4x-UltraSharpV2，换模型改 SIMPLE_MODEL_MAP。",
+      "tags": [
+        "超分",
+        "放大",
+        "ESRGAN",
+        "本地"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 1,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {},
+      "rev": "2026-11-22",
+      "default": false,
+      "recommended": false,
+      "inputs": {
+        "images": {
+          "label": "要放大的图片",
+          "max": 1,
+          "accept": "image",
+          "slots": [
+            "input_image"
+          ]
+        }
+      }
+    },
+    {
+      "id": "builtin/upscale-vosr2-seedvr2",
+      "ship": true,
+      "label": "VOSR2 + SeedVR2 · 极速高清修复",
+      "short": "高清修复",
+      "kind": "upscale",
+      "tool": "image",
+      "workflow": "canvas/IMG-Upscale-VOSR2-SeedVR2.json",
+      "note": "先把图放大到目标长边（VOSR2 一步超分），再用 SeedVR2 7B 一步修复细节；只在图片节点上用。",
+      "description": "VOSR2 2.0 一步 1.4B 超分（tile 512/128）把长边顶到目标值，轻微柔化后用 SeedVR2 7B int8 一步采样修复纹理与边缘，最后按 VOSR2 结果做色彩对齐。放大倍数由「输出长边 ÷ 原图长边」现算，所以只有一个长边旋钮。",
+      "tags": [
+        "超分",
+        "放大",
+        "高清修复",
+        "VOSR2",
+        "SeedVR2",
+        "本地"
+      ],
+      "mode": "image",
+      "capabilities": {
+        "ref_slots": {
+          "image": 1,
+          "video": 0,
+          "audio": 0
+        }
+      },
+      "params": {
+        "c_long_side": {
+          "label": "输出长边",
+          "type": "number",
+          "min": 1024,
+          "max": 8192,
+          "step": 64,
+          "default": 4096,
+          "hint": "4096 ≈ 4K 长边；越大越慢，且 VOSR2 与 SeedVR2 都要分块跑"
+        }
+      },
+      "request": {
+        "params": {
+          "source": "1.image",
+          "c_long_side": {
+            "at": "3.值",
+            "from": "c_long_side",
+            "default": 4096
+          }
+        }
+      },
+      "rev": "2026-11-22",
+      "default": false,
+      "recommended": false,
+      "inputs": {
+        "images": {
+          "label": "要修复放大的图片",
+          "max": 1,
+          "accept": "image",
+          "slots": [
+            "input_image"
+          ]
+        }
+      }
+    }
+  ]
+}

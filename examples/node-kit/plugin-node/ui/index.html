@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>我的插件</title>
+<style>
+  body { font: 14px/1.6 system-ui, sans-serif; color: #222; padding: 20px; }
+  code { background: #f2f2f2; padding: 2px 6px; border-radius: 4px; }
+  button { padding: 6px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h2>我的插件（模板）</h2>
+  <p>这是 iframe 沙箱里的插件页。<b>不</b>能直接 fetch 外网或直接读主站数据，只能经 postMessage 桥调用你在 manifest.permissions 里声明的方法。</p>
+  <p>桥协议：<code>window.parent.postMessage({__libtv:1, appid, channel_id, type:'call', method, payload}, '*')</code></p>
+  <button id="ping">读取配置示例</button>
+  <pre id="out"></pre>
+<script>
+  // bootstrap 由宿主页注入：appid / channel_id / permissions / token
+  var boot = {};
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.__libtv !== 1) return;
+    if (e.data.type === 'bootstrap') boot = e.data;
+    if (e.data.type === 'result') document.getElementById('out').textContent = JSON.stringify(e.data.result, null, 2);
+  });
+  document.getElementById('ping').onclick = function () {
+    window.parent.postMessage({
+      __libtv: 1, appid: boot.appid, channel_id: boot.channel_id,
+      type: 'call', method: 'config.read', payload: {token: boot.token, channel_id: boot.channel_id, payload: {}}
+    }, '*');
+  };
+  window.parent.postMessage({__libtv: 1, type: 'ready'}, '*');
+</script>
+</body>
+</html>

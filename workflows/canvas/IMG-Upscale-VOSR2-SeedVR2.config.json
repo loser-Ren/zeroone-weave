@@ -1,0 +1,110 @@
+{
+  "spec_version": 2,
+  "title": "VOSR2 + SeedVR2 · 极速高清修复",
+  "workflow": "canvas/IMG-Upscale-VOSR2-SeedVR2.json",
+  "profile": "full",
+  "custom_quota": 1,
+  "expose_extra": [],
+  "outputs": {
+    "primary": {
+      "node": "17",
+      "kind": "image"
+    },
+    "all": [
+      {
+        "node": "17",
+        "kind": "image"
+      }
+    ],
+    "routes": [
+      {
+        "node": "17",
+        "kind": "image",
+        "role": "primary",
+        "label": "高清修复结果",
+        "stage": 1,
+        "depth": 1,
+        "only": 1
+      }
+    ]
+  },
+  "locked": [
+    {
+      "node": "5",
+      "input": "model",
+      "value": "VOSR2",
+      "reason": "VOSR2 是固定套件（DiT + Qwen 2D VAE + DINOv2），换 bundle 等于换架构；界面上不暴露第二组权重"
+    },
+    {
+      "node": "12",
+      "input": "unet_name",
+      "value": "model-unet-8.safetensors",
+      "reason": "7B int8 是这条链的修复档（3B 只做轻修复）；换权重改模板，不做成旋钮"
+    },
+    {
+      "node": "10",
+      "input": "vae_name",
+      "value": "model-vae-6.safetensors",
+      "reason": "必须与 SeedVR2 UNET 配套，单独换会出彩色噪点"
+    },
+    {
+      "node": "14",
+      "input": "steps",
+      "value": 1,
+      "reason": "SeedVR2 是一步模型，steps>1 不会更清晰，只会重复采样"
+    },
+    {
+      "node": "14",
+      "input": "cfg",
+      "value": 1,
+      "reason": "SeedVR2 无文本条件，cfg 固定 1"
+    },
+    {
+      "node": "14",
+      "input": "sampler_name",
+      "value": "sa_solver",
+      "reason": "一步采样基线：sa_solver + beta（工作流作者实测档），换采样器会改变锐度倾向"
+    },
+    {
+      "node": "14",
+      "input": "scheduler",
+      "value": "beta",
+      "reason": "一步采样基线：sa_solver + beta。作者原写 beta57，那是 MiniMaxH3 系列节点的私有枚举，标准 KSamplerAdvanced 只认内置 beta/beta57 之外的 9 个值，写 beta57 会被 ComfyUI 以 value_not_in_list 整单拒掉"
+    }
+  ],
+  "standard": [
+    {
+      "var": "input_image",
+      "node": "1",
+      "input": "image",
+      "scale": {
+        "kind": "identity"
+      },
+      "kind": "slot",
+      "slot": {
+        "kind": "image",
+        "loader": "LoadImage",
+        "index": 0,
+        "node_input": "image"
+      }
+    }
+  ],
+  "custom": [
+    {
+      "id": "c_long_side",
+      "node": "3",
+      "input": "值",
+      "label": "输出长边",
+      "type": "int",
+      "default": 4096,
+      "min": 1024,
+      "max": 8192,
+      "step": 64,
+      "group": "size",
+      "reason": "放大倍数由「输出长边 ÷ 原图长边」现算（模板里的数学运算节点），所以只留一个长边旋钮；改这里等于同时改 VOSR2 倍数与 SeedVR2 工作分辨率",
+      "source": "user",
+      "range": "explicit"
+    }
+  ],
+  "fields": []
+}

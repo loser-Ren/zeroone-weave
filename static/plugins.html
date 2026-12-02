@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="/static/images/logo.png" type="image/png">
+<title>插件管理</title>
+<link rel="stylesheet" href="/static/css/shell.css">
+<link rel="stylesheet" href="/static/css/plugin-manager.css">
+<script src="/static/js/site-theme.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.1" y="8.6" width="2.6" height="6.8" rx="1.3" fill="currentColor" opacity=".5"/><rect x="6.4" y="5.4" width="2.6" height="13.2" rx="1.3" fill="currentColor" opacity=".72"/><rect x="10.7" y="3" width="2.6" height="18" rx="1.3" fill="currentColor"/><rect x="15" y="6.6" width="2.6" height="10.8" rx="1.3" fill="currentColor" opacity=".8"/><rect x="19.3" y="9.6" width="2.6" height="4.8" rx="1.3" fill="currentColor" opacity=".45"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">零一织影</div>
+        <div class="brand-sub">渠道插件 · ZIP 导入</div>
+      </div>
+    </div>
+    <div class="side-scroll" id="appNav"></div>
+    <div class="side-foot">
+      <div class="side-meta"><span class="dot" id="engineDot"></span><span id="engineText">检查执行端…</span></div>
+      <div class="side-meta"><span id="appVersion">v0.1.0</span><span class="side-meta-dot">·</span><span id="appAuthor">getway</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>插件管理</h1>
+      <span class="count" id="pluginCount">读取插件中…</span>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="btnImportConfig" type="button">导入配置</button>
+      <button class="btn ghost" id="btnExportConfig" type="button">导出配置</button>
+      <input type="file" id="configFile" accept=".json,application/json" hidden>
+    </header>
+
+    <div class="pm-content" id="pmContent">
+      <div class="pm-intro">
+        <h2>导入完整插件 ZIP，按能力接入对应生成页面</h2>
+        <p>插件是<b>声明式配置</b>：写明协议、接口地址与模型映射即可接入新渠道。导入后先填设置、做连接检查、再启用；
+          REST 插件声明的模型会自动进入生成目录。</p>
+      </div>
+
+      <div class="pm-comfy-bridge">
+        <div class="pm-comfy-bridge-text">
+          <b>本机 ComfyUI 执行端不在这一页</b>
+          <span>执行端的地址 / Token / 多机调度已并入「设置 → ComfyUI」，一处改完生成链路跟着变。这里是兜底执行端，删不掉，也不占插件名额。</span>
+        </div>
+        <button class="btn primary" id="btnGotoComfy" type="button">打开 ComfyUI 设置 →</button>
+      </div>
+
+      <div class="pm-alert">只安装你信任的插件 ZIP。本版本不会执行包内脚本；密钥不落盘，只保存环境变量名，
+        导出配置也不含密钥值。</div>
+
+      <div class="pm-alert error" id="backendAlert" hidden>
+        画布服务还是旧进程，插件接口未加载。请重启服务后再导入；下面的清单仍可只读浏览。
+      </div>
+
+      <div class="pm-drop" id="dropZone">
+        <div class="pm-drop-title">拖入或选择一个完整插件 ZIP</div>
+        <button class="btn primary" id="btnPick" type="button">导入插件 ZIP</button>
+        <input type="file" id="zipFile" accept=".zip,application/zip" hidden>
+        <div class="pm-drop-hint" id="dropHint">等待导入</div>
+      </div>
+
+      <div class="pm-layout">
+        <div class="pm-list" id="pluginList"></div>
+        <div class="pm-detail" id="pluginDetail"></div>
+      </div>
+
+      <div class="pm-actions" id="pluginActions">
+        <button class="btn primary" data-act="settings" type="button">打开插件设置</button>
+        <button class="btn" data-act="verify" type="button">检查连接配置</button>
+        <button class="btn" data-act="toggle" type="button">启用 / 停用</button>
+        <button class="btn danger" data-act="remove" type="button">删除插件</button>
+      </div>
+
+      <div class="pm-status" id="pmStatus">就绪</div>
+      <p class="pm-note">插件包落在服务端 <code>data/plugins/</code>，卸载先进 <code>.trash</code> 回收站；
+        升级只补新增配置，不覆盖你在插件里填的设置。默认执行端在列表里标「默认」。</p>
+    </div>
+  </main>
+</div>
+
+<div class="pm-mask" id="previewMask" hidden></div>
+<div class="pm-modal" id="previewModal" hidden>
+  <div class="pm-modal-head"><strong>确认导入插件</strong><button class="pm-x" data-act="close" type="button">×</button></div>
+  <div class="pm-modal-body" id="previewBody"></div>
+  <div class="pm-modal-foot">
+    <button class="btn ghost" data-act="close" type="button">取消</button>
+    <button class="btn primary" id="previewConfirm" type="button">确认导入（暂不启用）</button>
+  </div>
+</div>
+
+<div class="pm-mask" id="settingsMask" hidden></div>
+<div class="pm-modal" id="settingsModal" hidden>
+  <div class="pm-modal-head"><strong>插件设置</strong><button class="pm-x" data-act="close" type="button">×</button></div>
+  <div class="pm-modal-body" id="settingsBody"></div>
+  <div class="pm-modal-foot">
+    <button class="btn ghost" data-act="close" type="button">取消</button>
+    <button class="btn primary" id="settingsSave" type="button">保存设置</button>
+  </div>
+</div>
+
+<div class="pm-toast" id="toast" hidden></div>
+<script src="/static/js/app-nav.js"></script>
+<script src="/static/js/canvas-dialog.js"></script>
+<script src="/static/js/plugin-manager.js"></script>
+<script src="/static/js/side-dist.js"></script>
+<link rel="stylesheet" href="/static/css/app-nav.css">
+<script src="/static/js/settings-modal.js"></script>
+</body>
+</html>

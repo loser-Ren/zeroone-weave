@@ -1,0 +1,9 @@
+{
+  "identifier": "canvas-remote",
+  "description": "画布页面实际来自 http://127.0.0.1:<port>，属于 remote 来源。Tauri 2 对远程来源强制校验 ACL，不在这里显式登记就连 desktop_info 都调不到。只放行回环地址，不要加通配域名。",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://127.0.0.1:*", "http://localhost:*"]
+  },
+  "permissions": ["core:default", "desktop:default"]
+}

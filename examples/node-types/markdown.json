@@ -1,0 +1,24 @@
+{
+  "format": "storyboard-node-types",
+  "version": 1,
+  "note": "纯展示节点示例：Markdown 笔记卡。装法两种 —— ① 画布「添加节点 → 上传节点类型…」直接选这个文件；② 复制到 <SIMPLE_HOME>/data/canvas-node-types/ 下，刷新画布即可。它没有 runtime（不生成任何东西），靠 x- 扩展键告诉前端怎么画：x-render=markdown（卡片正文按 Markdown 排）/ x-icon=note / x-size=[宽,高] / x-sample=新建时的初始正文。fields 里 prompt 之外的那项（title）会在右侧面板正文框上方生成一个输入框，直接改卡片标题。",
+  "types": [
+    {
+      "id": "md.markdown",
+      "label": "Markdown 笔记",
+      "kind": "asset",
+      "card": "generic",
+      "ports": { "in": ["text", "any"], "out": ["text"] },
+      "caps": [],
+      "fields": [
+        { "key": "prompt", "type": "textarea", "label": "Markdown 正文" },
+        { "key": "title", "type": "text", "label": "卡片标题", "note": "留空则显示类型名" }
+      ],
+      "x-render": "markdown",
+      "x-icon": "note",
+      "x-size": [380, 260],
+      "x-sample": "# 这一镜的说明\n\n写在画布上，不参与生成。\n\n- 支持 **粗体**、*斜体*、`行内代码`\n- 支持标题、列表、引用、代码块、链接\n- 正文存在节点的 prompt 字段，导出画布时跟着走",
+      "note": "纯展示节点：卡片按 Markdown 渲染，不生成任何东西。双击卡片在下方浮框里写正文。"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "format": "storyboard-channel-plugin",
+  "version": 1,
+  "id": "official.comfyui-local",
+  "name": "ComfyUI 执行端",
+  "vendor": "storyboard",
+  "description": "以插件形式接入 ComfyUI 原生 REST 端点：上传素材、提交工作流、轮询 history 并下载产物。与内置本机执行端能力完全一致，可设为默认执行端；把接口地址换成云端 ComfyUI 即可切换执行位置。",
+  "protocol": "comfyui",
+  "capabilities": ["image", "video", "audio", "text"],
+  "defaults": {},
+  "settings": [
+    {
+      "key": "base",
+      "label": "接口地址",
+      "type": "url",
+      "required": true,
+      "hint": "不填会自动用 SIMPLE_COMFY_URL；也可填云端 ComfyUI 的 http(s) 地址"
+    },
+    {
+      "key": "token_env",
+      "label": "Token 环境变量名",
+      "type": "text",
+      "hint": "只填变量名，值写在 .env，不落盘也不回显"
+    },
+    { "key": "timeout", "label": "超时（秒）", "type": "number", "default": 20 }
+  ],
+  "checks": [
+    { "name": "执行端在线", "protocol": "comfyui", "endpoint": "/system_stats" }
+  ],
+  "inject": { "models": false, "workflows": false, "group": "本机" },
+  "models": []
+}

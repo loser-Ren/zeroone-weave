@@ -1,0 +1,44 @@
+/* 完整面板（大版）参考缩略图修复 · 追加组件，不改 h3-canvas.css 一行
+ *
+ * 症状（2026-11-08 用户截图）：面板被拉大/拉高后，顶部一排参考图被压成
+ * 44×18 的扁条，只露出原图中间一条，看起来像「图片坏了」。
+ * 根因：.h3-panel 是 flex column 且可被 applyPanelSizing() 固定高度，
+ * #panelRefs 作为 flex 子项默认 flex-shrink:1，被压到 ~18px；
+ * 内部 .h3-ref 本来是 46×46 正方形，被父级 overflow-x:auto 裁掉上下。
+ *
+ * 修法：参考条不许收缩 + 缩略图显式正方形/固定尺寸/object-fit:cover。
+ * 大小版与 dock 的 .nd-ref 用同一套视觉口径（点击放大、Shift 加框里）。
+ */
+
+.h3-panel-refs {
+  flex: 0 0 auto !important;
+  min-height: 54px;
+  align-items: center;
+}
+.h3-panel-refs .h3-ref {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  flex: 0 0 52px;
+  aspect-ratio: 1 / 1;
+}
+.h3-panel-refs .h3-ref img,
+.h3-panel-refs .h3-ref video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+/* 默认动作是放大预览，光标给 zoom-in；拖动换顺序仍是 grab */
+.h3-panel-refs .h3-ref[data-ref] { cursor: zoom-in; }
+.h3-panel-refs .h3-ref[data-ref][draggable="true"]:active { cursor: grabbing; }
+.h3-panel-refs .h3-ref-add {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  flex: 0 0 52px;
+  aspect-ratio: 1 / 1;
+}

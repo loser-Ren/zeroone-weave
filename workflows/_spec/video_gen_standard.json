@@ -1,0 +1,152 @@
+{
+  "schema": "video-gen-standard/v1",
+  "title": "听音 · 标准生视频参数模式",
+  "audience": "AI 助手 / 工作流导入器 / 前端参数面板 / 画布节点 / H3 引擎",
+  "note": "所有本地生视频工作流统一适配这一套参数模式。画质固定标准档，不出现在界面。面向用户只暴露比例、分辨率、时长，数量仅在模板声明 batch_size/n 时出现。三组合成 WxH 写入 resolution，秒数写入 duration_seconds，提交协议不变；后端 expand()/H3 引擎再展开成画幅、MP、帧数。",
+  "ui": {
+    "expose": ["ratio", "resolution", "duration", "count"],
+    "hide": ["quality"],
+    "quality_fixed": "standard",
+    "summary_format": "{ratio} · {resolution} · {duration}s[ · {count}条]",
+    "summary_example": "16:9 · 720p · 5s",
+    "widget": "capsule-pills",
+    "capsule_groups": [
+      {
+        "id": "ratio",
+        "label": "比例",
+        "control": "capsule-grid",
+        "icon": "aspect-rect",
+        "options_ref": "ratio_options"
+      },
+      {
+        "id": "resolution",
+        "label": "分辨率",
+        "control": "capsule-row",
+        "options_ref": "tiers.video.options",
+        "note": "对外档位 480p / 720p / 1080p；本地 H3 按 32 网格落到 0.4 / 0.7 / 1.0 / 1.5MP，面板同时标注 MP 真值"
+      },
+      {
+        "id": "duration",
+        "label": "视频时长",
+        "control": "capsule-row",
+        "options_ref": "duration_options",
+        "note": "H3 长按 17k+5 帧网格换算，胶囊显示用户秒数，面板附实际帧数"
+      },
+      {
+        "id": "count",
+        "label": "生成数量",
+        "control": "capsule-row",
+        "options_ref": "count_options",
+        "optional": true,
+        "optional_note": "只有模板声明 batch_size / n 时才摆；H3 模板一次一条，不摆这颗胶囊",
+        "multi_result": "grid"
+      }
+    ]
+  },
+  "resolution_options": [
+    {"id": "480p", "edge": 480, "label": "480p · 短边 480", "h3_mp": 0.4},
+    {"id": "720p", "edge": 720, "label": "720p · 短边 720", "h3_mp": 0.7},
+    {"id": "1080p", "edge": 1080, "label": "1080p · 短边 1080", "h3_mp": 1.5}
+  ],
+  "duration_options": [
+    {"value": 5, "label": "5s"},
+    {"value": 10, "label": "10s"},
+    {"value": 15, "label": "15s"}
+  ],
+  "count_options": [
+    {"value": 1, "label": "1条"},
+    {"value": 2, "label": "2条"},
+    {"value": 4, "label": "4条"}
+  ],
+  "defaults": {
+    "ratio": "16:9",
+    "resolution": "720p",
+    "duration": 5,
+    "count": 1,
+    "quality": "standard"
+  },
+  "contract": {
+    "api": "/api/gen/tasks",
+    "params": {
+      "resolution": {
+        "type": "string",
+        "format": "WIDTHxHEIGHT",
+        "source": "matrix.video[ratio][tier]",
+        "example": "1280x720",
+        "note": "由比例 + 档位查 param_standard.json 的标准面得到；后端 expand() 按 resolution.targets 展开，H3 落 aspect_ratio + megapixels。"
+      },
+      "duration_seconds": {
+        "type": "integer",
+        "source": "duration",
+        "unit": "秒",
+        "options": [5, 10, 15],
+        "min": 1,
+        "max": 30,
+        "note": "标准档 5 / 10 / 15 秒，可自定义 1–30 秒；工作流按帧表达时由后端换算成 total_frames / fps。"
+      },
+      "batch_size": {
+        "type": "integer",
+        "source": "count",
+        "min": 1,
+        "max": 4,
+        "optional": true,
+        "note": "模板声明了批处理才提交；多结果按网格展示。"
+      }
+    },
+    "forbidden": ["quality"],
+    "forbidden_note": "本地引擎画质固定标准档，quality 不进 payload；旧字段会被无契约模板当节点补丁名而报错。"
+  },
+  "h3_adapter": {
+    "engine": "h3",
+    "standard_tier_to_mp": {
+      "480p": 0.4,
+      "720p": 0.7,
+      "1080p": 1.5
+    },
+    "mp_labels": {
+      "0.4": "480p · 0.4MP",
+      "0.7": "720p · 0.7MP",
+      "1.0": "720p+ · 1.0MP",
+      "1.5": "1080p · 1.5MP"
+    },
+    "frame_grid": {
+      "fps": 24,
+      "formula": "frames = 17 * round((seconds * fps - 5) / 17) + 5",
+      "note": "秒数是用户口径，帧数是引擎口径；面板同时显示，别让用户以为时长被改了。"
+    },
+    "preserve": ["aspect_ratio 枚举全文", "prompt 六段式", "reference slots", "anchor / lipsync 能力"],
+    "note": "H3 的 ResolutionSelector 只认枚举全文 + MP 浮点，且按 32 像素网格取整。标准档是用户口径，MP 是落地口径；映射写在本文件与 param_standard.json，前端/画布/工具都从这里读，不写死模型名与节点号。"
+  },
+  "result_display": {
+    "layout": "grid",
+    "min_columns": 2,
+    "fields": ["thumbnail", "index", "duration_badge", "download"],
+    "interaction": "每条独立播放 / 下载；序号角标只在多条时出现；点击缩略图不抢原生播放器控件"
+  },
+  "workflow_adaptation": {
+    "goal": "把任意 ComfyUI 生视频工作流改造成符合本标准的本地生视频应用",
+    "required": [
+      "暴露 resolution 虚拟参数（WxH），或声明 width/height + aspect_ratio/megapixels 的换算",
+      "比例档位覆盖标准 ratio_options 的子集；H3 模板保留 32 网格与 MP 三档，不伪造 1080p 像素",
+      "时长走 duration_seconds（秒），按帧表达的工作流在契约里登记 total_frames / fps 换算",
+      "画质采样写死模板基线，不开放 quality",
+      "数量走 batch_size / n；模板不支持时明确隐藏，不伪造批处理",
+      "参数面板隐藏派生尺寸字段（width/height/aspect_ratio/megapixels/total_frames/fps）"
+    ],
+    "variable_map": {
+      "ratio + tier → resolution": "param_standard.json.matrix 或按 basis=short 现算 WxH",
+      "resolution → H3": "aspect_ratio 枚举全文 + megapixels（按 h3_adapter.mp_labels 就近）",
+      "duration → frames": "duration_seconds × fps → 17k+5 网格帧数",
+      "count → batch_size/n": "直接写批处理字段，能力裁剪后的最大值做上限",
+      "quality → 固定": "模板基线采样，不生成 UI 控件"
+    },
+    "acceptance": [
+      "AI 应用页视频入口只显示比例 / 分辨率 / 时长三组胶囊 + 一行汇总；有批处理时多一组数量",
+      "切比例不丢分辨率，切分辨率不改比例；时长胶囊写回 duration_seconds",
+      "H3 模板胶囊标注 MP 真值，汇总不说 1080p 实际跑 928p 这种假话",
+      "提交 payload 里没有 quality；duration_seconds 与 resolution 都在",
+      "多视频结果按网格展示并带序号，单条保持不变",
+      "画布节点与 H3 深链选中同模型时复用同一套档位与汇总"
+    ]
+  }
+}

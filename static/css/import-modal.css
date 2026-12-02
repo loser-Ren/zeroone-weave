@@ -1,0 +1,123 @@
+/* 全局导入弹窗（AGENTS 10.3）：任意页面点「导入工作流」就地弹出。
+ *
+ * 与 settings-modal.js 同一套做法：CSS 由组件动态注入（版本戳只认 __ASSET_V__），
+ * 弹窗 DOM 挂在顶层窗口的 body 上，所以设置弹窗里的 iframe 页点按钮时，
+ * 浮层能盖住整个窗口而不是被 iframe 裁掉。颜色优先吃页面 shell 变量，
+ * 顶层是画布页（没有 --card）时由 .im-bare 给一套深色兜底。
+ */
+.im-modal {
+  --im-bg: var(--card, #151518);
+  --im-bg2: var(--card2, #101013);
+  --im-line: var(--line, rgba(255,255,255,.075));
+  --im-line2: var(--line2, rgba(255,255,255,.13));
+  --im-text: var(--text, #ececef);
+  --im-text2: var(--text2, #a7a7b0);
+  --im-text3: var(--text3, #6f6f7a);
+  --im-accent: var(--accent, #5b8cff);
+  --im-soft: var(--accent-soft, rgba(91,140,255,.16));
+  --im-info: var(--tone-info, #8ab4ff);
+  --im-shadow: rgba(0,0,0,.5);
+  position: fixed; inset: 0; z-index: 320;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(6,7,10,.72); backdrop-filter: blur(3px);
+  color: var(--im-text); font-size: 12.5px;
+}
+.im-modal[hidden], .im-modal [hidden] { display: none !important; }
+.im-modal.im-bare {
+  --im-bg: #151518; --im-bg2: #101013;
+  --im-line: rgba(255,255,255,.075); --im-line2: rgba(255,255,255,.13);
+  --im-text: #ececef; --im-text2: #a7a7b0; --im-text3: #6f6f7a;
+  --im-accent: #5b8cff; --im-soft: rgba(91,140,255,.16); --im-info: #8ab4ff;
+}
+body.im-open { overflow: hidden; }
+
+.im-card {
+  width: min(560px, 94vw); max-height: min(88vh, 760px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--im-bg); border: 1px solid var(--im-line2);
+  border-radius: 16px; box-shadow: 0 30px 90px var(--im-shadow);
+}
+.im-head { display: flex; align-items: flex-start; gap: 12px;
+  padding: 15px 18px; border-bottom: 1px solid var(--im-line); }
+.im-head h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.im-head p { margin: 0; font-size: 11.5px; color: var(--im-text3); line-height: 1.6; }
+.im-head .spacer, .im-foot .spacer { flex: 1; }
+.im-x { flex: none; width: 28px; height: 28px; border: 1px solid var(--im-line);
+  border-radius: 8px; background: var(--im-bg2); color: var(--im-text2);
+  font-size: 13px; line-height: 1; cursor: pointer; }
+.im-x:hover { color: var(--im-text); border-color: var(--im-accent); }
+.im-body { padding: 16px 18px 18px; overflow: auto; }
+
+.im-label { display: block; margin-bottom: 8px; font-size: 11.5px; color: var(--im-text3); }
+.im-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+.im-field > span { font-size: 11.5px; color: var(--im-text2); }
+.im-field input {
+  height: 34px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid var(--im-line2); background: var(--im-bg2);
+  color: var(--im-text); font-size: 12.5px; outline: none;
+}
+.im-field input:focus { border-color: var(--im-accent); }
+.im-field input::placeholder { color: var(--im-text3); }
+
+/* 类型 chip：沿用上一批的类名，样式从 workflow-exchange.css 迁过来，
+   这样弹窗在 /apps、/comfy-simple 这些没引互通页 CSS 的页面上也是同一套观感。 */
+.we-simple-kind, .we-simple-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.we-simple-kind { margin-bottom: 10px; }
+.we-simple-sub { margin-bottom: 12px; font-size: 12px; color: var(--im-text3); }
+.we-simple-sub[hidden] { display: none; }   /* display:flex 会盖过 UA 的 [hidden] */
+.we-simple-kind button, .we-simple-sub button {
+  height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--im-line2);
+  background: var(--im-bg2); color: var(--im-text2); font-size: 12.5px; cursor: pointer;
+}
+.we-simple-kind button:hover, .we-simple-sub button:hover { color: var(--im-text); }
+.we-simple-kind button.on, .we-simple-sub button.on {
+  border-color: rgba(91,140,255,.6); background: var(--im-soft); color: var(--im-info);
+}
+.we-simple-sub button { height: 26px; padding: 0 11px; font-size: 11.5px; }
+
+.im-drop {
+  margin-bottom: 12px; padding: 18px 14px; border-radius: 11px;
+  border: 1.5px dashed var(--im-line2); background: var(--im-bg2);
+  text-align: center; transition: border-color .15s, background .15s;
+}
+.im-modal.over .im-drop, .im-drop.spot {
+  border-color: var(--im-accent); background: var(--im-soft);
+}
+.im-drop-icon { width: 30px; height: 30px; margin: 0 auto 8px; color: var(--im-text3); }
+.im-drop-icon svg { width: 100%; height: 100%; }
+.im-drop strong { display: block; font-size: 12.5px; font-weight: 500; }
+.im-drop p { margin: 6px 0 0; font-size: 11px; color: var(--im-text3); }
+.im-drop .link { border: 0; background: none; padding: 0; color: var(--im-accent);
+  font-size: 12.5px; cursor: pointer; text-decoration: underline; }
+.we-simple-note { margin-bottom: 12px; padding: 9px 12px; border-radius: 9px;
+  border: 1px solid var(--im-line); background: var(--im-bg2);
+  font-size: 12px; line-height: 1.6; color: var(--im-text2); }
+
+.im-foot { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+.im-tip { font-size: 11.5px; color: var(--im-text3); }
+.im-btn { display: inline-flex; align-items: center; justify-content: center;
+  height: 32px; padding: 0 13px; border-radius: 8px; border: 1px solid var(--im-line2);
+  background: var(--im-bg2); color: var(--im-text2); font-size: 12.5px;
+  text-decoration: none; cursor: pointer; white-space: nowrap; }
+.im-btn:hover { color: var(--im-text); }
+.im-btn.primary { background: var(--im-accent); border-color: var(--im-accent); color: #fff; }
+.im-btn.primary:disabled { opacity: .45; cursor: not-allowed; }
+.im-link { color: var(--im-accent); font-size: 12px; text-decoration: none; }
+.im-link:hover { text-decoration: underline; }
+.im-toast { margin-top: 10px; padding: 8px 11px; border-radius: 8px;
+  border: 1px solid var(--im-line2); background: var(--im-bg2);
+  font-size: 11.5px; color: var(--im-text2); }
+.im-toast.error { border-color: #ff5c5c; color: #ff8f8f; }
+
+.im-ok { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.im-ok i { display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%; font-style: normal;
+  background: rgba(65,209,154,.16); color: #41d19a; }
+.im-done p { margin: 10px 0 0; font-size: 12.5px; line-height: 1.75; color: var(--im-text2); }
+.im-warn { margin: 10px 0 0; font-size: 11.5px; color: #ffb26b; }
+
+@media (max-width: 560px) {
+  .im-card { max-height: 92vh; }
+  .im-body { padding: 14px; }
+  .im-foot .im-tip { width: 100%; }
+}

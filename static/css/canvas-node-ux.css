@@ -1,0 +1,183 @@
+/* 节点交互增强 · 样式（补丁层 追加，不改基线 h3-canvas.css）
+ *
+ * 只定义本组件自己的类（nux-*），全部走上游 CSS 变量（--h3-panel/--h3-line/--h3-text/
+ * --h3-accent 等），换主题自动跟随。工具条是挂 body 的浮层，不占布局层级。
+ */
+
+/* ---- 选中节点的浮动工具条 ---- */
+.nux-bar {
+  position: fixed;
+  z-index: 118;                       /* 上游菜单 95 / 模态 125 之间，与合成面板 110 同层 */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .28));
+  border-radius: 8px;
+  background: var(--h3-panel, #fff);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, .14);
+  max-width: min(440px, calc(100vw - 24px));
+  user-select: none;
+}
+.nux-bar[hidden] { display: none; }
+
+.nux-bar-title {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--h3-text-2, #6a6a72);
+  padding-right: 4px;
+  border-right: 1px solid var(--h3-line, rgba(120, 120, 130, .2));
+  margin-right: 2px;
+}
+
+.nux-bar button {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--h3-text, #3a3a40);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.nux-bar button svg { width: 15px; height: 15px; }
+.nux-bar button:hover { background: var(--h3-accent-soft, rgba(90, 130, 255, .14)); color: var(--h3-accent, #3d6ce0); }
+.nux-bar button:active { transform: translateY(1px); }
+
+/* ---- 文件拖入画布的全屏提示层（纯边框不遮内容） ---- */
+body.nux-file-drag::after {
+  content: '松开导入 · 图片 / 视频 / 音频直接进画布';
+  position: fixed;
+  inset: 10px;
+  z-index: 117;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--h3-accent, #3d6ce0);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--h3-panel, #fff) 86%, transparent);
+  color: var(--h3-accent, #3d6ce0);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .5px;
+}
+
+/* ---- 隐藏节点左右的原生端口点（2026-11-13） ----
+ * 节点两侧已有 asset-bridge 的「+」（自带拖线状态机，落点匹配兜底到整个节点），
+ * 基线 .h3-port 黑点与其视觉重复。display:none 连热区一起移除，
+ * 拖线入口收敛到 + 一处；基线 h3-canvas.js/css 不动（R3）。
+ */
+.h3-port { display: none; }
+
+/* ---- 顶栏左侧状态行适配（2026-11-13） ----
+ * 窄窗口下 .h3-top 的左 1fr 列被压到 min-content（基线 .h3-top-left{min-width:0}），
+ * 「N 个节点 · N 段 / 已同步」没有 nowrap，会逐字竖排。
+ * 补丁层兜底：整行不折行；右侧「已同步」与圆点不收缩；
+ * 「N 个节点 · N 段」可收缩出省略号——左列让回最小内容宽度，
+ * 不会像写死 min-width 那样把右列顶出视口（1024 下实测右列本就紧张）。
+ * 基线 h3-canvas.css 不动（R3）。
+ */
+.h3-sub { flex-wrap: nowrap; white-space: nowrap; }
+.h3-dot, #saveState { flex: none; }
+#canvasMeta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- 顶栏右列：齿轮「设置」+ 低频工具退场（canvas-topbar-tools.js，2026-11-15） ----
+ * 用户口径「这个改为设置，左侧的设置就不要了」：原 ⋯ 浮层整体退役，
+ * 操作日志 / 主题 / 说明 / 版本徽标由脚本移进 #topToolsSink —— 节点和事件绑定
+ * 都还在，只是不显示；画布页侧栏也不再放第二处设置入口。
+ * 基线 .h3-chip 的排版不动（R3），这里只补强调色。
+ */
+.tbt-sink { display: none !important; }
+.tbt-settings:hover { color: var(--h3-accent, #7ea2ff); }
+
+/* ---- 批量选择（canvas-multi-select.js）----
+ * 选中态用自有 class，不改基线 .h3-node.sel（paintSelection 会反复 toggle 它）。
+ */
+.msel-marquee {
+  position: fixed;
+  z-index: 130;
+  border: 1px dashed var(--h3-accent, #7ea2ff);
+  border-radius: 4px;
+  background: rgba(90, 130, 255, .12);
+  pointer-events: none;
+}
+.msel-marquee[hidden], .msel-tip[hidden] { display: none !important; }
+.msel-tip {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 120;
+  padding: 6px 13px;
+  border: 1px solid var(--h3-line, rgba(120, 120, 130, .28));
+  border-radius: 999px;
+  background: rgba(20, 22, 30, .92);
+  color: var(--h3-text, #e8eaf0);
+  font-size: 11.5px;
+  white-space: nowrap;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+.h3-node.msel-on { outline: 2px solid var(--h3-accent, #7ea2ff); outline-offset: 2px; border-radius: 12px; }
+.h3-node.msel-on::after {
+  content: '✓';
+  position: absolute;
+  right: -8px;
+  top: -8px;
+  z-index: 3;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--h3-accent, #7ea2ff);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+.h3-node.msel-preview { outline: 1px dashed var(--h3-accent, #7ea2ff); outline-offset: 2px; }
+
+/* ---- 上传占位节点的角标 ---- */
+.nux-up-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(20, 20, 24, .62);
+  color: #fff;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ---- 侧栏品牌方块：黑白配色（补丁层覆盖，不改共用基线 h3-canvas.css） ----
+   与自建页 .brand-logo 同一套质感：径向渐变 + 顶光 + 细描边 + 品牌色外晕。
+   两边图形式样由 scripts/brand_icon_sync.py 统一，这里只管「块」长什么样。 */
+#h3app .h3-logo{
+  position:relative;
+  background:radial-gradient(118% 118% at 26% -12%, #2e3242 0%, #1a1c24 54%, #0b0c10 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 0 0 1px rgba(255,255,255,.10),
+    0 1px 2px rgba(0,0,0,.6),
+    0 8px 20px -10px rgba(91,140,255,.55);
+}
+#h3app .h3-logo::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,0) 46%);
+}
+#h3app .h3-logo svg{width:21px;height:21px}

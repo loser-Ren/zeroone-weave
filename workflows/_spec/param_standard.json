@@ -1,0 +1,109 @@
+{
+  "schema": "param-standard/v1",
+  "note": "对外参数标准（应用页 / 接口只认这几项），口径照 Seedance / Doubao：生图是 ratio + tier + size，生视频是 ratio + resolution + duration。导入的工作流按「换算」落成它自己要的字段（比例+档位 → 宽×高，秒 → 帧），不要求工作流长成标准的样子。",
+  "ratio_options": [
+    {"id": "1:1", "label": "1:1 方形", "value": 1.0},
+    {"id": "4:3", "label": "4:3 横屏", "value": 1.333333},
+    {"id": "3:4", "label": "3:4 竖屏", "value": 0.75},
+    {"id": "16:9", "label": "16:9 横屏", "value": 1.777778},
+    {"id": "9:16", "label": "9:16 竖屏", "value": 0.5625},
+    {"id": "3:2", "label": "3:2 横屏", "value": 1.5},
+    {"id": "2:3", "label": "2:3 竖屏", "value": 0.666667},
+    {"id": "21:9", "label": "21:9 宽银幕", "value": 2.333333}
+  ],
+  "matrix": {
+    "note": "图片「比例 × 清晰度 → 具体输出宽高」的显式配置。生成规则：长边取该档 edge（1K/2K/4K = 1024/2048/4096），短边 = 长边 ÷ 比例数值，各自对齐到 32 的倍数。gen_standard.size_of() 优先读这里，读不到再按同规则现算；改这张表即可调整默认分辨率，无需动代码。",
+    "image": {
+      "1:1": {"1K": [1024, 1024], "2K": [2048, 2048], "4K": [4096, 4096]},
+      "4:3": {"1K": [1024, 768], "2K": [2048, 1536], "4K": [4096, 3072]},
+      "3:4": {"1K": [768, 1024], "2K": [1536, 2048], "4K": [3072, 4096]},
+      "16:9": {"1K": [1024, 576], "2K": [2048, 1152], "4K": [4096, 2304]},
+      "9:16": {"1K": [576, 1024], "2K": [1152, 2048], "4K": [2304, 4096]},
+      "3:2": {"1K": [1024, 672], "2K": [2048, 1376], "4K": [4096, 2720]},
+      "2:3": {"1K": [672, 1024], "2K": [1376, 2048], "4K": [2720, 4096]},
+      "21:9": {"1K": [1024, 448], "2K": [2048, 864], "4K": [4096, 1760]}
+    }
+  },
+  "tiers": {
+    "image": {
+      "basis": "long",
+      "label": "清晰度",
+      "options": [
+        {"id": "1K", "edge": 1024, "label": "1K · 长边 1024"},
+        {"id": "2K", "edge": 2048, "label": "2K · 长边 2048"},
+        {"id": "4K", "edge": 4096, "label": "4K · 长边 4096"}
+      ]
+    },
+    "video": {
+      "basis": "short",
+      "label": "分辨率",
+      "note": "对外档位按短边口径；mp 是本地 H3 的落地档位，1.0MP 在 H3 的 32 网格上是 768p，标成 720p+ 而不是假称 1080p。",
+      "options": [
+        {"id": "480p", "edge": 480, "mp": 0.4, "label": "480p · 短边 480"},
+        {"id": "720p", "edge": 720, "mp": 0.7, "aliases": {"1.0": "720p+"}, "label": "720p · 短边 720"},
+        {"id": "1080p", "edge": 1080, "mp": 1.5, "label": "1080p · 短边 1080"}
+      ]
+    }
+  },
+  "kinds": {
+    "image": {
+      "label": "生图",
+      "facets": [
+        {"id": "prompt", "label": "提示词", "type": "text", "group": "text", "required": true,
+         "maps": ["prompt"], "convert": "identity"},
+        {"id": "negative_prompt", "label": "反向提示词", "type": "text", "group": "text",
+         "maps": ["negative_prompt"], "convert": "identity"},
+        {"id": "ratio", "label": "画面比例", "type": "ratio", "group": "size", "default": "1:1",
+         "maps": ["aspect_ratio", "width", "height", "megapixels"], "convert": "ratio_tier_to_wh"},
+        {"id": "tier", "label": "清晰度", "type": "enum", "group": "size", "default": "1K",
+         "maps": ["aspect_ratio", "width", "height", "megapixels"], "convert": "ratio_tier_to_wh"},
+        {"id": "size", "label": "输出尺寸", "type": "wh", "group": "size", "derived": true,
+         "maps": ["width", "height", "aspect_ratio", "megapixels"], "convert": "ratio_tier_to_wh"},
+        {"id": "seed", "label": "随机种子", "type": "int", "group": "sampling", "default": -1,
+         "maps": ["seed"], "convert": "identity"},
+        {"id": "count", "label": "张数", "type": "int", "group": "output", "default": 1,
+         "min": 1, "max": 4, "maps": ["batch_size"], "convert": "identity"}
+      ]
+    },
+    "video": {
+      "label": "生视频",
+      "facets": [
+        {"id": "prompt", "label": "提示词", "type": "text", "group": "text", "required": true,
+         "maps": ["prompt"], "convert": "identity"},
+        {"id": "first_frame", "label": "首帧", "type": "media", "group": "media",
+         "maps": ["first_frame", "input_image"], "convert": "identity"},
+        {"id": "last_frame", "label": "尾帧", "type": "media", "group": "media",
+         "maps": ["last_frame"], "convert": "identity"},
+        {"id": "ref_images", "label": "参考图", "type": "media", "group": "media",
+         "maps": ["ref_image_1", "ref_image_2", "ref_image_3"], "convert": "identity"},
+        {"id": "ratio", "label": "画面比例", "type": "ratio", "group": "size", "default": "16:9",
+         "maps": ["aspect_ratio", "width", "height", "megapixels"], "convert": "ratio_tier_to_wh"},
+        {"id": "tier", "label": "分辨率", "type": "enum", "group": "size", "default": "720p",
+         "maps": ["aspect_ratio", "width", "height", "megapixels"], "convert": "ratio_tier_to_wh"},
+        {"id": "size", "label": "输出尺寸", "type": "wh", "group": "size", "derived": true,
+         "maps": ["width", "height", "aspect_ratio", "megapixels"], "convert": "ratio_tier_to_wh"},
+        {"id": "duration", "label": "时长", "type": "int", "group": "time", "default": 5,
+         "min": 1, "max": 30, "unit": "秒", "options": [5, 10, 15],
+         "maps": ["duration_seconds", "total_frames", "fps"], "convert": "seconds_frames"},
+        {"id": "count", "label": "条数", "type": "int", "group": "output", "default": 1,
+         "min": 1, "max": 4, "options": [1, 2, 4],
+         "maps": ["batch_size", "n"], "convert": "identity"},
+        {"id": "seed", "label": "随机种子", "type": "int", "group": "sampling", "default": -1,
+         "maps": ["seed"], "convert": "identity"}
+      ]
+    },
+    "audio": {
+      "label": "生音频",
+      "facets": [
+        {"id": "prompt", "label": "提示词 / 文本", "type": "text", "group": "text",
+         "maps": ["prompt"], "convert": "identity"},
+        {"id": "ref_audio", "label": "参考音频", "type": "media", "group": "media",
+         "maps": ["source_audio", "drive_audio", "ref_audio_1"], "convert": "identity"},
+        {"id": "duration", "label": "时长", "type": "int", "group": "time", "min": 1, "max": 60,
+         "unit": "秒", "maps": ["duration_seconds"], "convert": "identity"},
+        {"id": "seed", "label": "随机种子", "type": "int", "group": "sampling", "default": -1,
+         "maps": ["seed"], "convert": "identity"}
+      ]
+    }
+  }
+}

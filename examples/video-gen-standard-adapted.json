@@ -1,0 +1,470 @@
+{
+  "spec_version": 2,
+  "title": "H3-02 通用模板·单采【官方满血API · 5图 · 一采 0.7MP】",
+  "workflow": "canvas/H3-02_通用模板_单采.json",
+  "profile": "libtv",
+  "custom_quota": 2,
+  "expose_extra": [],
+  "outputs": {
+    "primary": {
+      "node": "150",
+      "kind": "video"
+    }
+  },
+  "locked": [
+    {
+      "node": "115",
+      "input": "multiple",
+      "value": 32,
+      "reason": "multiple 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "1250",
+      "input": "expression",
+      "value": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "reason": "expression 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "127",
+      "input": "unet_name",
+      "value": "h3-base-model.safetensors",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "127",
+      "input": "weight_dtype",
+      "value": "default",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "145",
+      "input": "lora_name",
+      "value": "model-weights-9.safetensors",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "145",
+      "input": "strength_model",
+      "value": 0.75,
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "156",
+      "input": "attention",
+      "value": "comfy kitchen attention",
+      "reason": "attention 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "selection",
+      "value": "sol-attn",
+      "reason": "selection 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "selection.tau",
+      "value": 1.3,
+      "reason": "selection.tau 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "start_percent",
+      "value": 0.2,
+      "reason": "start_percent 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "end_percent",
+      "value": 1.0,
+      "reason": "end_percent 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "dense_blocks",
+      "value": "",
+      "reason": "dense_blocks 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "min_tokens",
+      "value": 12288,
+      "reason": "min_tokens 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "extra_tokens",
+      "value": 256,
+      "reason": "extra_tokens 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "sink_conditioning",
+      "value": "exact_kv_and_rows",
+      "reason": "sink_conditioning 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "165",
+      "input": "verbose",
+      "value": true,
+      "reason": "verbose 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "232",
+      "input": "clip_name",
+      "value": "model-weights-10.safetensors",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "232",
+      "input": "type",
+      "value": "minimax",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "232",
+      "input": "device",
+      "value": "default",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "234",
+      "input": "vae_name",
+      "value": "model-vae-2.safetensors",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "235",
+      "input": "vae_name",
+      "value": "model-vae-1.safetensors",
+      "reason": "模型/资产文件名，改动即换底模"
+    },
+    {
+      "node": "136",
+      "input": "ref_image_size",
+      "value": "match",
+      "reason": "ref_image_size 不在开放面 libtv 内，保持模板原值"
+    },
+    {
+      "node": "123",
+      "input": "sampler_name",
+      "value": "er_sde",
+      "reason": "sampler_name 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "147",
+      "input": "sigmas",
+      "value": "1, .9882, .973, .9524, .9231, .878, .8, .6316, .4737, .1579, 0",
+      "reason": "sigmas 属采样链实现细节，调整会破坏画质基线"
+    },
+    {
+      "node": "148",
+      "input": "fps",
+      "value": 24.0,
+      "reason": "输出解析依赖固定设置"
+    },
+    {
+      "node": "148",
+      "input": "codec",
+      "value": "h264",
+      "reason": "输出设置属采样链实现细节，调整会破坏基线"
+    },
+    {
+      "node": "150",
+      "input": "filename_prefix",
+      "value": "大闹天宫/通用模板",
+      "reason": "输出解析依赖固定设置"
+    },
+    {
+      "input": "steps",
+      "value": null,
+      "reason": "标准生视频模式：画质固定标准档，采样链写死模板基线",
+      "node": "115"
+    },
+    {
+      "input": "cfg",
+      "value": null,
+      "reason": "标准生视频模式：画质固定标准档，采样链写死模板基线",
+      "node": "115"
+    },
+    {
+      "input": "scheduler",
+      "value": null,
+      "reason": "标准生视频模式：画质固定标准档，采样链写死模板基线",
+      "node": "115"
+    },
+    {
+      "input": "denoise",
+      "value": null,
+      "reason": "标准生视频模式：画质固定标准档，采样链写死模板基线",
+      "node": "115"
+    },
+    {
+      "input": "guidance_scale",
+      "value": null,
+      "reason": "标准生视频模式：画质固定标准档，采样链写死模板基线",
+      "node": "115"
+    }
+  ],
+  "standard": [
+    {
+      "var": "prompt",
+      "node": "138",
+      "input": "value",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "aspect_ratio",
+      "node": "115",
+      "input": "aspect_ratio",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "megapixels",
+      "node": "115",
+      "input": "megapixels",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "seed",
+      "node": "129",
+      "input": "noise_seed",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "ref_image_1",
+      "node": "136",
+      "input": "ref_images.ref_image_0",
+      "kind": "slot",
+      "default": null,
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "ref_image_2",
+      "node": "136",
+      "input": "ref_images.ref_image_1",
+      "kind": "slot",
+      "default": null,
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "ref_image_3",
+      "node": "136",
+      "input": "ref_images.ref_image_2",
+      "kind": "slot",
+      "default": null,
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "ref_image_4",
+      "node": "136",
+      "input": "ref_images.ref_image_3",
+      "kind": "slot",
+      "default": null,
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "ref_image_5",
+      "node": "136",
+      "input": "ref_images.ref_image_4",
+      "kind": "slot",
+      "default": null,
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "duration_seconds",
+      "scale": {
+        "kind": "identity"
+      },
+      "node": "132",
+      "input": "duration_seconds"
+    }
+  ],
+  "custom": [],
+  "fields": [
+    {
+      "id": "f_prompt",
+      "node": "138",
+      "input": "value",
+      "name": "提示词（H3 六段式；<Picture N> 对应参考图序号）",
+      "type": "textarea",
+      "default": "场景 <Picture 1> -万米高空云层之上，乌云密布，风流强劲，不时就有打雷闪电；\n赤龙： <Picture 2>  ；青云剑： <Picture 3> ；\n悟空： <Picture 4>  （头戴金色立冠，冠顶两根长雉尾翎羽向上直冲，金色兽首肩甲与胸甲，甲心一面圆形铜镜，红披风。悟空头上的翎羽自然飘动，身上的毛发被风吹动，背后的披风被狂风吹的猎猎作响）；\n金箍棒： <Picture 5> （悟空所持武器，可随意变化大小，粗细长短）；\n\n1：全局画面风格锁定提示词\n16:9画幅，8K超写实，胶片原生质感。影调参照《正义联盟导剪版》：暗部深厚如墨，高光锐利克制，微反差丰富，空气透视与湿度感强。万米高空战场的主光源为闪电的脉冲式冷白硬光、赤龙鳞片散发的灼热暗红火光，以及金箍棒碰撞时迸射的金色火星。所有材质——龙鳞的金属质感、悟空的毛发细节，金箍棒的锻造纹理、青云剑刃口的云雷纹——均呈现触手可及的微观写实。杜绝任何CG油腻感、动画平滑感、蜡质僵硬感。\n\n2：拍摄机器\n摄影机：Panavision Panaflex Millennium XL2 65mm 胶片摄影机，原生8K扫描。\n镜头：特写快切使用50mm T2.0与85mm T2.0长焦捕捉微表情与龙鳞细节；环绕打斗使用21mm T2.0广角增强空间速度感；金箍棒伸长俯拍使用14mm T2.0超广角强调纵向深度；最终对峙仰拍使用29mm T2.0。\n胶片模拟：Kodak Vision3 500T 5219，银盐颗粒结构，16:9，24fps，180度快门。\n\n3：场景描述，画面光影\n万米高空，铅黑色雷暴云如山峦层叠，偶有枝状闪电劈裂天幕，将战场瞬间照成冷冽的钢青色，随即又沉入深邃的靛黑。赤龙出击时，龙鳞缝隙流淌的熔岩般灼光将周遭云汽染成暗红，成为画面中跃动的暖色光源。金箍棒与龙鳞、与青云剑碰撞的瞬间，爆出高色温的金色火星与环状冲击波，短暂照亮战场全貌。气流狂暴，云汽被兵器挥动撕成碎片，画面始终笼罩在暴烈的自然光与金属冷光交织的战争氛围中。\n\n4：分镜提示词（15秒连续分镜）\n\n【镜头1·特写快切·警觉】0s-1.2s\n极速切入悟空面部特写，50mm镜头，闪电的冷白光打在他半边脸上。悟空猛然转头，眼神射向画外右侧，瞳仁里只映着一小点暗红火光，虹膜仍是琥珀金色，颧骨与咬肌骤然收紧。极速切出。\n\n【镜头2·特写快切·赤龙袭来】1.2s-2.5s\n长焦特写，赤龙正以撕裂空气的速度向画外左侧疾冲。龙首由远及近急速放大，鳞片如烧红的钢铁，缝隙间流淌着熔岩般的灼光。龙目燃烧着凶戾的赤焰，口缝中喷出灼热的火星与烟雾，身周空气因高温产生剧烈的折射扭曲。飞行轨迹将云层剖开两道翻卷的白色气浪。极速切出。\n\n【镜头3·环绕打斗跟随运镜】2.5s-7.5s\n21mm广角，手持式晃动纪实感，跟随缠斗主体作270度急促环绕。赤龙以极速迫近悟空，龙颈肌肉鼓胀，鳞片一层层立起，在即将接触的刹那张开血盆大口，上下颚撕裂粘稠的涎液，獠牙森然如短剑，咬合动作带起肉眼可见的气压塌陷。悟空身形如电，瞬间向上方弹射，赤龙的利齿在他脚下一寸处咬空，咬合时发出的气爆将那片区域的云雾瞬间炸开。紧接着快节奏缠斗：赤龙甩尾横扫，龙尾如燃烧的巨鞭抽过画面，悟空以棒格挡，碰撞处火星四溅，短暂照亮两人剪影；赤龙再度扑咬，悟空侧身闪过，龙身擦过他的披风，高温将披风边缘灼出几缕青烟。缠斗的转折点到来：悟空借旋转之势绕至赤龙上方，双手将金箍棒高举过头顶，腰部猛然发力，以劈山之势狠狠砸向赤龙头顶。棒身击中龙鳞的瞬间，一圈金色冲击波炸裂开来，火星像打铁的火星瀑一样成片泼出去，密到几乎挡住两者的剪影。赤龙发出一声吃痛的闷吼——龙喉剧烈震动，肉眼可见的低频波纹从它张开的巨口中喷涌而出，身体被砸得打着旋向下坠落数十米，四爪乱抓想抓住云面，鳞片碎裂处迸出暗红如岩浆的体液。\n\n【镜头4·俯拍特写镜头·金箍棒的反击】7.5s-11.5s\n俯拍特写，赤龙被打得先向下坠出大半截身体，随即猛然回头望向画外上方的悟空——这一回头带着整条龙身一起翻转，从头到尾完整入画，鳞火被甩成一道暗红的长弧；龙目中的赤焰燃烧得更加暴烈，鼻腔中喷出两股灼热的白气，周围空气被烘烤得扭曲变形。它再度张开血盆大口，龙身蓄力如弹簧般压缩，随后以更狂暴的速度向画外右侧的悟空迅猛冲去。就在龙首即将冲出画框的刹那，画外右侧猛然捅入一端金箍棒，棒端粗如千年古树，表面布满斑驳的锻造纹理与暗金色的微光。金箍棒一端以光速般伸长增长，与疾冲的赤龙正面相撞。撞击瞬间，赤龙如同撞上了一堵不可撼动的铜墙铁壁，龙首处的鳞片因巨大的惯性挤压而崩裂，高温体液呈放射状喷溅。金箍棒的伸长没有丝毫停滞，裹挟着赤龙向远方云层推进，赤龙的身影在棒端越来越小，挣扎着发出愈来愈远的怒吼，最终连同不断延伸的金箍棒一起消失在远方的雷暴云中，只余下云层中一道被捅穿的圆形孔洞与袅袅青烟。\n\n【镜头5·仰拍半身镜头·青云剑来袭】11.5s-15s\n仰拍半身中景，悟空悬浮于狂风呼啸的云层之上，红披风在身后猎猎翻卷。他轻抬右手，金箍棒如收到敕令般急速收缩，瞬息间恢复至丈二长短，棒身回缩时留下一道抖动的残影与一声金属嗡鸣。\n棒刚回到手中，他头顶的云层就被一道青光顶开，青云剑破云而出：双刃阔剑，剑身宽度约等于悟空的半个身高，长度约等于他身高的两倍，剑格是横展的金色龙首浮雕，青灰色剑面上密布金色细线连成的星图，剑脊上一道暗金细线。剑身斜跨画面，金色龙首剑格在右上方，剑尖朝左下方压下来。\n剑一开始下落，悟空就动了：右脚在空气里一蹬，整个身体带着红披风转了半圈，两根长翎在身后划出一道弧，披风甩成一个圆。他一边转一边把金箍棒横举起来，转到正面的同时棒身已经架在头顶正上方，两端分别伸向画面左右两侧，双膝同时下沉，重心压到最低。\n剑还在半空往下压，架势已经摆完，两者之间还留着一段空隙；剑刃落下来的那一瞬，正正砸在棒身中段被他架住。接触时棒身被压出一道弯，剑刃与棒身在他头顶正上方交成十字，他的双臂被压得向下沉了半寸，脚下的气流被挤出一圈白雾。\n相撞的瞬间，一道圆形的毁灭性冲击波从碰撞点炸裂开来，火星与云汽碎片如宇宙初开般向外疯狂扩散，白光从碰撞点涨起来，一路涨满整个画框，画面在纯白里结束。\n\n5：全局负面提示词\nno background music, no subtitles, no text, no graphic overlay, no cartoon, no anime, no 2D cel shading, no plastic mannequin, no smooth airbrushed skin, no waxiness, no stiff pose, no rigid 3D render, no over-saturated colors, no bloom glare, no lens flare, no chromatic aberration, no digital noise reduction, no posterization, no claymation, no painting strokes, no symmetry violations, no unrealistic physics, no low poly, no depth of field blur that obscures critical action, no motion blur that cancels detail of textures, no glossy reflections on armor beyond metallic PBR, no floating musical notes, no sound visualization overlays.",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "bind_prompt": true
+    },
+    {
+      "id": "f_seconds",
+      "node": "132",
+      "input": "value",
+      "name": "时长（秒，自动对齐 17k+5 帧网格）",
+      "type": "number",
+      "default": 5.0,
+      "min": 0.5,
+      "max": 15,
+      "step": 0.1,
+      "options": [],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_seed",
+      "node": "129",
+      "input": "noise_seed",
+      "name": "随机种子",
+      "type": "number",
+      "default": 763741900,
+      "min": 0,
+      "max": 9007199254740991,
+      "step": 1,
+      "options": [],
+      "random_enabled": true,
+      "bind_prompt": null
+    },
+    {
+      "id": "f_ref_image_size",
+      "node": "136",
+      "input": "ref_image_size",
+      "name": "参考图保真档（match 省显存 / max 身份最准但慢数倍）",
+      "type": "dropdown",
+      "default": "match",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [
+        "match",
+        "max"
+      ],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_img1",
+      "node": "201",
+      "input": "image",
+      "name": "参考图 1（场景 · Picture 1）",
+      "type": "image",
+      "default": "ref1_scene.png",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_img2",
+      "node": "202",
+      "input": "image",
+      "name": "参考图 2（赤龙 · Picture 2）",
+      "type": "image",
+      "default": "ref2_dragon.png",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_img3",
+      "node": "203",
+      "input": "image",
+      "name": "参考图 3（青云剑 · Picture 3）",
+      "type": "image",
+      "default": "ref3_sword.png",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_img4",
+      "node": "204",
+      "input": "image",
+      "name": "参考图 4（悟空 · Picture 4）",
+      "type": "image",
+      "default": "ref4_wukong.png",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_img5",
+      "node": "205",
+      "input": "image",
+      "name": "参考图 5（金箍棒 · Picture 5）",
+      "type": "image",
+      "default": "ref5_staff.png",
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [],
+      "bind_prompt": null
+    },
+    {
+      "id": "f_duration",
+      "node": "132",
+      "input": "duration_seconds",
+      "name": "视频时长",
+      "type": "select",
+      "default": 5,
+      "min": null,
+      "max": null,
+      "step": null,
+      "options": [
+        5,
+        10
+      ],
+      "random_enabled": null,
+      "bind_prompt": null
+    }
+  ],
+  "mini_cards": {},
+  "panel": {
+    "hidden": [
+      "width",
+      "height",
+      "aspect_ratio",
+      "megapixels",
+      "total_frames",
+      "fps",
+      "quality"
+    ]
+  },
+  "video_standard": {
+    "schema": "video-gen-standard/v1",
+    "expose": [
+      "ratio",
+      "resolution",
+      "duration"
+    ],
+    "hide": [
+      "quality"
+    ],
+    "quality_fixed": "standard",
+    "duration_options": [
+      5,
+      10
+    ],
+    "count_options": []
+  }
+}

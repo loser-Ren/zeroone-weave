@@ -1,0 +1,481 @@
+/* 参数面板设计器：左边节点图、右边变量表，底部简化面板预览。
+ * 基础组件（.btn / .chip / .toast）来自 shell.css，这里只补本页。 */
+
+body { overflow: hidden; }
+
+.pp-source {
+  height: 30px; max-width: 320px; padding: 0 8px; border-radius: 8px;
+  background: var(--card2); border: 1px solid var(--line2); color: var(--text2);
+  font-size: 12px; outline: none;
+}
+.pp-source:focus { border-color: rgba(91,140,255,.5); }
+
+/* ---------- 来源选择器：可搜索 / 按类型筛的弹层（原生 select 只当值容器） ---------- */
+.pp-picker { position: relative; flex: none; }
+.pp-picker-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; max-width: 440px;
+  padding: 0 10px 0 11px; border-radius: 999px; border: 1px solid var(--line2);
+  background: var(--pill); color: var(--text); font-size: 12px; cursor: pointer;
+}
+.pp-picker-btn:hover { border-color: rgba(91,140,255,.45); }
+.pp-picker-btn svg { width: 14px; height: 14px; flex: none; color: var(--text3); }
+.pp-pick-label {
+  max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-picker.empty .pp-pick-label { color: var(--text3); }
+.pp-pick-kind {
+  flex: none; font-size: 10px; color: var(--text3); border: 1px solid var(--line2);
+  border-radius: 5px; padding: 0 5px; line-height: 15px; max-width: 120px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-picker-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 180;
+  width: min(560px, 92vw); display: flex; flex-direction: column; overflow: hidden;
+  background: var(--card); border: 1px solid var(--line2); border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.55);
+}
+.pp-picker-pop[hidden] { display: none; }
+.pp-pick-search { padding: 9px 10px 6px; }
+.pp-pick-search input {
+  width: 100%; height: 30px; padding: 0 10px; border-radius: 8px; outline: none;
+  background: var(--card2); border: 1px solid var(--line); color: var(--text); font-size: 12px;
+}
+.pp-pick-search input:focus { border-color: rgba(91,140,255,.5); }
+.pp-pick-kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 8px; }
+.pp-pick-kinds button {
+  height: 24px; padding: 0 9px; border-radius: 999px; cursor: pointer; font-size: 11px;
+  border: 1px solid var(--line); background: transparent; color: var(--text2);
+}
+.pp-pick-kinds button:hover { color: var(--text); border-color: var(--line2); }
+.pp-pick-kinds button.on {
+  background: rgba(91,140,255,.16); border-color: rgba(91,140,255,.45); color: var(--tone-info);
+}
+.pp-pick-list { max-height: 46vh; overflow: auto; padding: 0 6px 6px; }
+.pp-pick-group {
+  padding: 7px 8px 3px; font-size: 10px; letter-spacing: .06em; color: var(--text3);
+  text-transform: uppercase;
+}
+.pp-pick-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 8px; background: none; color: var(--text2);
+  cursor: pointer; text-align: left;
+}
+.pp-pick-item:hover, .pp-pick-item.active {
+  background: rgba(91,140,255,.14); color: var(--text);
+}
+.pp-pick-item.current { box-shadow: inset 2px 0 0 #5b8cff; }
+.pp-pick-item b {
+  min-width: 0; flex: 1 1 auto; font-size: 12px; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-pick-item small {
+  flex: 0 1 40%; min-width: 0; font-size: 10.5px; color: var(--text3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-pick-item em {
+  flex: none; font-style: normal; font-size: 10px; color: var(--text3);
+  border: 1px solid var(--line); border-radius: 5px; padding: 0 5px;
+}
+.pp-pick-empty { padding: 18px 10px; color: var(--text3); font-size: 11.5px; text-align: center; }
+.pp-pick-foot {
+  display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px 8px;
+  border-top: 1px solid var(--line); color: var(--text3); font-size: 10.5px;
+}
+
+.pp-wrap {
+  flex: 1; min-height: 0; display: grid;
+  grid-template-columns: minmax(340px, 1fr) 472px; gap: 12px;
+  padding: 12px 16px 8px;
+}
+
+/* ------------------------------- 节点图 ------------------------------- */
+
+.pp-graph-panel {
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  background: var(--card2); border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden;
+}
+.pp-graph-bar {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+  border-bottom: 1px solid var(--line); background: rgba(255,255,255,.015);
+}
+.pp-graph-bar strong { font-size: 12.5px; font-weight: 600; }
+.pp-graph-bar small { font-size: 11px; color: var(--text3); }
+
+/* 图工具条：缩放 / 定位跟着图走，不占右栏 */
+.pp-graph-tools {
+  display: flex; align-items: center; gap: 4px; padding: 5px 10px;
+  border-bottom: 1px solid var(--line); background: rgba(255,255,255,.012);
+}
+.pp-graph-tip {
+  font-size: 10.5px; color: var(--text3); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.pp-zoom-sep { width: 1px; height: 15px; background: var(--line2); margin: 0 3px; flex: none; }
+.pp-zoom-btn {
+  height: 22px; min-width: 22px; padding: 0 6px; border-radius: 6px; flex: none;
+  border: 1px solid var(--line); background: var(--card2); color: var(--text2);
+  font-size: 11px; display: inline-flex; align-items: center; gap: 4px;
+}
+.pp-zoom-btn:hover:not(:disabled) { color: var(--text); border-color: var(--line2); }
+.pp-zoom-btn:disabled { opacity: .35; cursor: not-allowed; }
+.pp-zoom-btn svg { width: 12px; height: 12px; }
+.pp-zoom-val { min-width: 44px; justify-content: center; font-variant-numeric: tabular-nums; }
+
+.pp-chips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.pp-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+  border-radius: 7px; border: 1px solid var(--line); background: transparent;
+  color: var(--text3); font-size: 11px; white-space: nowrap;
+}
+.pp-chip:hover { color: var(--text); border-color: var(--line2); }
+.pp-chip.on { color: #cbdaff; border-color: rgba(91,140,255,.45); background: var(--accent-soft); }
+.pp-chip em { font-style: normal; font-size: 10px; opacity: .7; }
+
+.pp-graph {
+  position: relative; flex: 1; min-height: 0; overflow: auto; cursor: grab;
+  background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 18px 18px; overscroll-behavior: contain;
+}
+.pp-graph.drag { cursor: grabbing; }
+/* 两层：sizer 用布局尺寸撑滚动条，canvas 用 transform 缩放内容 */
+.pp-sizer { position: relative; }
+.pp-canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+/* 注意：主题的 h3-canvas.css 里有一条全局 `svg{width:16px;height:16px}`，
+   连线画布必须显式盖回来，否则属性写 1276×843 也会被 CSS 压成 16px。 */
+#ppWires {
+  position: absolute; top: 0; left: 0; width: auto; height: auto;
+  pointer-events: none; overflow: visible;
+}
+#ppWires path { fill: none; stroke: rgba(255,255,255,.16); stroke-width: 1.4; }
+#ppWires path.on { stroke: rgba(91,140,255,.7); stroke-width: 1.8; }
+#ppNodes { position: relative; min-width: 100%; min-height: 100%; }
+
+.pp-col { position: absolute; top: 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.pp-node {
+  width: 196px; border-radius: 10px; background: var(--card);
+  border: 1px solid var(--line2); box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  cursor: pointer; overflow: hidden; transition: border-color .14s, transform .14s;
+}
+.pp-node:hover { border-color: rgba(255,255,255,.22); transform: translateY(-1px); }
+.pp-node.on { border-color: rgba(91,140,255,.65); box-shadow: 0 0 0 1px rgba(91,140,255,.25), 0 8px 22px rgba(0,0,0,.35); }
+.pp-node header {
+  display: flex; align-items: center; gap: 6px; padding: 7px 9px;
+  border-bottom: 1px solid var(--line); background: rgba(255,255,255,.03);
+}
+.pp-node header b {
+  width: 20px; height: 18px; display: grid; place-items: center; border-radius: 5px;
+  background: var(--pill); color: var(--text2); font-size: 10px; font-weight: 600; flex: none;
+}
+.pp-node header span {
+  flex: 1; min-width: 0; font-size: 10.5px; color: var(--text2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-node header em {
+  font-style: normal; font-size: 9.5px; padding: 1px 5px; border-radius: 4px;
+  background: rgba(255,255,255,.06); color: var(--text3); flex: none;
+}
+.pp-node[data-role="model"] header em { color: var(--tone-accent); background: rgba(91,140,255,.14); }
+.pp-node[data-role="text"] header em { color: var(--tone-ok); background: rgba(65,209,154,.12); }
+.pp-node[data-role="sample"] header em { color: var(--tone-warn); background: rgba(240,198,116,.12); }
+.pp-node[data-role="media"] header em { color: #d3a4ff; background: rgba(180,120,255,.13); }
+.pp-node[data-role="output"] header em { color: var(--tone-danger); background: rgba(255,92,92,.12); }
+
+.pp-node ul { list-style: none; margin: 0; padding: 4px 0; }
+.pp-card-row {
+  display: flex; align-items: center; gap: 6px; padding: 3px 9px;
+  font-size: 10.5px; color: var(--text2); cursor: pointer;
+}
+.pp-card-row:hover { background: rgba(255,255,255,.05); color: var(--text); }
+.pp-card-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-card-value {
+  font-style: normal; color: var(--text3); font-size: 9.5px; max-width: 76px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-card-row[data-mode="open"] .pp-card-name { color: #cbdaff; }
+.pp-card-row[data-mode="fixed"] .pp-card-name { color: var(--text3); }
+.pp-card-row[data-custom="1"] .pp-card-name { text-decoration: underline dotted rgba(180,120,255,.55); text-underline-offset: 2px; }
+.pp-cflag {
+  font-style: normal; font-size: 8.5px; line-height: 1; padding: 1px 3px; flex: none;
+  border-radius: 3px; color: var(--tone-accent); background: var(--accent-soft);
+  border: 1px solid rgba(91,140,255,.35);
+}
+.pp-card-row.hit { background: var(--accent-soft); }
+.pp-card-row.hit .pp-card-name { color: var(--text) !important; }
+.pp-node.has-hit { border-color: rgba(91,140,255,.5); }
+.pp-card-row.flash { animation: pp-row-flash 1.35s ease-out; }
+.pp-node.flash { animation: pp-node-flash 1.35s ease-out; }
+@keyframes pp-row-flash {
+  0%, 40% { background: rgba(91,140,255,.28); }
+  100% { background: transparent; }
+}
+@keyframes pp-node-flash {
+  0%, 40% { box-shadow: 0 0 0 2px rgba(91,140,255,.6), 0 8px 22px rgba(0,0,0,.3); }
+  100% { box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+}
+.pp-card-more {
+  display: block; width: 100%; text-align: left; padding: 3px 9px 7px;
+  font-size: 9.5px; color: var(--text3); border-top: 1px solid var(--line);
+}
+.pp-card-more:hover { color: var(--tone-accent); }
+
+.dot {
+  width: 6px; height: 6px; border-radius: 50%; flex: none; display: inline-block;
+  background: var(--text3);
+}
+.dot.open { background: var(--ok); box-shadow: 0 0 0 2px rgba(65,209,154,.14); }
+.dot.fixed { background: #e0b153; box-shadow: 0 0 0 2px rgba(224,177,83,.14); }
+.dot.hidden { background: rgba(255,255,255,.22); }
+
+.pp-legend {
+  display: flex; align-items: center; gap: 14px; padding: 7px 12px;
+  border-top: 1px solid var(--line); font-size: 10.5px; color: var(--text3);
+  flex-wrap: wrap;
+}
+.pp-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.pp-legend-hint { margin-left: auto; opacity: .8; }
+
+.pp-empty {
+  display: grid; place-items: center; gap: 6px; padding: 34px 16px;
+  color: var(--text3); font-size: 12px; text-align: center; line-height: 1.6;
+}
+
+/* ------------------------------- 右侧 ------------------------------- */
+
+.pp-side {
+  position: relative; display: flex; flex-direction: column; min-height: 0;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r);
+  overflow: hidden;
+}
+.pp-tabs { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--line); }
+.pp-tabs button {
+  flex: 1; height: 28px; border-radius: 7px; font-size: 11.5px; color: var(--text3);
+}
+.pp-tabs button:hover { color: var(--text); }
+.pp-tabs button.on { background: var(--accent-soft); color: #cbdaff; }
+.pp-tabs b { font-weight: 600; }
+
+.pp-tabpane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pp-toolbar {
+  display: flex; gap: 8px; padding: 9px 10px 6px; align-items: center; flex-wrap: wrap;
+}
+.pp-toolbar input {
+  flex: 1; min-width: 120px; height: 28px; padding: 0 9px; border-radius: 8px;
+  background: var(--card2); border: 1px solid var(--line); color: var(--text);
+  font-size: 11.5px; outline: none;
+}
+.pp-toolbar input:focus { border-color: rgba(91,140,255,.5); }
+.pp-bulk { display: flex; gap: 4px; }
+
+.pp-quota {
+  display: flex; gap: 10px; flex-wrap: wrap; padding: 0 10px 8px;
+  font-size: 10.5px; color: var(--text3);
+}
+.pp-quota b { color: var(--text2); font-weight: 600; }
+.pp-quota .over b { color: var(--danger); }
+.pp-quota .muted { margin-left: auto; }
+
+.pp-list { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 12px; }
+
+.pp-row {
+  border: 1px solid transparent; border-radius: 9px; padding: 6px 8px 7px;
+  margin-bottom: 3px; transition: background .12s, border-color .12s;
+}
+.pp-row:hover { background: rgba(255,255,255,.025); border-color: var(--line); }
+.pp-row.flash { border-color: rgba(91,140,255,.6); background: rgba(91,140,255,.08); }
+.pp-row-head { display: flex; align-items: center; gap: 7px; min-height: 24px; }
+.pp-row-head b {
+  font-size: 11.5px; font-weight: 500; color: var(--text);
+  max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-row-head code {
+  font: 10.5px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--text3);
+}
+.pp-type {
+  font-style: normal; font-size: 9.5px; color: var(--text3);
+  padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,.05);
+}
+/* 右栏字段 → 节点图：点 ⌖ 直接跳过去，不用自己在图上找 */
+.pp-locate-btn {
+  width: 20px; height: 20px; flex: none; border-radius: 5px;
+  border: 1px solid transparent; color: var(--text3); font-size: 13px; line-height: 1;
+}
+.pp-locate-btn:hover {
+  color: var(--tone-accent); border-color: var(--line2); background: var(--card2);
+}
+
+.pp-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--card2); border: 1px solid var(--line); }
+.pp-seg button { height: 20px; padding: 0 7px; border-radius: 5px; font-size: 10px; color: var(--text3); }
+.pp-seg button:hover { color: var(--text); }
+.pp-seg button.on { background: var(--pill-hi); color: var(--text); }
+.pp-row[data-mode="open"] .pp-seg button.on { background: rgba(65,209,154,.18); color: var(--tone-ok); }
+.pp-row[data-mode="fixed"] .pp-seg button.on { background: rgba(224,177,83,.16); color: var(--tone-warn); }
+
+.pp-row-body { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px 0 1px; }
+.pp-row[data-mode="hidden"] .pp-row-body { display: none; }
+.pp-field { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1 1 150px; }
+.pp-field > label { font-size: 10px; color: var(--text3); flex: none; }
+.pp-field input, .pp-field select {
+  flex: 1; min-width: 0; height: 24px; padding: 0 6px; border-radius: 6px;
+  background: var(--card2); border: 1px solid var(--line); color: var(--text); font-size: 11px;
+  outline: none;
+}
+.pp-field input:focus, .pp-field select:focus { border-color: rgba(91,140,255,.45); }
+.pp-field-num { flex-basis: 100%; }
+.pp-field-num input { max-width: 78px; }
+.pp-note-inline { flex-basis: 100%; font-size: 10.5px; color: var(--text3); line-height: 1.6; }
+
+.pp-row-note {
+  font-size: 10px; color: var(--text3); line-height: 1.5; padding-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+
+.pp-note { margin: 0; padding: 9px 12px; font-size: 11px; color: var(--text3); line-height: 1.65; }
+
+.pp-fixed-row {
+  display: flex; align-items: center; gap: 7px; padding: 6px 8px;
+  border-bottom: 1px solid var(--line); font-size: 11px;
+}
+.pp-fixed-row b { font-weight: 500; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-fixed-row code { font: 10px ui-monospace, Consolas, monospace; color: var(--text3); }
+.pp-fixed-row em {
+  font-style: normal; color: var(--text2); max-width: 110px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.pp-fixed-row span { margin-left: auto; font-size: 10px; color: var(--text3); text-align: right; max-width: 150px; }
+
+/* 简化面板预览 */
+.pp-preview { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 20px; }
+.pp-preview-head { display: flex; align-items: baseline; gap: 8px; padding: 2px 0 10px; }
+.pp-preview-head strong { font-size: 13px; font-weight: 600; }
+.pp-preview-head small { font-size: 10.5px; color: var(--text3); }
+.pv-group { border-top: 1px solid var(--line); padding: 9px 0 4px; }
+.pv-group h4 {
+  margin: 0 0 7px; font-size: 10px; font-weight: 500; color: var(--text3);
+  letter-spacing: .08em;
+}
+.pv-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.pv-row label {
+  width: 92px; flex: none; font-size: 11.5px; color: var(--text2);
+  display: flex; align-items: center; gap: 4px;
+}
+.pv-row label i {
+  font-style: normal; width: 13px; height: 13px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 9px; color: var(--text3);
+  border: 1px solid var(--line2); cursor: help;
+}
+.pv-row select, .pv-row input, .pv-row textarea {
+  flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 8px;
+  background: var(--card2); border: 1px solid var(--line); color: var(--text2);
+  font-size: 11.5px; opacity: .85;
+}
+.pv-row textarea { height: 56px; padding: 7px 8px; resize: vertical; }
+.pv-foot { padding-top: 12px; font-size: 10px; color: var(--text3); border-top: 1px solid var(--line); }
+
+/* 保存结果 */
+.pp-result {
+  display: flex; align-items: center; gap: 14px; margin: 0 16px 12px;
+  padding: 10px 14px; border-radius: 11px;
+  background: rgba(65,209,154,.08); border: 1px solid rgba(65,209,154,.28);
+  font-size: 11.5px; color: var(--text2);
+}
+.pp-result-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-result-main b { color: var(--ok); font-weight: 600; font-size: 12px; }
+.pp-result-main span { line-height: 1.55; }
+.pp-result-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+
+/* 对外标准面对照表 */
+.pp-std {
+  margin-bottom: 12px; padding: 12px 14px; border-radius: 12px;
+  background: var(--card2); border: 1px solid var(--line);
+}
+.pp-std-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.pp-std-head strong { font-size: 12.5px; color: var(--text); }
+.pp-std-head small { font-size: 10.5px; color: var(--text3); }
+.pp-std-apply {
+  margin-left: auto; height: 26px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  background: rgba(93,143,255,.14); border: 1px solid rgba(93,143,255,.42);
+  color: var(--text); font-size: 11px;
+}
+.pp-std-apply:hover { background: rgba(93,143,255,.24); }
+.pp-std-apply[disabled] { opacity: .55; cursor: default; }
+.pp-std-row {
+  display: grid; grid-template-columns: 96px 44px minmax(0, 1fr); gap: 8px;
+  align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--line);
+  font-size: 11px;
+}
+.pp-std-name { color: var(--text2); }
+.pp-std-chip {
+  justify-self: start; padding: 1px 6px; border-radius: 6px; font-size: 10px;
+  border: 1px solid var(--line2); color: var(--text3);
+}
+.pp-std-row[data-status="direct"] .pp-std-chip { color: var(--ok); border-color: rgba(65,209,154,.42); }
+.pp-std-row[data-status="convert"] .pp-std-chip { color: #f0b95c; border-color: rgba(240,185,92,.42); }
+.pp-std-row[data-status="missing"] .pp-std-chip { color: var(--danger); border-color: rgba(255,107,107,.36); }
+.pp-std-hint { color: var(--text3); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; }
+.pp-std-foot { margin-top: 8px; font-size: 10px; color: var(--text3); line-height: 1.55; }
+
+/* 换算来的尺寸控件 */
+.pv-row-auto { align-items: center; }
+.pv-auto {
+  flex: none; margin-left: 6px; padding: 1px 6px; border-radius: 6px;
+  font-size: 10px; font-style: normal; color: #f0b95c;
+  background: rgba(240,185,92,.1); border: 1px solid rgba(240,185,92,.32);
+}
+
+@media (max-width: 1080px) {
+  .pp-wrap { grid-template-columns: 1fr; grid-template-rows: minmax(220px, 44%) minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .pp-picker-btn { max-width: 260px; }
+  .pp-pick-label { max-width: 170px; }
+  .pp-pick-item small { display: none; }
+}
+
+
+/* ---------------- 滚动可见性（4.34） ----------------
+   两栏都是固定视口 + 内部滚动，整页不滚。原来的 8px / 12% 白滑块在深色底上
+   几乎隐形，字段表 2700+px 的内容看着像被裁掉。加宽加亮滚动条，并给「下面还有」
+   一条渐隐信号；两条提示只在真能往下滚时出现，滚到底自动收掉。 */
+.pp-graph, .pp-list, .pp-preview {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.34) transparent;
+  overscroll-behavior: contain;
+}
+.pp-graph::-webkit-scrollbar, .pp-list::-webkit-scrollbar, .pp-preview::-webkit-scrollbar {
+  width: 10px; height: 10px;
+}
+.pp-graph::-webkit-scrollbar-thumb, .pp-list::-webkit-scrollbar-thumb, .pp-preview::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,.28); background-clip: padding-box;
+  border: 2px solid transparent; border-radius: 8px;
+}
+.pp-graph::-webkit-scrollbar-thumb:hover, .pp-list::-webkit-scrollbar-thumb:hover, .pp-preview::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,.48); background-clip: padding-box;
+}
+.pp-graph::-webkit-scrollbar-track, .pp-list::-webkit-scrollbar-track, .pp-preview::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pp-fade {
+  position: absolute; left: 1px; right: 11px; height: 30px; bottom: 29px; z-index: 3;
+  border-radius: 0 0 var(--r) var(--r); pointer-events: none; opacity: 0;
+  transition: opacity .16s ease-out;
+  background: linear-gradient(to bottom, transparent, var(--card2));
+}
+#ppSideFade { bottom: 1px; background: linear-gradient(to bottom, transparent, var(--card)); }
+.pp-fade.more { opacity: 1; }
+
+/* 纸白主题：深色滑块 + 白色渐隐由 --card 令牌自动跟随 */
+html[data-h3-theme="paper"] .pp-graph, html[data-h3-theme="paper"] .pp-list,
+html[data-h3-theme="paper"] .pp-preview { scrollbar-color: rgba(16,20,32,.32) transparent; }
+html[data-h3-theme="paper"] .pp-graph::-webkit-scrollbar-thumb,
+html[data-h3-theme="paper"] .pp-list::-webkit-scrollbar-thumb,
+html[data-h3-theme="paper"] .pp-preview::-webkit-scrollbar-thumb {
+  background: rgba(16,20,32,.3); background-clip: padding-box;
+}
+html[data-h3-theme="paper"] .pp-graph::-webkit-scrollbar-thumb:hover,
+html[data-h3-theme="paper"] .pp-list::-webkit-scrollbar-thumb:hover,
+html[data-h3-theme="paper"] .pp-preview::-webkit-scrollbar-thumb:hover {
+  background: rgba(16,20,32,.5); background-clip: padding-box;
+}

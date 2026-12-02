@@ -1,0 +1,70 @@
+{
+  "note": "自定义节点示例：一个 ComfyUI 驱动的风格迁移节点。把本文件复制到 <SIMPLE_HOME>/data/canvas-node-types/ 下，刷新画布即出现在类型目录里；用 POST /api/canvas/resources/validate 可先自查 ui 与 runtime 是否合规。contract 见 workflows/_spec/RESOURCE_MODEL.md。",
+  "types": [
+    {
+      "id": "acme.style-transfer",
+      "label": "风格迁移",
+      "kind": "gen",
+      "resource": "custom",
+      "card": "image",
+      "ports": { "in": ["image"], "out": ["image"] },
+      "caps": ["generate"],
+      "fields": [
+        { "key": "prompt", "type": "textarea", "label": "提示词", "required": true },
+        {
+          "key": "style",
+          "type": "select",
+          "label": "风格",
+          "options": ["电影感", "水彩", "线稿", "像素"],
+          "default": "电影感"
+        },
+        {
+          "key": "strength",
+          "type": "number",
+          "label": "改写强度",
+          "min": 0.2,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.6,
+          "note": "越高越偏离原图"
+        }
+      ],
+      "ui": {
+        "sections": [
+          { "title": "提示", "fields": ["prompt"] },
+          {
+            "title": "风格",
+            "fields": ["style", "strength"],
+            "note": "强度走采样器的 denoise，风格只写进提示词前缀"
+          }
+        ]
+      },
+      "modes": [
+        {
+          "id": "transfer",
+          "label": "风格迁移",
+          "when": { "refs.images": { "gte": 1 } },
+          "requires": ["refs.ready.images", "params.prompt"],
+          "produces": ["image"]
+        },
+        {
+          "id": "t2i",
+          "label": "纯文生",
+          "when": {},
+          "requires": ["params.prompt"],
+          "produces": ["image"]
+        }
+      ],
+      "runtime": {
+        "driver": "comfyui",
+        "workflow": "canvas/WF-02-edit-single.json",
+        "bind": {
+          "refs.images[0]": { "node": "1", "input": "image", "upload": true },
+          "params.prompt": { "node": "10", "input": "prompt" },
+          "params.strength": { "node": "13", "input": "denoise" }
+        },
+        "outputs": [{ "node": "15", "kind": "image", "slot": "versions" }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+/* 生成过程预览层（补丁层，不动 h3-canvas.css 基线）
+ *
+ * 落在节点卡片区域（标题栏 24px 以下），跟着节点走：节点拖动/缩放由基线负责，
+ * 这里只负责铺满内容区。指针事件全关——预览图不是交互目标，别抢节点的拖拽与双击。
+ */
+
+.cgp-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 24px;
+  bottom: 0;
+  border-radius: var(--h3-r, 12px);
+  overflow: hidden;
+  background: #0b0d10;
+  pointer-events: none;
+  z-index: 4;
+  animation: cgp-fade .18s ease-out;
+}
+
+.cgp-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  /* 预览图是采样途中的粗略解，稍微降饱和让它不像「成片」，用户不会误以为已经出完 */
+  filter: saturate(.92) contrast(1.02);
+}
+
+.cgp-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px 10px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  color: rgba(255, 255, 255, .88);
+  background: linear-gradient(to top, rgba(4, 6, 9, .84), rgba(4, 6, 9, 0));
+}
+
+.cgp-bar i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 6%;
+  height: 2px;
+  border-radius: 0 2px 2px 0;
+  background: #6f9dff;
+  transition: width .4s ease;
+}
+
+@keyframes cgp-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 还没有图像帧（ComfyUI 没推采样预览时就是这种）：不放图，只把百分比摆在中间。
+   底下那层是一条极缓的呼吸，让人看得出「在算」而不是「卡住」。 */
+.cgp-bare {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .06), rgba(11, 13, 16, 0) 62%),
+    #0b0d10;
+}
+
+.cgp-bare img { display: none; }
+
+/* 没有真实百分比的任务（插帧 / RIFE、VHS 合流这些不推采样步数的）：
+   底部那条改成流动的不确定态。静止的 6% 看着像卡住，来回扫的条子才像在算。 */
+.cgp-bare .cgp-bar i {
+  width: 26% !important;
+  animation: cgp-slide 1.6s ease-in-out infinite;
+}
+
+@keyframes cgp-slide {
+  0% { transform: translateX(-120%); opacity: .55; }
+  50% { opacity: 1; }
+  100% { transform: translateX(420%); opacity: .55; }
+}
+
+.cgp-bare::after {
+  content: attr(data-pct);
+  position: absolute;
+  inset: 0 0 24px 0;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .66);
+  animation: cgp-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cgp-pulse {
+  0%, 100% { opacity: .62; }
+  50% { opacity: .95; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cgp-layer { animation: none; }
+  .cgp-bare::after { animation: none; }
+  .cgp-bare .cgp-bar i { animation: none; width: 40% !important; }
+  .cgp-bar i { transition: none; }
+}

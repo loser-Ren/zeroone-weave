@@ -1,0 +1,308 @@
+/* canvas-mask-studio.css —— 画布蒙版工作室（遮罩笔刷 / 蒙版导入 / 扩图画板）
+ *
+ * 只追加 .mks-* 类；弹窗外壳（.mt-modal / .mt-card / .mt-head / .mt-btn）复用
+ * canvas-media-tools.css，颜色沿用 h3-canvas.css 的变量；不改基线（R3）。
+ */
+.mks-card {
+  width: min(1240px, 96vw);
+  max-height: 94vh;
+  height: min(820px, 92vh);
+  overflow: hidden;
+}
+
+/* ------------------------------- 头部 ------------------------------- */
+.mks-tabs { display: flex; gap: 4px; margin-left: 6px; }
+.mks-tab {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: transparent;
+  color: #9a9aa2;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mks-tab:hover { color: #d8d8de; border-color: rgba(255, 255, 255, .22); }
+.mks-tab.on {
+  background: rgba(61, 108, 224, .22);
+  border-color: rgba(61, 108, 224, .6);
+  color: #cfd9ff;
+}
+.mks-headnote {
+  margin-left: auto;
+  padding-right: 4px;
+  font-size: 11px;
+  color: #8f8f98;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------- 主体 ------------------------------- */
+.mks-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+.mks-stagewrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background:
+    linear-gradient(45deg, rgba(255, 255, 255, .022) 25%, transparent 25%, transparent 75%,
+      rgba(255, 255, 255, .022) 75%) 0 0 / 18px 18px,
+    linear-gradient(45deg, rgba(255, 255, 255, .022) 25%, transparent 25%, transparent 75%,
+      rgba(255, 255, 255, .022) 75%) 9px 9px / 18px 18px,
+    #0e0e11;
+}
+.mks-stage {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+}
+.mks-stage.panning { cursor: grabbing; }
+.mks-stage.mks-drag-image { cursor: move; }
+.mks-stage canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+.mks-stage canvas.mks-mask { pointer-events: none; }
+.mks-note {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  max-width: 70%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #dcdce2;
+  background: rgba(0, 0, 0, .58);
+  pointer-events: none;
+}
+.mks-note b { color: #fff; font-weight: 600; }
+
+/* ------------------------------- 侧栏 ------------------------------- */
+.mks-side {
+  width: 256px;
+  flex: none;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-right: 2px;
+}
+.mks-pane { display: flex; flex-direction: column; gap: 8px; }
+.mks-pane[hidden] { display: none; }
+.mks-sect {
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: #8b8b94;
+  text-transform: uppercase;
+}
+.mks-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.mks-tool {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .04);
+  color: #b9b9c2;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.mks-tool svg { width: 13px; height: 13px; }
+.mks-tool:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+.mks-tool.on {
+  background: rgba(61, 108, 224, .24);
+  border-color: rgba(61, 108, 224, .62);
+  color: #d6e0ff;
+}
+.mks-mini {
+  display: flex;
+  gap: 5px;
+}
+.mks-mini button {
+  flex: 1 1 0;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .03);
+  color: #a9a9b3;
+  font-size: 11px;
+  cursor: pointer;
+}
+.mks-mini button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+
+.mks-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #a9a9b3; }
+.mks-row > span:first-child { width: 56px; flex: none; }
+.mks-row input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: #3d6ce0; }
+.mks-row em {
+  width: 34px;
+  flex: none;
+  text-align: right;
+  font-style: normal;
+  color: #d8d8de;
+  font-variant-numeric: tabular-nums;
+}
+
+.mks-field { display: flex; flex-direction: column; gap: 4px; }
+.mks-field > span { font-size: 11px; color: #8f8f98; }
+.mks-field input[type="number"],
+.mks-field input[type="text"] {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(0, 0, 0, .28);
+  color: #e6e6ea;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mks-field input:focus { outline: none; border-color: rgba(61, 108, 224, .65); }
+.mks-select {
+  width: 100%;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(0, 0, 0, .28);
+  color: #e6e6ea;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.mks-select:focus { outline: none; border-color: rgba(61, 108, 224, .65); }
+.mks-select option { background: #151519; color: #e6e6ea; }
+.mks-prompt {
+  width: 100%;
+  min-height: 62px;
+  max-height: 120px;
+  resize: vertical;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(0, 0, 0, .28);
+  color: #e6e6ea;
+  font: 12px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.mks-prompt:focus { outline: none; border-color: rgba(61, 108, 224, .65); }
+
+/* 扩图：输出画布读数 + 四边 */
+.mks-padinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: rgba(0, 0, 0, .26);
+}
+.mks-padinfo > div { display: flex; justify-content: space-between; align-items: baseline; }
+.mks-padinfo span { font-size: 10.5px; color: #8b8b94; }
+.mks-padinfo b {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #d9e4ff;
+  font-variant-numeric: tabular-nums;
+}
+.mks-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mks-pad { position: relative; }
+.mks-pad span {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: #7e7e88;
+  pointer-events: none;
+}
+.mks-pad input {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px 0 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(0, 0, 0, .28);
+  color: #e6e6ea;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mks-pad input:focus { outline: none; border-color: rgba(61, 108, 224, .65); }
+.mks-pad em {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9.5px;
+  font-style: normal;
+  color: #6f6f79;
+  pointer-events: none;
+}
+.mks-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.mks-chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: transparent;
+  color: #9a9aa2;
+  font-size: 11px;
+  cursor: pointer;
+}
+.mks-chip:hover { color: #d8d8de; border-color: rgba(255, 255, 255, .24); }
+.mks-chip.on {
+  background: rgba(61, 108, 224, .22);
+  border-color: rgba(61, 108, 224, .6);
+  color: #cfd9ff;
+}
+
+/* ------------------------------- 底部 ------------------------------- */
+.mks-info {
+  font-size: 11.5px;
+  color: #8f8f98;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 46%;
+}
+.mks-status { font-size: 11.5px; color: #9a9aa2; font-variant-numeric: tabular-nums; }
+.mks-status.bad { color: #ffb4b4; }
+.mks-status.run { color: #cfd9ff; }
+.mks-spin {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(207, 217, 255, .35);
+  border-top-color: #cfd9ff;
+  animation: mks-spin .7s linear infinite;
+  vertical-align: -1px;
+}
+@keyframes mks-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 900px) {
+  .mks-card { height: 94vh; }
+  .mks-body { flex-direction: column; }
+  .mks-side { width: 100%; max-height: 38%; }
+  .mks-info { display: none; }
+}

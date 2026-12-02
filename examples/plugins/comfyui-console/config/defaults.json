@@ -1,0 +1,11 @@
+{
+  "format": "execution-console-defaults",
+  "version": 1,
+  "theme": "dark",
+  "refresh_seconds": 30,
+  "show_models": true,
+  "fields": [
+    { "key": "steps", "label": "采样步数", "type": "number", "default": 20 },
+    { "key": "cfg", "label": "引导系数", "type": "number", "default": 7 }
+  ]
+}

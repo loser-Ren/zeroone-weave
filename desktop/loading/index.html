@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>听音</title>
+<style>
+  :root { color-scheme: light dark; --fg: #2c2c2a; --dim: #5f5e5a; --accent: #0f6e56; --track: rgba(15,110,86,.15); }
+  @media (prefers-color-scheme: dark) { :root { --fg: #f1efe8; --dim: #b4b2a9; --accent: #5dcaa5; --track: rgba(93,202,165,.18); } }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+    background: transparent; color: var(--fg);
+    user-select: none; -webkit-user-select: none;
+  }
+  .wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .spin {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid var(--track); border-top-color: var(--accent);
+    animation: turn .9s linear infinite;
+  }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+  .title { font-size: 15px; font-weight: 500; letter-spacing: .5px; }
+  .hint { font-size: 12px; color: var(--dim); min-height: 16px; text-align: center; line-height: 1.7; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="spin" role="status" aria-label="正在启动"></div>
+    <div class="title">正在启动本机服务</div>
+    <div class="hint" id="hint">首次启动需要几秒</div>
+  </div>
+  <script>
+    setTimeout(function () {
+      document.getElementById('hint').textContent =
+        '还没有响应。如果后端没在运行，请先在项目目录执行 python run.py，然后重新打开本应用。';
+    }, 15000);
+  </script>
+</body>
+</html>

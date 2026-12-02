@@ -1,0 +1,354 @@
+{
+  "spec_version": 2,
+  "title": "Qwen2.1 Turbo 九步｜元素移除",
+  "workflow": "canvas/IMG-Qwen21Turbo-remove.json",
+  "profile": "full",
+  "custom_quota": 2,
+  "expose_extra": [],
+  "outputs": {
+    "primary": {
+      "node": "38",
+      "kind": "image"
+    },
+    "all": [
+      {
+        "node": "38",
+        "kind": "image"
+      }
+    ],
+    "routes": [
+      {
+        "node": "38",
+        "kind": "image",
+        "role": "primary",
+        "label": "主图",
+        "stage": 1,
+        "depth": 1,
+        "only": 1
+      }
+    ]
+  },
+  "locked": [
+    {
+      "node": "8",
+      "input": "unet_name",
+      "value": "model-qwen21-unet-1.safetensors",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "8",
+      "input": "weight_dtype",
+      "value": "default",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "9",
+      "input": "clip_name",
+      "value": "model-qwen21-clip-1.safetensors",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "9",
+      "input": "type",
+      "value": "qwen_image",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "9",
+      "input": "device",
+      "value": "default",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "10",
+      "input": "vae_name",
+      "value": "model-qwen21-vae-1.safetensors",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "38",
+      "input": "filename_prefix",
+      "value": "ComfyUI",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "118",
+      "input": "negative_prompt",
+      "value": "",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "118",
+      "input": "mode",
+      "value": "填充",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "118",
+      "input": "ref_image_size",
+      "value": "自动",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "193",
+      "input": "保留透明通道",
+      "value": false,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "遮罩填充",
+      "value": true,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "扩展系数上",
+      "value": 1.3,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "扩展系数下",
+      "value": 1.4,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "扩展系数左",
+      "value": 1.4,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "扩展系数右",
+      "value": 1.4,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "输出尺寸",
+      "value": "原像素",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "自定义宽",
+      "value": 1024,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "自定义高",
+      "value": 1024,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "201",
+      "input": "倍数取整",
+      "value": 0,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "204",
+      "input": "透明度",
+      "value": 0.4,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "204",
+      "input": "遮罩扩展",
+      "value": 0,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "204",
+      "input": "模糊半径",
+      "value": 0,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "204",
+      "input": "匹配图像大小",
+      "value": true,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "205",
+      "input": "width",
+      "value": 512,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "205",
+      "input": "height",
+      "value": 512,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "205",
+      "input": "color",
+      "value": "#00ff00",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "207",
+      "input": "限制模式",
+      "value": "长边",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "207",
+      "input": "最小尺寸",
+      "value": 768,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "207",
+      "input": "整除数",
+      "value": 32,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "缩放方法",
+      "value": "自定义宽高",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "将边缩放到",
+      "value": 1024,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "缩放插值",
+      "value": "Lanczos",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "缩放模式",
+      "value": "拉伸",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "固定方向",
+      "value": "居中",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "执行条件",
+      "value": "总是",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "填充颜色",
+      "value": "#364254",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "209",
+      "input": "整除数",
+      "value": 0,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "212",
+      "input": "遮罩扩展百分比",
+      "value": 4,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "212",
+      "input": "遮罩羽化百分比",
+      "value": 5,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "212",
+      "input": "颜色还原强度",
+      "value": 1,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "217",
+      "input": "lora_name",
+      "value": "model-qwen21-lora-remove-1.safetensors",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "217",
+      "input": "strength_model",
+      "value": 1,
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "268",
+      "input": "sampler_name",
+      "value": "euler",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    },
+    {
+      "node": "366",
+      "input": "sigmas",
+      "value": "1.0, 0.978453, 0.954180, 0.926626, 0.895080, 0.845148, 0.704534, 0.414568, 0.150000, 0",
+      "reason": "Qwen2.1 Turbo 九步基线：模型/LoRA/采样/扩图布局固定，改动会破坏九步调度或本机插件依赖"
+    }
+  ],
+  "standard": [
+    {
+      "var": "prompt",
+      "node": "118",
+      "input": "prompt",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "seed",
+      "node": "373",
+      "input": "seed",
+      "scale": {
+        "kind": "identity"
+      }
+    },
+    {
+      "var": "input_image",
+      "node": "193",
+      "input": "image",
+      "scale": {
+        "kind": "identity"
+      },
+      "kind": "slot",
+      "slot": {
+        "kind": "image",
+        "loader": "LoadImageGoohai",
+        "index": 0,
+        "node_input": "image"
+      }
+    }
+  ],
+  "custom": [
+    {
+      "id": "c_max_size",
+      "node": "288",
+      "input": "值",
+      "label": "最大采样尺寸（长边）",
+      "type": "int",
+      "default": 2048,
+      "min": 512,
+      "max": 4096,
+      "step": 64,
+      "group": "size",
+      "reason": "孤海缩放节点的长边上限；标准分辨率变量表达不了这条本地链路",
+      "source": "user",
+      "range": "explicit"
+    }
+  ],
+  "fields": []
+}

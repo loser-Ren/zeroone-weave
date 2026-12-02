@@ -1,0 +1,46 @@
+/* 依赖清单面板：与应用库同款暗色变量体系，独立前缀 dp- 不污染全局。 */
+.dp-mask{position:fixed;inset:0;background:var(--st-overlay,rgba(0,0,0,.62));z-index:260;display:grid;place-items:center;padding:24px}
+.dp-modal{background:var(--card,#151518);border:1px solid var(--line2,rgba(255,255,255,.13));border-radius:16px;box-shadow:0 30px 90px var(--st-shadow,rgba(0,0,0,.5));width:min(620px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;font-family:inherit;color:var(--text,#ececef)}
+.dp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line,rgba(255,255,255,.075))}
+.dp-title{font-size:14px;font-weight:600}
+.dp-subtitle{font-size:11.5px;color:var(--text3,#6f6f7a);margin-top:3px}
+.dp-x{background:none;border:0;color:var(--text2,#a7a7b0);font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+.dp-x:hover{color:var(--text)}
+.dp-body{padding:14px 18px;overflow:auto}
+.dp-tip{font-size:12px;color:var(--text2);line-height:1.6;background:var(--pill,rgba(255,255,255,.05));border-radius:8px;padding:9px 11px;margin-bottom:14px}
+.dp-tip-ok{color:#8fd6a0}
+.dp-empty{font-size:12.5px;color:var(--text2);line-height:1.7;padding:18px 0;text-align:center}
+.dp-sec-title{font-size:12px;color:var(--text3);letter-spacing:.04em;margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.dp-sec-title:first-child{margin-top:0}
+.dp-sec-title .dp-btn{margin-left:auto;letter-spacing:0}
+.dp-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--card2,rgba(255,255,255,.02))}
+.dp-badge{font-size:11px;white-space:nowrap;padding:2px 7px;border-radius:5px;flex:none}
+.dp-ready{color:#8fd6a0;background:rgba(80,190,120,.14)}
+.dp-info{color:#8ab4ff;background:var(--accent-soft,rgba(91,140,255,.16))}
+.dp-missing{color:#ffb27a;background:rgba(255,155,80,.14)}
+.dp-row-main{flex:1;min-width:0}
+.dp-row-name{font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-row-sub{font-size:11px;color:var(--text3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono,ui-monospace,monospace)}
+.dp-link{font-size:11.5px;color:var(--accent,#5b8cff);background:none;border:1px solid var(--line2);border-radius:6px;padding:4px 10px;cursor:pointer;flex:none}
+.dp-link:hover{border-color:var(--accent)}
+.dp-link:disabled{opacity:.5;cursor:default}
+.dp-foot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.dp-foot-note{flex:1;font-size:11px;color:var(--text3)}
+.dp-btn{font-size:12px;color:var(--text2);background:var(--pill,rgba(255,255,255,.05));border:1px solid var(--line2);border-radius:7px;padding:6px 13px;cursor:pointer}
+.dp-btn:hover{color:var(--text)}
+.dp-btn:disabled{opacity:.55;cursor:default}
+.dp-primary{background:var(--accent,#5b8cff);color:#fff;border-color:transparent}
+.dp-primary:hover{filter:brightness(1.1);color:#fff}
+/* 行内小按钮：下载 / 关联 / 全部下载。高度与徽标对齐，不撑高行 */
+.dp-mini{font-size:11.5px;padding:3px 10px;border-radius:6px;flex:none;white-space:nowrap}
+.dp-note{font-size:11px;color:var(--text3);flex:none;white-space:nowrap}
+/* 下载进度：一条细轨 + 百分比，宽度用 transition 平滑推进 */
+.dp-prog{display:flex;align-items:center;gap:8px;margin-top:6px}
+.dp-prog[hidden]{display:none}
+.dp-bar{flex:1;height:4px;border-radius:2px;background:var(--line2,rgba(255,255,255,.13));overflow:hidden}
+.dp-bar>i{display:block;height:100%;width:0;background:var(--accent,#5b8cff);border-radius:2px;transition:width .3s ease}
+.dp-prog>span{font-size:10.5px;color:var(--text3);font-family:var(--font-mono,ui-monospace,monospace);white-space:nowrap;flex:none}
+.dp-row-err{font-size:11px;color:#ff9a8a;margin-top:5px;line-height:1.5}
+.dp-row-err[hidden]{display:none}
+/* 同名冲突时行内给「覆盖 / 旧文件改名」，按钮换行也不挤 */
+.dp-conflict{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}

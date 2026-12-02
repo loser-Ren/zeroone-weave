@@ -1,0 +1,43 @@
+[package]
+name = "tingyin-canvas-desktop"
+version = "0.2.39"
+edition = "2021"
+description = "听音 画布 Windows 桌面板：Tauri 2 壳 + 本机 Python 后端"
+
+[lib]
+name = "tingyin_canvas_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+# 「另存为」二进制产物（图片/视频/zip）：前端把 Blob 转 base64 过 IPC，这里解码写盘。
+# 版本与 Cargo.lock 里既有传递依赖一致，不引入新下载。
+base64 = "0.23"
+
+# Windows 专属：Job Object 管后端子进程树（壳退出即全杀，不留孤儿 ffmpeg）。
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+  "Win32_Security",
+  # 壳自己补建快捷方式（shortcut.rs）：IShellLink + IPersistFile。安装器的
+  # CreateShortcut 会被安全软件的「桌面图标保护」静默拦掉，用户主动启动后补一次。
+  "Win32_System_Com",
+  "Win32_UI_Shell",
+] }
+
+# dev 只留 1 级调试信息、不保存 crate 内部增量：这个壳的迭代重心在它自己这千把行 Rust，
+# 三方 crate 不会改；留给它们的增量中间文件只会让 target/ 涨到几十 GB。
+[profile.dev]
+incremental = false
+debug = 1

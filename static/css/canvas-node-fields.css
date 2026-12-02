@@ -1,0 +1,114 @@
+/* 自定义节点参数区（canvas-node-fields.js 专用）：展示型与生成型共用一套长相。
+ * 只做样式，不改基线面板与节点坞的布局；颜色全部走 h3 主题变量，深浅色自动跟随。 */
+
+.nf-wrap {
+  padding: 8px 12px 4px;
+  border-bottom: 1px solid var(--h3-line);
+  max-height: 34vh;          /* 坞是浮在节点旁的小框：字段多了自己滚，别把框撑到节点身上 */
+  overflow: auto;
+}
+
+.nf-sec { margin-bottom: 8px; }
+.nf-sec:last-child { margin-bottom: 0; }
+
+.nf-sec-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--h3-text-3);
+  margin: 2px 0 6px;
+}
+
+/* 行内布局（label 左、控件右）：坞宽固定，多占一行就可能被挤到节点身上去。
+   多行控件单独占整行。 */
+.nf-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.nf-row-wide { grid-template-columns: minmax(0, 1fr); }
+.nf-row:last-child { margin-bottom: 0; }
+
+.nf-label {
+  font-size: 11.5px;
+  color: var(--h3-text-3);
+  letter-spacing: .02em;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nf-req { color: #e5534b; font-style: normal; margin-left: 2px; }
+
+.nf-row input[type="text"],
+.nf-row input[type="number"],
+.nf-row textarea,
+.nf-row select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--h3-line);
+  background: var(--h3-card-2);
+  color: var(--h3-text);
+  font: 400 12px/1.5 "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  outline: none;
+}
+.nf-row input:focus,
+.nf-row textarea:focus,
+.nf-row select:focus { border-color: var(--h3-accent); }
+.nf-row textarea { resize: vertical; min-height: 40px; }
+.nf-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--h3-accent);
+  justify-self: start;
+}
+/* 字段说明走 placeholder（控件空着时才显示），不另占一行：坞是浮在节点旁的小框，
+   多一行就可能把整框挤到节点身上。颜色压得更淡并加斜体 —— 不然「如 2,0,1 按序号
+   重排」看起来像已经填好的值。 */
+.nf-row input::placeholder,
+.nf-row textarea::placeholder {
+  color: var(--h3-text-3);
+  opacity: .5;
+  font-style: italic;
+}
+
+.nf-note {
+  font-size: 11px;
+  color: var(--h3-text-3);
+  opacity: .8;
+  line-height: 1.4;
+  margin: 2px 0 6px;
+}
+
+/* 字段动作按钮（声明里 action:"audio-trim" 这类）：只在带动作的那一行加一列，
+   别的字段布局不受影响。用透明底 + 描边，深浅主题都跟着 h3 变量走。 */
+.nf-row-act { grid-template-columns: 76px minmax(0, 1fr) auto; }
+
+.nf-act {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--h3-line, rgba(255, 255, 255, .12));
+  background: transparent;
+  color: var(--h3-text-2, var(--h3-text, #e6e6ea));
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s;
+}
+.nf-act:hover:not(:disabled) {
+  border-color: var(--h3-accent, #7eb2ff);
+  color: var(--h3-accent, #7eb2ff);
+}
+.nf-act:disabled { opacity: .55; cursor: default; }
+.nf-act.is-busy { border-style: dashed; }
+
+/* 工具型节点（合成台这类没有提示词的自定义节点）：坞里只剩参数区，
+   34vh 的滚动上限就太小了 —— 十个字段要翻着看。这时放宽到 58vh，
+   并在工具行留一行说明位（见 canvas-node-dock.css 的 .nd-is-tool）。 */
+.nd-dock.nd-is-tool .nf-wrap { max-height: 58vh; }

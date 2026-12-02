@@ -1,0 +1,78 @@
+/* 应用侧「执行渠道」面板（AGENTS 13.1）。
+   应用详情页和模型应用的调试运行页共用；只用 shell.css 的主题变量，亮/暗跟随站点主题。
+   标题与按钮原本靠 apps.css，这里按 .ap-exec-box 补齐，调试页无需引入整份 apps.css。 */
+.ap-exec-box { margin-top: 16px; }
+.ap-exec-box .ap-detail-sec-head {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 9px;
+}
+.ap-exec-box .ap-detail-sec-head b { font-size: 12.5px; color: var(--text); font-weight: 600; }
+.ap-exec-box .ap-detail-sec-head span { font-size: 11px; color: var(--text3); }
+.ap-exec-box .ap-btn {
+  border: 1px solid var(--line2); background: var(--card); color: var(--text2);
+  border-radius: 8px; padding: 5px 10px; font-size: 11.5px; white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.ap-exec-box .ap-btn:hover { background: var(--pill-hi); color: var(--text); }
+.ap-exec-box .ap-btn.primary {
+  border-color: var(--accent-soft); background: var(--accent-soft); color: var(--accent);
+}
+.ap-exec-box .ap-btn.primary:hover { background: var(--pill-hi); }
+.ap-exec-groups { display: grid; gap: 10px; margin-top: 10px; }
+.ap-exec-group { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ap-exec-group-head {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--pill); border-bottom: 1px solid var(--line);
+}
+.ap-exec-group-head b { font-size: 12px; color: var(--text); font-weight: 600; }
+.ap-exec-tag {
+  font-size: 10px; padding: 2px 6px; border-radius: 5px;
+  background: var(--pill-hi); color: var(--text3); border: 1px solid var(--line2);
+}
+.ap-exec-tag.default { color: var(--accent); border-color: var(--accent-soft); background: var(--accent-soft); }
+.ap-exec-tag.ok { color: var(--ok); }
+.ap-exec-tag.warn { color: var(--text3); }
+.ap-exec-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  cursor: pointer; border-top: 1px solid var(--line);
+}
+.ap-exec-row:first-child { border-top: 0; }
+.ap-exec-row:hover { background: var(--pill); }
+.ap-exec-row.on { background: var(--accent-soft); }
+.ap-exec-row input[type=checkbox] {
+  accent-color: var(--accent); width: 15px; height: 15px; flex: none;
+}
+.ap-exec-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-exec-row-main b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.ap-exec-row-main small { font-size: 11px; color: var(--text3); word-break: break-all; }
+.ap-exec-hint { font-size: 11.5px; color: var(--text3); line-height: 1.6; margin: 10px 0 0; }
+.ap-exec-hint a { color: var(--accent); }
+.ap-exec-acts { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.ap-exec-state { font-size: 11px; color: var(--text3); }
+.ap-exec-chan { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.ap-exec-chan select {
+  flex: 1 1 240px; min-width: 200px; padding: 8px 10px; font-size: 12px;
+  color: var(--text); background: var(--card2);
+  border: 1px solid var(--line2); border-radius: 8px; outline: none;
+}
+.ap-exec-chan select:focus { border-color: var(--accent); }
+.ap-exec-advanced { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.ap-exec-advanced summary {
+  font-size: 11.5px; color: var(--text3); cursor: pointer; list-style: none;
+}
+.ap-exec-advanced summary::-webkit-details-marker { display: none; }
+.ap-exec-advanced summary::before { content: '▸ '; }
+.ap-exec-advanced[open] summary::before { content: '▾ '; }
+.ap-exec-new {
+  border: 1px solid var(--accent); background: var(--card2);
+  border-radius: 10px; padding: 12px; margin-top: 12px;
+}
+.ap-exec-new-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ap-exec-new-row input {
+  flex: 1 1 180px; min-width: 160px; padding: 7px 9px; font-size: 12px;
+  color: var(--text); background: var(--card);
+  border: 1px solid var(--line2); border-radius: 8px; outline: none;
+}
+.ap-exec-new-row input:focus { border-color: var(--accent); }
+@media (max-width: 620px) {
+  .ap-exec-acts .ap-btn { flex: 1 1 auto; }
+}

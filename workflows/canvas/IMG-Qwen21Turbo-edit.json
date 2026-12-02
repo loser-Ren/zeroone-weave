@@ -1,0 +1,276 @@
+{
+ "422": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "filename_prefix": "QW21-%year%%month%%day%-%hour%%minute%%second%",
+   "images": [
+    "429",
+    0
+   ]
+  }
+ },
+ "425": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "WF-02-edit-single_00001_.png"
+  }
+ },
+ "426": {
+  "class_type": "ComfySwitchNode",
+  "inputs": {
+   "switch": true,
+   "on_false": [
+    "430",
+    2
+   ],
+   "on_true": [
+    "445",
+    0
+   ]
+  }
+ },
+ "427": {
+  "class_type": "PrimitiveStringMultiline",
+  "inputs": {
+   "value": "在<image1>中，将人物当前穿着的服装替换为<image2>中人物穿着的服装。保持<image1>中人物的面部特征、发型、妆容、姿态、身体比例完全不变，仅替换服装部分。光线适配<image1>的环境，光照方向与色温与<image1>一致，形成与<image1>光源方向一致的高光和阴影。保持<image1>背景完全不变。"
+  }
+ },
+ "428": {
+  "class_type": "ResolutionSelector",
+  "inputs": {
+   "aspect_ratio": "1:1 (Square)",
+   "megapixels": 1,
+   "multiple": 32
+  }
+ },
+ "429": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "444",
+    0
+   ],
+   "vae": [
+    "453",
+    0
+   ]
+  }
+ },
+ "430": {
+  "class_type": "TextEncodeQwenImage21",
+  "inputs": {
+   "prompt": [
+    "441",
+    0
+   ],
+   "negative_prompt": "",
+   "resolution": 0,
+   "clip": [
+    "452",
+    0
+   ],
+   "images.image_1": [
+    "448",
+    0
+   ],
+   "images.image_2": [
+    "432",
+    0
+   ],
+   "images.image_3": [
+    "455",
+    0
+   ],
+   "vae": [
+    "453",
+    0
+   ]
+  }
+ },
+ "431": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "WF-04-inpaint-mask_00002_.png"
+  }
+ },
+ "432": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "upscale_method": "lanczos",
+   "megapixels": 1,
+   "resolution_steps": 32,
+   "image": [
+    "431",
+    0
+   ]
+  }
+ },
+ "437": {
+  "class_type": "ComfySwitchNode",
+  "inputs": {
+   "switch": false,
+   "on_false": [
+    "427",
+    0
+   ]
+  }
+ },
+ "441": {
+  "class_type": "easy showAnything",
+  "inputs": {
+   "anything": [
+    "437",
+    0
+   ]
+  }
+ },
+ "443": {
+  "class_type": "KSamplerSelect",
+  "inputs": {
+   "sampler_name": "euler"
+  }
+ },
+ "444": {
+  "class_type": "SamplerCustomAdvanced",
+  "inputs": {
+   "noise": [
+    "456",
+    0
+   ],
+   "guider": [
+    "450",
+    0
+   ],
+   "sampler": [
+    "443",
+    0
+   ],
+   "sigmas": [
+    "467",
+    0
+   ],
+   "latent_image": [
+    "426",
+    0
+   ]
+  }
+ },
+ "445": {
+  "class_type": "EmptyLatentImage",
+  "inputs": {
+   "width": 1024,
+   "height": 1024,
+   "batch_size": 1
+  }
+ },
+ "446": {
+  "class_type": "QwenImage21Cache",
+  "inputs": {
+   "device": "auto",
+   "dtype": "default",
+   "model": [
+    "459",
+    0
+   ]
+  }
+ },
+ "447": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "krea2edit_src_src36.png"
+  }
+ },
+ "448": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "upscale_method": "lanczos",
+   "megapixels": 1,
+   "resolution_steps": 32,
+   "image": [
+    "425",
+    0
+   ]
+  }
+ },
+ "450": {
+  "class_type": "CFGGuider",
+  "inputs": {
+   "cfg": 1,
+   "model": [
+    "446",
+    0
+   ],
+   "positive": [
+    "430",
+    0
+   ],
+   "negative": [
+    "430",
+    1
+   ]
+  }
+ },
+ "452": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "model-qwen21-clip-1.safetensors",
+   "type": "qwen_image",
+   "device": "default"
+  }
+ },
+ "453": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "model-qwen21-vae-1.safetensors"
+  }
+ },
+ "454": {
+  "class_type": "Seed (rgthree)",
+  "inputs": {
+   "seed": 1154316684
+  }
+ },
+ "455": {
+  "class_type": "ImageScaleToTotalPixels",
+  "inputs": {
+   "upscale_method": "lanczos",
+   "megapixels": 1,
+   "resolution_steps": 32,
+   "image": [
+    "447",
+    0
+   ]
+  }
+ },
+ "456": {
+  "class_type": "RandomNoise",
+  "inputs": {
+   "noise_seed": [
+    "454",
+    0
+   ]
+  }
+ },
+ "459": {
+  "class_type": "Power Lora Loader (rgthree)",
+  "inputs": {
+   "model": [
+    "460",
+    0
+   ]
+  }
+ },
+ "460": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "model-qwen21-unet-1.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "467": {
+  "class_type": "ManualSigmas",
+  "inputs": {
+   "sigmas": "1.0, 0.978453, 0.954180, 0.926626, 0.895080, 0.845148, 0.704534, 0.414568, 0.150000, 0"
+  }
+ }
+}

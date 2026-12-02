@@ -1,0 +1,276 @@
+{
+  "format": "storyboard-node-types",
+  "version": 1,
+  "note": "内置节点类型目录：只描述「契约」，不承载用户数据。resource 指向资源类（workflows/_spec/resource_model.json），类定义槽位与派生模式。扩展类型放 <SIMPLE_HOME>/data/canvas-node-types/*.json，或由插件 manifest 的 nodes 段声明；id 带点的即为扩展类型，内置 id 不带点、不可覆盖。",
+  "field_types": {
+    "text": "单行文本",
+    "textarea": "多行文本",
+    "number": "浮点数",
+    "int": "整数",
+    "bool": "开关",
+    "select": "枚举（必须给 options）",
+    "media": "媒体引用（{url,kind,name} 或裸 URL）",
+    "model": "模型/工作流标识",
+    "aspect": "画幅比例字符串",
+    "json": "任意结构化数据（原样保留）"
+  },
+  "card_kinds": {
+    "video": "视频卡：首帧封面 + 播放条",
+    "image": "图片卡：版本池 + 最终版",
+    "audio": "音频卡：播放器",
+    "text": "文本卡：提示词正文",
+    "generic": "通用卡：外部节点无专属渲染时的兜底"
+  },
+  "types": [
+    {
+      "id": "image",
+      "label": "图片节点",
+      "kind": "media",
+      "resource": "image",
+      "card": "image",
+      "note": "生成与素材共用同一个 type：有 imageModel/prompt/history 的是生成节点，只装 images 的是素材。",
+      "ports": {
+        "in": [
+          "image",
+          "video"
+        ],
+        "out": [
+          "image"
+        ]
+      },
+      "caps": [
+        "generate",
+        "asset"
+      ],
+      "fields": [
+        {
+          "key": "images",
+          "type": "media",
+          "label": "版本池",
+          "multiple": true,
+          "note": "第 1 张通常是导入的原图，之后每次生成往后追加"
+        },
+        {
+          "key": "finalUrl",
+          "type": "text",
+          "label": "最终版指针",
+          "note": "卡片显示与下游连线只认这一张"
+        },
+        {
+          "key": "prompt",
+          "type": "textarea",
+          "label": "提示词"
+        },
+        {
+          "key": "imageModel",
+          "type": "model",
+          "label": "图片模型"
+        },
+        {
+          "key": "customModel",
+          "type": "model",
+          "label": "自定义模型"
+        },
+        {
+          "key": "aspectRatio",
+          "type": "aspect",
+          "label": "画幅"
+        },
+        {
+          "key": "imgCount",
+          "type": "int",
+          "label": "出图张数",
+          "min": 1,
+          "max": 8
+        },
+        {
+          "key": "imgLong",
+          "type": "int",
+          "label": "长边像素"
+        },
+        {
+          "key": "history",
+          "type": "json",
+          "label": "生成历史",
+          "note": "旧版字段，由 versionsMigrated 一次性并入 images"
+        },
+        {
+          "key": "cardW",
+          "type": "number",
+          "label": "卡片宽"
+        },
+        {
+          "key": "cardH",
+          "type": "number",
+          "label": "卡片高"
+        }
+      ]
+    },
+    {
+      "id": "minimax",
+      "label": "视频节点",
+      "kind": "gen",
+      "resource": "video",
+      "card": "video",
+      "ports": {
+        "in": [
+          "image",
+          "video",
+          "audio",
+          "text"
+        ],
+        "out": [
+          "video"
+        ]
+      },
+      "caps": [
+        "generate"
+      ],
+      "fields": [
+        {
+          "key": "segments",
+          "type": "json",
+          "label": "生成单元",
+          "multiple": true,
+          "note": "每段自带 prompt / result / results，是视频卡唯一真相"
+        },
+        {
+          "key": "aspectRatio",
+          "type": "aspect",
+          "label": "画幅"
+        },
+        {
+          "key": "duration",
+          "type": "number",
+          "label": "时长（秒）"
+        },
+        {
+          "key": "workflow",
+          "type": "model",
+          "label": "工作流"
+        },
+        {
+          "key": "customModel",
+          "type": "model",
+          "label": "自定义模型"
+        },
+        {
+          "key": "customParams",
+          "type": "json",
+          "label": "自定义参数"
+        },
+        {
+          "key": "episode",
+          "type": "int",
+          "label": "集数"
+        }
+      ]
+    },
+    {
+      "id": "voice",
+      "label": "音频节点",
+      "kind": "gen",
+      "resource": "audio",
+      "card": "audio",
+      "ports": {
+        "in": [
+          "audio",
+          "text"
+        ],
+        "out": [
+          "audio"
+        ]
+      },
+      "caps": [
+        "generate"
+      ],
+      "fields": [
+        {
+          "key": "history",
+          "type": "json",
+          "label": "生成历史",
+          "multiple": true
+        },
+        {
+          "key": "prompt",
+          "type": "textarea",
+          "label": "台词/提示词"
+        },
+        {
+          "key": "voiceModel",
+          "type": "model",
+          "label": "音色模型"
+        }
+      ]
+    },
+    {
+      "id": "prompt",
+      "label": "文本节点",
+      "kind": "gen",
+      "resource": "text",
+      "card": "text",
+      "ports": {
+        "in": [
+          "text"
+        ],
+        "out": [
+          "text"
+        ]
+      },
+      "caps": [
+        "passthrough"
+      ],
+      "fields": [
+        {
+          "key": "prompt",
+          "type": "textarea",
+          "label": "提示词正文"
+        },
+        {
+          "key": "segments",
+          "type": "json",
+          "label": "分段提示词",
+          "note": "文本节点按段渲染时用"
+        }
+      ]
+    },
+    {
+      "id": "output",
+      "label": "素材汇总",
+      "kind": "asset",
+      "resource": "output",
+      "card": "image",
+      "ports": {
+        "in": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "out": []
+      },
+      "caps": [
+        "asset",
+        "container"
+      ],
+      "fields": [
+        {
+          "key": "images",
+          "type": "media",
+          "label": "汇总产物",
+          "multiple": true
+        },
+        {
+          "key": "name",
+          "type": "text",
+          "label": "文件名"
+        },
+        {
+          "key": "url",
+          "type": "text",
+          "label": "单产物地址",
+          "note": "老画布遗留的单地址形态"
+        }
+      ]
+    }
+  ]
+}

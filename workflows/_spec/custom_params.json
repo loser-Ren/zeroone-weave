@@ -1,0 +1,140 @@
+{
+  "spec_version": 2,
+  "description": "自定义参数（custom 层）目录：模板私有、标准变量表达不了、又确实值得每次调的参数。presets 是已批准的标准词汇——同一个旋钮在任何工作流里都必须同 id、同标签、同量纲、同范围；目录里没有的，用户可以自己写，但必须补齐全部元数据并通过校验。",
+  "rules": {
+    "id_pattern": "^c_[a-z][a-z0-9_]{1,29}$",
+    "quota": 2,
+    "hard_cap": 6,
+    "reason_required": true,
+    "label_must_not_equal_input": true,
+    "auto_bind_note": "auto=true 的预设（模型/LoRA 与尺寸）在导入时自动绑定到 custom 层；采样细节与生成模式必须用 --custom 显式提出，不自动占用配额。",
+    "cap_note": "默认配额 2；模板显式写 custom_quota 时最高 6（多方向几何参数，如扩图四边）"
+  },
+  "groups": {
+    "model": "模型与 LoRA",
+    "size": "尺寸与像素",
+    "mode": "生成模式",
+    "sampling": "采样细节",
+    "post": "后处理",
+    "other": "其他"
+  },
+  "presets": [
+    {
+      "id": "lora_strength",
+      "label": "LoRA 强度",
+      "group": "model",
+      "type": "float",
+      "input": [
+        "strength_model"
+      ],
+      "min": 0.0,
+      "max": 1.5,
+      "step": 0.05,
+      "default_hint": 0.75,
+      "note": "H3 模板的 turbo LoRA 基线是 0.75：低于 0.5 风格会掉，高于 1.0 容易过曝并出现糊边。",
+      "why": "LoRA 是模板私有资产，标准变量层没有、也不该有对应语义",
+      "auto": true
+    },
+    {
+      "id": "lora_strength_clip",
+      "label": "文本编码器 LoRA 强度",
+      "group": "model",
+      "type": "float",
+      "input": [
+        "strength_clip"
+      ],
+      "min": 0.0,
+      "max": 1.5,
+      "step": 0.05,
+      "default_hint": 0.75,
+      "note": "与 lora_strength 分开调：双 LoRA 里文本侧的强度常常需要比 unet 侧更小。",
+      "why": "同上，属模板私有资产",
+      "auto": true
+    },
+    {
+      "id": "secondary_megapixels",
+      "label": "二采像素（MP）",
+      "group": "size",
+      "type": "float",
+      "input": [
+        "mode.megapixels",
+        "mode_megapixels"
+      ],
+      "min": 0.4,
+      "max": 2.0,
+      "step": 0.05,
+      "default_hint": 1.5,
+      "note": "只影响第二次采样（精修）的输出像素；首采像素走标准变量 megapixels。",
+      "why": "megapixels 已经被首采节点占用，二采是独立的第二个尺寸槽，一个标准变量无法同时表达两处",
+      "auto": true
+    },
+    {
+      "id": "selection_tau",
+      "label": "采样集中度 τ",
+      "group": "sampling",
+      "type": "float",
+      "input": [
+        "selection.tau"
+      ],
+      "min": 0.5,
+      "max": 5.0,
+      "step": 0.05,
+      "default_hint": 1.3,
+      "note": "调度器内部集中度，调小更平、调大更锐；只在带 selection 的采样节点上存在。",
+      "why": "第三方采样节点的私有参数，没有跨工作流的一致语义",
+      "auto": false
+    },
+    {
+      "id": "task_type",
+      "label": "生成模式",
+      "group": "mode",
+      "type": "enum",
+      "input": [
+        "task_type"
+      ],
+      "options": [
+        "Ref2VA",
+        "Ref2V",
+        "T2V",
+        "I2V"
+      ],
+      "default_hint": "Ref2VA",
+      "note": "决定 H3 节点走哪种条件注入：带音频的参考重绘（Ref2VA）还是纯画面（Ref2V）。",
+      "why": "这是模板的结构分工，通常固定；个别模板需要按镜头切换时才暴露",
+      "auto": false
+    },
+    {
+      "id": "audio_mode",
+      "label": "音频模式",
+      "group": "mode",
+      "type": "enum",
+      "input": [
+        "audio_mode"
+      ],
+      "options": [
+        "lock_source",
+        "generate"
+      ],
+      "default_hint": "lock_source",
+      "note": "lock_source 表示口型跟参考音频不重录；generate 让模型自己生成声音。",
+      "why": "口型类模板的固定行为，改动会直接改变成片音频来源",
+      "auto": false
+    },
+    {
+      "id": "tile_size",
+      "label": "分块尺寸",
+      "group": "post",
+      "type": "int",
+      "input": [
+        "tile_size"
+      ],
+      "min": 256,
+      "max": 2048,
+      "step": 64,
+      "default_hint": 1024,
+      "note": "放大/分块精修时的瓦片边长，越大越吃显存、接缝越少。",
+      "why": "显存相关，只有低显存机型才需要下调",
+      "auto": false
+    }
+  ]
+}

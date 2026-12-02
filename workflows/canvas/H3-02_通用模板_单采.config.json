@@ -1,0 +1,428 @@
+{
+ "spec_version": 2,
+ "title": "H3-02 通用模板·单采【官方满血API · 5图 · 一采 0.7MP】",
+ "workflow": "canvas/H3-02_通用模板_单采.json",
+ "profile": "libtv",
+ "custom_quota": 2,
+ "expose_extra": [],
+ "outputs": {
+  "primary": {
+   "node": "150",
+   "kind": "video"
+  }
+ },
+ "locked": [
+  {
+   "node": "115",
+   "input": "multiple",
+   "value": 32,
+   "reason": "multiple 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "1250",
+   "input": "expression",
+   "value": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+   "reason": "expression 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "127",
+   "input": "unet_name",
+   "value": "model-weights-3.safetensors",
+   "reason": "hybrid(fl2va+ref2va) 基座：与官方生成类工作流及节点标题声明一致；ref2va pruned 裁剪版在无音频 latent 内容源时音轨退化成高电平噪声底。model-weights-3 映射官方满血同款 Cobijada_H3_Hybrid_*，与节点145的 ref2v turbo LoRA 同官方满血组合"
+  },
+  {
+   "node": "127",
+   "input": "weight_dtype",
+   "value": "default",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "145",
+   "input": "lora_name",
+   "value": "model-weights-9.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "145",
+   "input": "strength_model",
+   "value": 0.75,
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "156",
+   "input": "attention",
+   "value": "comfy kitchen attention",
+   "reason": "attention 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "selection",
+   "value": "sol-attn",
+   "reason": "selection 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "selection.tau",
+   "value": 1.3,
+   "reason": "selection.tau 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "start_percent",
+   "value": 0.2,
+   "reason": "start_percent 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "end_percent",
+   "value": 1.0,
+   "reason": "end_percent 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "dense_blocks",
+   "value": "",
+   "reason": "dense_blocks 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "min_tokens",
+   "value": 12288,
+   "reason": "min_tokens 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "extra_tokens",
+   "value": 256,
+   "reason": "extra_tokens 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "sink_conditioning",
+   "value": "exact_kv_and_rows",
+   "reason": "sink_conditioning 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "165",
+   "input": "verbose",
+   "value": true,
+   "reason": "verbose 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "232",
+   "input": "clip_name",
+   "value": "model-weights-10.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "232",
+   "input": "type",
+   "value": "minimax",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "232",
+   "input": "device",
+   "value": "default",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "234",
+   "input": "vae_name",
+   "value": "model-vae-2.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "235",
+   "input": "vae_name",
+   "value": "model-vae-1.safetensors",
+   "reason": "模型/资产文件名，改动即换底模"
+  },
+  {
+   "node": "136",
+   "input": "ref_image_size",
+   "value": "match",
+   "reason": "ref_image_size 不在开放面 libtv 内，保持模板原值"
+  },
+  {
+   "node": "123",
+   "input": "sampler_name",
+   "value": "er_sde",
+   "reason": "sampler_name 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "147",
+   "input": "sigmas",
+   "value": "1, .9882, .973, .9524, .9231, .878, .8, .6316, .4737, .1579, 0",
+   "reason": "sigmas 属采样链实现细节，调整会破坏画质基线"
+  },
+  {
+   "node": "148",
+   "input": "fps",
+   "value": 24.0,
+   "reason": "输出解析依赖固定设置"
+  },
+  {
+   "node": "148",
+   "input": "codec",
+   "value": "h264",
+   "reason": "输出设置属采样链实现细节，调整会破坏基线"
+  },
+  {
+   "node": "150",
+   "input": "filename_prefix",
+   "value": "H3/single-pass",
+   "reason": "输出解析依赖固定设置"
+  }
+ ],
+ "standard": [
+  {
+   "var": "prompt",
+   "node": "138",
+   "input": "value",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "aspect_ratio",
+   "node": "115",
+   "input": "aspect_ratio",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "megapixels",
+   "node": "115",
+   "input": "megapixels",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "duration_seconds",
+   "node": "132",
+   "input": "value",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "seed",
+   "node": "129",
+   "input": "noise_seed",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_1",
+   "node": "136",
+   "input": "ref_images.ref_image_0",
+   "kind": "slot",
+   "default": "example_ref_image_1.png",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_2",
+   "node": "136",
+   "input": "ref_images.ref_image_1",
+   "kind": "slot",
+   "default": "example_ref_image_2.png",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_3",
+   "node": "136",
+   "input": "ref_images.ref_image_2",
+   "kind": "slot",
+   "default": "example_ref_image_3.png",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_4",
+   "node": "136",
+   "input": "ref_images.ref_image_3",
+   "kind": "slot",
+   "default": "example_ref_image_4.png",
+   "scale": {
+    "kind": "identity"
+   }
+  },
+  {
+   "var": "ref_image_5",
+   "node": "136",
+   "input": "ref_images.ref_image_4",
+   "kind": "slot",
+   "default": "example_ref_image_5.png",
+   "scale": {
+    "kind": "identity"
+   }
+  }
+ ],
+ "custom": [],
+ "fields": [
+  {
+   "id": "f_prompt",
+   "node": "138",
+   "input": "value",
+   "name": "提示词（H3 六段式；<Picture N> 对应参考图序号）",
+   "type": "textarea",
+   "default": "（在画布视频卡片里填写这一段的分镜提示词）",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "bind_prompt": true
+  },
+  {
+   "id": "f_seconds",
+   "node": "132",
+   "input": "value",
+   "name": "时长（秒，自动对齐 17k+5 帧网格）",
+   "type": "number",
+   "default": null,
+   "min": 0.5,
+   "max": 15,
+   "step": 0.1,
+   "options": [],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_aspect_ratio",
+   "node": "115",
+   "input": "aspect_ratio",
+   "name": "画面比例",
+   "type": "dropdown",
+   "default": "16:9 (Widescreen)",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [
+    "16:9 (Widescreen)",
+    "9:16 (Portrait Widescreen)",
+    "1:1 (Square)",
+    "4:3 (Standard)",
+    "3:4 (Portrait Standard)",
+    "21:9 (Ultrawide)"
+   ],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_megapixels",
+   "node": "115",
+   "input": "megapixels",
+   "name": "一采兆像素（0.7 → 1152×640）",
+   "type": "number",
+   "default": null,
+   "min": 0.1,
+   "max": 2,
+   "step": 0.1,
+   "options": [],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_seed",
+   "node": "129",
+   "input": "noise_seed",
+   "name": "随机种子",
+   "type": "number",
+   "default": null,
+   "min": 0,
+   "max": 9007199254740991,
+   "step": 1,
+   "options": [],
+   "random_enabled": true,
+   "bind_prompt": null
+  },
+  {
+   "id": "f_ref_image_size",
+   "node": "136",
+   "input": "ref_image_size",
+   "name": "参考图保真档（match 省显存 / max 身份最准但慢数倍）",
+   "type": "dropdown",
+   "default": "match",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [
+    "match",
+    "max"
+   ],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_img1",
+   "node": "201",
+   "input": "image",
+   "name": "参考图 1（场景 · Picture 1）",
+   "type": "image",
+   "default": "example_ref_image_1.png",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_img2",
+   "node": "202",
+   "input": "image",
+   "name": "参考图 2（Picture 2）",
+   "type": "image",
+   "default": "example_ref_image_2.png",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_img3",
+   "node": "203",
+   "input": "image",
+   "name": "参考图 3（青云剑 · Picture 3）",
+   "type": "image",
+   "default": "example_ref_image_3.png",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_img4",
+   "node": "204",
+   "input": "image",
+   "name": "参考图 4（Picture 4）",
+   "type": "image",
+   "default": "example_ref_image_4.png",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "bind_prompt": null
+  },
+  {
+   "id": "f_img5",
+   "node": "205",
+   "input": "image",
+   "name": "参考图 5（金箍棒 · Picture 5）",
+   "type": "image",
+   "default": "example_ref_image_5.png",
+   "min": null,
+   "max": null,
+   "step": null,
+   "options": [],
+   "bind_prompt": null
+  }
+ ],
+ "mini_cards": {}
+}

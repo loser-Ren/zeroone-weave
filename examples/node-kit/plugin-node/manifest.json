@@ -1,0 +1,39 @@
+{
+  "format": "storyboard-channel-plugin",
+  "version": 2,
+  "id": "acme.my-plugin",
+  "appid": "acme.my-plugin",
+  "name": "我的插件（模板）",
+  "vendor": "acme",
+  "description": "v2 渠道插件模板：自带 ui 页面，经 postMessage 桥在授权范围内读写数据/配置。声明一个带 appid 命名空间的自定义节点。",
+  "protocol": "rest",
+  "capabilities": ["image"],
+  "entry": "ui/index.html",
+  "permissions": ["data.read", "data.write", "config.read", "config.write"],
+  "registration": {"key_env": ""},
+  "paths": {"data": "data", "config": "config"},
+  "settings": [],
+  "checks": [],
+  "inject": {"models": false, "workflows": false, "group": "本机"},
+  "nodes": [
+    {
+      "id": "acme.my-plugin.status",
+      "label": "我的插件状态",
+      "kind": "asset",
+      "card": "generic",
+      "ports": {"in": [], "out": ["text"]},
+      "caps": [],
+      "fields": [
+        {"key": "prompt", "type": "textarea", "label": "状态说明", "default": "由插件页执行"}
+      ],
+      "runtime": {
+        "driver": "plugin",
+        "handler": "showStatus",
+        "bind": {"params.prompt": {"body": "prompt", "optional": true}},
+        "outputs": [{"kind": "text", "slot": "versions"}]
+      },
+      "x-render": "markdown",
+      "note": "插件声明节点示例：driver=plugin，前端只提示，由插件页 handler 接管执行。"
+    }
+  ]
+}

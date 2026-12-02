@@ -1,0 +1,210 @@
+/* canvas-media-tools.css —— 本地媒体工具：工具菜单 / 图片裁剪 / 视频截帧
+   只追加 .mt-* / .icrop-* / .fv-* 类，颜色沿用 h3-canvas.css 的变量；不改基线（R3）。 */
+
+/* ------------------------------- 工具菜单 ------------------------------- */
+.mt-menu {
+  position: fixed;
+  z-index: 130;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #1a1a1e;
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .6);
+}
+.mt-menu-head {
+  padding: 4px 8px 6px;
+  font-size: 10.5px;
+  color: var(--h3-text-3, #9a9aa2);
+}
+.mt-menu-item {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--h3-text, #e6e6ea);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.mt-menu-item:hover { background: rgba(255, 255, 255, .07); }
+.mt-menu-sep { height: 1px; margin: 5px 6px; background: rgba(255, 255, 255, .07); }
+
+/* -------------------------------- 弹窗外壳 ------------------------------- */
+.mt-modal { padding: 24px; }
+.mt-card {
+  width: min(960px, 94vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #1a1a1e;
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7);
+}
+.mt-head { display: flex; align-items: center; gap: 10px; flex: none; }
+.mt-head h3 { margin: 0; font-size: 14px; white-space: nowrap; }
+.mt-x {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--h3-text-3, #9a9aa2);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.mt-x:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.mt-x svg { width: 13px; height: 13px; }
+.mt-spacer { flex: 1 1 auto; }
+.mt-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--h3-text-3, #9a9aa2);
+}
+.mt-btn {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .06);
+  color: #d8d8de;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mt-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .12); color: #fff; }
+.mt-btn:disabled { opacity: .45; cursor: default; }
+.mt-btn.primary { background: #3d6ce0; border-color: transparent; color: #fff; }
+.mt-btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+
+.mt-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  transform: translate(-50%, 8px);
+  z-index: 140;
+  max-width: 70vw;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(28, 28, 33, .95);
+  border: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.mt-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.mt-toast.bad { border-color: rgba(255, 92, 92, .5); color: #ffd7d7; }
+
+/* -------------------------------- 图片裁剪 ------------------------------- */
+.icrop-card { width: min(1000px, 94vw); }
+.icrop-ratios { display: flex; flex-wrap: wrap; gap: 4px; margin-left: 10px; }
+.icrop-chip {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: transparent;
+  color: #9a9aa2;
+  font-size: 11px;
+  cursor: pointer;
+}
+.icrop-chip.on {
+  background: rgba(61, 108, 224, .22);
+  border-color: rgba(61, 108, 224, .6);
+  color: #cfd9ff;
+}
+.icrop-stage {
+  position: relative;
+  flex: 0 1 auto;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  touch-action: none;
+}
+.icrop-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* 遮罩用一个巨大的 box-shadow 做，不用额外 div：裁剪框以外一次压暗 */
+.icrop-box {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, .9);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55);
+  cursor: move;
+}
+.icrop-h {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+.icrop-h-nw { left: 0; top: 0; cursor: nwse-resize; }
+.icrop-h-n { left: 50%; top: 0; cursor: ns-resize; }
+.icrop-h-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.icrop-h-e { left: 100%; top: 50%; cursor: ew-resize; }
+.icrop-h-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.icrop-h-s { left: 50%; top: 100%; cursor: ns-resize; }
+.icrop-h-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.icrop-h-w { left: 0; top: 50%; cursor: ew-resize; }
+.icrop-size {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, .62);
+  color: #e8e8ee;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.icrop-info { font-size: 11.5px; color: #9a9aa2; font-variant-numeric: tabular-nums; }
+
+/* -------------------------------- 视频截帧 ------------------------------- */
+.fv-card { width: min(920px, 94vw); }
+.fv-clock {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: #9a9aa2;
+  font-variant-numeric: tabular-nums;
+}
+.fv-stage {
+  flex: 0 1 auto;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  background: #000;
+}
+.fv-stage video { display: block; max-width: 100%; max-height: 48vh; background: #000; }
+.fv-bar { flex: none; display: flex; }
+.fv-bar input[type="range"] { width: 100%; accent-color: #3d6ce0; }
+.fv-actions { flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fv-note { flex: none; font-size: 11.5px; line-height: 1.6; color: #9a9aa2; }
+
+@media (max-width: 720px) {
+  .icrop-ratios { margin-left: 0; }
+  .mt-card { padding: 12px; }
+}
