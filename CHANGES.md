@@ -45,6 +45,16 @@
 ### 新增文件
 `CHANGES.md`（本文件）。
 
+## 品牌图形换新（2026-12-03）
+- `scripts/brand_icon_sync.py` — `BRAND_SVG` 从「五根波形柱」改为「织影框」：圆角影像框 +
+  经纬交叉斜线 + 中心镜头点，贴合「零一织影 / ZeroOneWeave」的影像编织意象。
+  `draw_icon()` 按同一 24 网格几何重画 `static/images/logo.png`（256×256）。
+- 跑 `python scripts/brand_icon_sync.py --icon` 同步 17 个 HTML 页面品牌位与 favicon；
+  `--check` 校验 17 页一致。
+- `AGENTS.md` §2 命名规约同步更新图形规格与否决清单。
+- 验证：`PageTests.test_brand_icon_is_uniform_across_pages` 通过；release 门禁 P0/P1=0；
+  21px 深浅底预览可读。
+
 ## 明确未改动的部分（数据兼容与法务归属，禁止在后续改动中触碰）
 
 - 导出格式标识：`storyboard-canvas`、`storyboard-package`、`storyboard-channel-plugin`
@@ -53,7 +63,6 @@
 - 导出 zip 文件名前缀、`SIMPLE_HOME` 默认目录名与 `.env` 路径注释
 - URL 契约：`/assets/<input|output>/<rel>`、`/api/view?filename=&type=&subfolder=`
 - 桌面壳 identifier `com.tingyin.canvas`、`TingyinCanvasData` 目录名（数据目录兼容）
-- 品牌图形 `scripts/brand_icon_sync.py` 的 `BRAND_SVG`（维持上游设计，16 页统一）
 - `LICENSE`、`NOTICE`、`examples/LICENSE` 及其中的版权署名（法务归属）
 - `app/domains.py` 等处「听音」作为动词（听声音）的用法
 - `AGENTS.md` 历史日志与 `tests/功能测试报告.md` 里的旧名（归档记录）
