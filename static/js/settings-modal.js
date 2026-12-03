@@ -84,6 +84,15 @@
                 /* 「拉取模型」拉回来的清单：只活在内存里，保存助手时不带它 */
                 agCatalog: [], agShowAll: false };
 
+  /* UI 画质：只改界面渲染细节，不进画布 JSON、不改生成参数。
+     与主题分开存——液态玻璃 2.0 消费它，其它主题也能用「流畅」档关动画。 */
+  var QUALITY_KEY = 'libtvs.uiQuality.v1';
+  var QUALITY_LEVELS = [
+    { key: 'lite', label: '流畅', hint: '关闭毛玻璃与动画，低配机 / 远程桌面' },
+    { key: 'standard', label: '标准', hint: '默认观感' },
+    { key: 'fine', label: '精细', hint: '更强模糊、饱和与阴影' }
+  ];
+
   function svg(body) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" '
       + 'stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
@@ -320,8 +329,64 @@
       + '    <div class="sm-themes" id="smThemes"></div>'
       + '    <p class="sm-hint" id="smThemeHint"></p>'
       + '  </div>'
+      + qualityHtml()
       + windowSizeHtml()
       + '</div>';
+  }
+
+  /* UI 画质档位：偏好只存 localStorage，样式表按需注入一次。 */
+  function readQuality() {
+    var v = null;
+    try { v = localStorage.getItem(QUALITY_KEY); } catch (e) { v = null; }
+    return QUALITY_LEVELS.filter(function (q) { return q.key === v; }).length ? v : 'standard';
+  }
+
+  function injectQualityCss() {
+    if (document.querySelector('link[data-ui-css]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/static/css/ui-quality.css?v=' + (window.__ASSET_V__ || '');
+    link.setAttribute('data-ui-css', '1');
+    document.head.appendChild(link);
+  }
+
+  function applyQuality(key) {
+    var valid = QUALITY_LEVELS.filter(function (q) { return q.key === key; }).length ? key : 'standard';
+    injectQualityCss();
+    document.documentElement.setAttribute('data-ui-quality', valid);
+    try { localStorage.setItem(QUALITY_KEY, valid); } catch (e) { /* 隐私模式：仅当前页生效 */ }
+    renderQuality();
+  }
+
+  function qualityHtml() {
+    return ''
+      + '<div class="sm-sec" id="smQualitySec">'
+      + '  <h3>UI 画质</h3>'
+      + '  <p>只影响界面渲染：流畅档关掉毛玻璃、大范围阴影与动画，低配机和远程桌面更跟手。'
+      + '     不改生成参数、画布数据或版本号。</p>'
+      + '  <div class="sm-wratio" id="smQuality" role="group" aria-label="界面画质">'
+      + QUALITY_LEVELS.map(function (q) {
+        return '<button type="button" data-sm-quality="' + esc(q.key) + '" title="' + esc(q.hint) + '">'
+          + esc(q.label) + '</button>';
+      }).join('')
+      + '  </div>'
+      + '  <p class="sm-hint" id="smQualityHint"></p>'
+      + '</div>';
+  }
+
+  function renderQuality() {
+    var host = $('smQuality');
+    if (!host) return;
+    var cur = readQuality();
+    var btns = host.querySelectorAll('[data-sm-quality]');
+    for (var i = 0; i < btns.length; i += 1) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-sm-quality') === cur);
+    }
+    var hint = $('smQualityHint');
+    if (hint) {
+      var hit = QUALITY_LEVELS.filter(function (q) { return q.key === cur; })[0];
+      hint.textContent = hit ? (cur === 'standard' ? '当前：标准（默认）' : '当前：' + hit.label + ' — ' + hit.hint) : '';
+    }
   }
 
   /* 应用窗口大小只对桌面版有意义：浏览器里窗口是浏览器自己的，页面既改不了也
@@ -415,6 +480,20 @@
       + '</div>';
   }
 
+  /* 桌面壁纸是分发层的东西，跟软件内主题无关：只提供一张品牌壁纸下载，
+     由用户在系统设置里设为背景。不假装应用能改 Windows 壁纸。 */
+  function wallpaperHtml() {
+    return ''
+      + '<div class="sm-sec" id="smWallpaper">'
+      + '  <h3>桌面壁纸</h3>'
+      + '  <p>织影品牌壁纸，1920 × 1080。下载后在系统桌面设置里设为背景即可；'
+      + '     它不影响软件内的主题与画质。</p>'
+      + '  <a class="sm-mini" style="text-decoration:none" '
+      + '     href="/static/images/wallpaper-1920x1080.png" '
+      + '     download="zhiying-wallpaper-1920x1080.png">下载壁纸</a>'
+      + '</div>';
+  }
+
   function aboutHtml() {
     return ''
       + '<div class="sm-tab" data-tab="about" hidden>'
@@ -427,6 +506,7 @@
       + '    <p class="sm-hint" id="smHomeHint" hidden></p>'
       + '  </div>'
       + distHtml()
+      + wallpaperHtml()
       + updateHtml()
       + disclaimerHtml()
       + '</div>';
@@ -1803,6 +1883,9 @@
       var th = t.closest('[data-sm-theme]');
       if (th) { applyTheme(th.getAttribute('data-sm-theme')); return; }
 
+      var qu = t.closest('[data-sm-quality]');
+      if (qu) { applyQuality(qu.getAttribute('data-sm-quality')); return; }
+
       var wr = t.closest('[data-win-ratio]');
       if (wr) { pickWinRatio(wr.getAttribute('data-win-ratio')); return; }
 
@@ -1972,8 +2055,13 @@
 
   function boot() {
     if (IN_FRAME) return;              // iframe 里不叠第二层设置
+    applyQuality(readQuality());       // 刷新后仍保持画质档位
     build();
+    renderQuality();
     mountButton();
+    window.addEventListener('storage', function (e) {
+      if (e.key === QUALITY_KEY) applyQuality(e.newValue || 'standard');
+    });
     // 侧栏「设置」项：app-nav / canvas-app-nav 用 data-settings-open 标它
     document.addEventListener('click', function (ev) {
       var link = ev.target && ev.target.closest
@@ -1986,6 +2074,7 @@
 
   window.__settingsModal = {
     open: open, close: close, tab: function () { return state.tab; },
+    quality: { levels: QUALITY_LEVELS, current: readQuality, set: applyQuality },
     /* 「AI 助手」栏的读写出口：用例直接调这里的纯逻辑，不必真点 DOM。
        与画布面板的 window.__agent.openConfig 写的是同一份 data/agents.json。 */
     agents: {

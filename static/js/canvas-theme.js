@@ -73,6 +73,9 @@
     { key: 'amber', label: '暖金', hint: '影院暖调', bg: '#120e09',
       soft: 'rgba(229,185,106,.28)', wire: 'rgba(246,216,166,.8)', accent: '#e5b96a',
       preset: { width: 1.4, glow: 0.5, flow: false, shape: 'curve' } },
+    { key: 'glass2', label: '液态玻璃 2.0', hint: '毛玻璃 · 流光', bg: '#080d18',
+      soft: 'rgba(124,196,255,.32)', wire: 'rgba(190,230,255,.85)', accent: '#7cc4ff',
+      preset: { width: 1.3, glow: 1, flow: false, shape: 'curve' } },
   ];
   const SHAPES = [
     { key: 'curve', label: '曲线' },
@@ -531,12 +534,21 @@
   }
 
   function injectCss() {
-    if (document.querySelector('link[data-ct-css]')) return;
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = CSS_HREF;
-    link.setAttribute('data-ct-css', '1');
-    document.head.appendChild(link);
+    if (!document.querySelector('link[data-ct-css]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = CSS_HREF;
+      link.setAttribute('data-ct-css', '1');
+      document.head.appendChild(link);
+    }
+    /* 液态玻璃 2.0 补丁层：与站点页共用同一份文件，只在 glass2 主题下生效。 */
+    if (!document.querySelector('link[data-lg2-css]')) {
+      const glass = document.createElement('link');
+      glass.rel = 'stylesheet';
+      glass.href = '/static/css/liquid-glass-2.css?v=' + (window.__ASSET_V__ || '');
+      glass.setAttribute('data-lg2-css', '1');
+      document.head.appendChild(glass);
+    }
   }
 
   function boot() {

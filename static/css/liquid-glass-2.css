@@ -1,0 +1,82 @@
+/* 液态玻璃 2.0 · 独立补丁层
+ *
+ * 约束：不修改 h3-canvas.css 基线（AGENTS R3），也不覆盖默认主题。
+ * 只有 html[data-h3-theme="glass2"] 存在时才生效；切回任意旧主题即可
+ * 完全回到原来的观感。模糊强度 / 阴影由 ui-quality.css 提供的变量控制，
+ * 所以「UI 画质」三档会直接反映到这套玻璃上。
+ */
+html[data-h3-theme="glass2"] {
+  --lg-glass: rgba(18, 27, 48, .58);
+  --lg-glass-2: rgba(32, 46, 76, .72);
+  --lg-line: rgba(174, 215, 255, .20);
+  --lg-line-hi: rgba(174, 215, 255, .46);
+  --lg-accent: #7cc4ff;
+  --lg-text: #eaf2ff;
+  --lg-blur: var(--ui-glass-blur, 18px);
+  --lg-sat: var(--ui-glass-sat, 165%);
+  --lg-shadow: var(--ui-glass-shadow, 0 18px 48px -24px rgba(2, 8, 22, .9));
+}
+
+html[data-h3-theme="glass2"] body {
+  background:
+    radial-gradient(ellipse 70% 45% at 82% 8%, rgba(80, 150, 255, .18), transparent 70%),
+    radial-gradient(ellipse 60% 42% at 10% 92%, rgba(124, 196, 255, .12), transparent 72%),
+    #080d18;
+}
+
+/* 站点页：侧栏、顶栏、卡片、弹层 */
+html[data-h3-theme="glass2"] .side,
+html[data-h3-theme="glass2"] .topbar,
+html[data-h3-theme="glass2"] .h3-panel,
+html[data-h3-theme="glass2"] .smodal-win,
+html[data-h3-theme="glass2"] .st-panel,
+html[data-h3-theme="glass2"] .ct-panel {
+  background: var(--lg-glass);
+  border-color: var(--lg-line);
+  box-shadow: var(--lg-shadow), inset 0 1px 0 rgba(255, 255, 255, .10);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  color: var(--lg-text);
+}
+
+html[data-h3-theme="glass2"] .card,
+html[data-h3-theme="glass2"] .box,
+html[data-h3-theme="glass2"] .panel,
+html[data-h3-theme="glass2"] .sm-sec {
+  background: var(--lg-glass-2);
+  border-color: var(--lg-line);
+  box-shadow: var(--lg-shadow);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+}
+
+/* 画布节点卡片：走变量，不写死颜色，与原主题的连线基调叠加 */
+html[data-h3-theme="glass2"] .h3-card {
+  background: var(--lg-glass-2);
+  border-color: var(--lg-line);
+  box-shadow: var(--lg-shadow), inset 0 1px 0 rgba(255, 255, 255, .08);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
+}
+html[data-h3-theme="glass2"] .h3-node.sel .h3-card {
+  border-color: var(--lg-line-hi);
+  box-shadow: 0 0 0 1px var(--lg-line-hi), 0 20px 52px -20px rgba(70, 150, 255, .65);
+}
+html[data-h3-theme="glass2"] .h3-node:hover .h3-card { border-color: var(--lg-line-hi); }
+
+html[data-h3-theme="glass2"] .h3-top { background: rgba(8, 13, 24, .72); border-bottom-color: var(--lg-line); }
+html[data-h3-theme="glass2"] .h3-grid { opacity: .55; }
+html[data-h3-theme="glass2"] .h3-board::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(ellipse 52% 42% at 78% 12%, rgba(96, 170, 255, .16), transparent 68%),
+    radial-gradient(ellipse 48% 36% at 16% 84%, rgba(124, 196, 255, .10), transparent 72%);
+}
+
+/* 按钮与输入框的高光边：只加边框/阴影，不改尺寸与布局 */
+html[data-h3-theme="glass2"] button,
+html[data-h3-theme="glass2"] input[type="text"],
+html[data-h3-theme="glass2"] textarea {
+  border-color: var(--lg-line);
+}
+html[data-h3-theme="glass2"] button:hover { border-color: var(--lg-line-hi); }

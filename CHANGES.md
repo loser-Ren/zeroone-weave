@@ -75,6 +75,18 @@
 - 验证：`PageTests.test_brand_icon_is_uniform_across_pages` 通过；release 门禁 P0/P1=0；
   21px 深浅底预览可读。
 
+## 完全版视觉补齐（2026-12-03）
+- 新增第七套全站主题「液态玻璃 2.0」：`static/css/liquid-glass-2.css` 为独立补丁层，
+  只在 `html[data-h3-theme="glass2"]` 下生效；`canvas-themes.css` 补色板，
+  `site-theme.js` / `canvas-theme.js` 的主题表各加一项并注入样式。
+  基线 `static/css/h3-canvas.css`、`static/js/h3-canvas.js` 未改（AGENTS R3）。
+- 新增「UI 画质」三档（流畅 / 标准 / 精细）：`static/css/ui-quality.css` +
+  `static/js/settings-modal.js` 的外观栏按钮，偏好存 `localStorage['libtvs.uiQuality.v1']`，
+  通过 `html[data-ui-quality]` 生效。只影响界面渲染，不动画布数据或生成参数。
+- 新增桌面壁纸：`static/images/wallpaper-1920x1080.png`（用 `scripts/make_wallpaper.py` 生成，
+  图形与 BRAND_SVG 同源），设置 → 关于 → 桌面壁纸提供下载；不改变系统壁纸本身。
+- README 版本徽章由 `0.2.35` 修正为 `0.2.39`。
+
 ## 明确未改动的部分（数据兼容与法务归属，禁止在后续改动中触碰）
 
 - 导出格式标识：`storyboard-canvas`、`storyboard-package`、`storyboard-channel-plugin`

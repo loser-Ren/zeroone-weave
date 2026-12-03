@@ -1,0 +1,44 @@
+/* UI 画质档位 · 只改渲染细节，不改任何业务数据或布局尺寸
+ *
+ * 由 settings-modal.js 注入，偏好存 localStorage `libtvs.uiQuality.v1`，
+ * 通过 html[data-ui-quality] 生效。三档：
+ *   lite     流畅：关掉毛玻璃与动画，老机器 / 远程桌面用
+ *   standard 标准（默认）：与原本观感一致
+ *   fine     精细：更重的模糊、饱和与阴影
+ *
+ * 只提供变量与保守的降级规则；液态玻璃 2.0 主题消费这些变量。
+ */
+html[data-ui-quality="lite"] {
+  --ui-glass-blur: 0px;
+  --ui-glass-sat: 100%;
+  --ui-glass-shadow: none;
+}
+html[data-ui-quality="fine"] {
+  --ui-glass-blur: 26px;
+  --ui-glass-sat: 185%;
+  --ui-glass-shadow: 0 24px 64px -26px rgba(2, 8, 22, .95);
+}
+html[data-ui-quality="standard"] {
+  --ui-glass-blur: 18px;
+  --ui-glass-sat: 165%;
+  --ui-glass-shadow: 0 18px 48px -24px rgba(2, 8, 22, .9);
+}
+
+/* 流畅档：毛玻璃与大范围阴影是低配机上最贵的两项，动画次之。
+   用 !important 是因为基线样式表里的 backdrop-filter 早已存在。 */
+html[data-ui-quality="lite"] *,
+html[data-ui-quality="lite"] *::before,
+html[data-ui-quality="lite"] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+}
+
+/* 精细档让缩略图与文字边缘更干净；标准档不声明，保留浏览器默认。 */
+html[data-ui-quality="fine"] img,
+html[data-ui-quality="fine"] video {
+  image-rendering: auto;
+}

@@ -520,6 +520,11 @@ python scripts\cdp_shot.py --url http://127.0.0.1:3200/<页面> --flow flow.js
 
 ### 8.3 六套主题的对比度基线（含脚本量法）
 
+> 2026-12-03 新增第七套 `glass2`（液态玻璃 2.0），下面的「六套」是当时量过对比度的历史基线，
+> 不含新主题。新主题的质感层在 `static/css/liquid-glass-2.css`，只在 glass2 下生效；
+> 不进 `h3-canvas.css` 基线（R3）。UI 画质三档在 `static/css/ui-quality.css`，
+> 由设置弹窗写入 `data-ui-quality`，只影响渲染开销。
+
 
 §8.2 把纸白修完之后，把**全部主题**都量了一遍：脚本遍历文本节点，取「有效背景色 +
 WCAG 相对亮度」算比值，<3:1 的列出来。覆盖 6 套主题 × 7 个页面

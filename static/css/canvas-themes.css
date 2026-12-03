@@ -520,6 +520,32 @@ html[data-h3-theme="amber"] .h3-media{background:#100c08}
 html[data-h3-theme="amber"] .h3-logo{background:linear-gradient(150deg,#e5b96a,#c9762f)}
 html[data-h3-theme="amber"] .h3-wire-dot{fill:#120e09;stroke:var(--h3w-dot-stroke,#e5b96a)}
 
+/* ============================ 主题 7 · 液态玻璃 2.0 ============================ */
+/* 色板在这里；玻璃质感（模糊/高光/阴影）在独立的 liquid-glass-2.css，
+   由两个主题脚本按 data-h3-theme 注入，基线 h3-canvas.css 一行不改。 */
+html[data-h3-theme="glass2"]{
+  --h3-bg:#080d18;
+  --h3-bg-2:#0d1424;
+  --h3-card:rgba(32,46,76,.72);
+  --h3-card-2:#101a2e;
+  --h3-line:rgba(174,215,255,.16);
+  --h3-line-2:rgba(174,215,255,.28);
+  --h3-text:#eaf2ff;
+  --h3-text-2:#b9cbe6;
+  --h3-text-3:#8095b4;
+  --h3-accent:#7cc4ff;
+  --h3-accent-soft:rgba(124,196,255,.16);
+  --h3-pill:rgba(22,34,58,.72);
+  --h3-pill-hi:rgba(38,56,90,.9);
+  --h3w-lit:rgba(190,230,255,.9);
+  --h3w-dim:.42;
+  --h3w-flow-c:#bfe6ff;
+  color-scheme:dark;
+}
+html[data-h3-theme="glass2"] .h3-media{background:#0a1222}
+html[data-h3-theme="glass2"] .h3-logo{background:linear-gradient(150deg,#7cc4ff,#4f7bff)}
+html[data-h3-theme="glass2"] .h3-wire-dot{fill:#080d18;stroke:var(--h3w-dot-stroke,#7cc4ff)}
+
 /* ============================ 设置面板 ============================ */
 .ct-fab{
   width:30px;height:30px;display:grid;place-items:center;border-radius:9px;

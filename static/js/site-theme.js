@@ -20,7 +20,8 @@
     { key: 'starmap', label: '星图', hint: '深空星点', bg: '#04060f', accent: '#4fd6ff' },
     { key: 'neon', label: '霓虹', hint: '紫青发光', bg: '#07030f', accent: '#c15bff' },
     { key: 'blueprint', label: '蓝图', hint: '工程网格', bg: '#07182b', accent: '#7fc4ff' },
-    { key: 'amber', label: '暖金', hint: '影院暖调', bg: '#120e09', accent: '#e5b96a' }
+    { key: 'amber', label: '暖金', hint: '影院暖调', bg: '#120e09', accent: '#e5b96a' },
+    { key: 'glass2', label: '液态玻璃 2.0', hint: '毛玻璃 · 流光', bg: '#080d18', accent: '#7cc4ff' }
   ];
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" '
     + 'stroke-linecap="round" stroke-linejoin="round">'
@@ -77,12 +78,22 @@
   }
 
   function injectCss() {
-    if (document.querySelector('link[data-ct-css]')) return;
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = CSS_HREF;
-    link.setAttribute('data-ct-css', '1');
-    document.head.appendChild(link);
+    if (!document.querySelector('link[data-ct-css]')) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = CSS_HREF;
+      link.setAttribute('data-ct-css', '1');
+      document.head.appendChild(link);
+    }
+    /* 液态玻璃 2.0 是独立补丁层：样式只在 html[data-h3-theme="glass2"] 下生效，
+       其它七套主题不用付加载代价以外的任何代价。 */
+    if (!document.querySelector('link[data-lg2-css]')) {
+      var glass = document.createElement('link');
+      glass.rel = 'stylesheet';
+      glass.href = '/static/css/liquid-glass-2.css?v=' + (window.__ASSET_V__ || '');
+      glass.setAttribute('data-lg2-css', '1');
+      document.head.appendChild(glass);
+    }
   }
 
   /* 只改 theme 字段：连线形状/颜色/线宽是画布面板的偏好，不能被主页覆盖掉。 */
