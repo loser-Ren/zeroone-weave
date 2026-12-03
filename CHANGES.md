@@ -87,6 +87,14 @@
   图形与 BRAND_SVG 同源），设置 → 关于 → 桌面壁纸提供下载；不改变系统壁纸本身。
 - README 版本徽章由 `0.2.35` 修正为 `0.2.39`。
 
+## 生成链路自检（2026-12-03）
+- 新增 `scripts/verify_gen_chain.py`：用 `tests/fake_comfy.py` 与本地 mock REST 服务，
+  真跑「提交 → 排队 → 执行 → 产物落盘 → 任务可查」三条链路：本机 ComfyUI 生图、
+  视频模板（prompt / 时长 / 参考图落槽）、外部 REST 模型（含运行时消耗回显）。
+  它验证 HTTP 契约与状态机，不验证模型出图质量；真机仍需 ComfyUI + 模型或用户自己的 API Key。
+- 实测结果：本机链路产物 `/assets/output/comfy_*.png`，外部链路产物 `/assets/output/ext_*.png`，
+  均为 HTTP 200 可读；视频模板的提示词、时长与参考图均按契约进入 workflow。
+
 ## 明确未改动的部分（数据兼容与法务归属，禁止在后续改动中触碰）
 
 - 导出格式标识：`storyboard-canvas`、`storyboard-package`、`storyboard-channel-plugin`
