@@ -130,7 +130,11 @@ def check_workflow_matrix() -> dict:
     if proc.returncode == 0:
         return item("workflow_matrix", "工作流素材矩阵", OK,
                     next((ln for ln in reversed(lines) if ln.strip()), "全部通过"))
-    if "ConnectionError" in (proc.stderr or "") or "NewConnectionError" in (proc.stderr or ""):
+    # 无 ComfyUI 的构建机（含 GitHub runner）跑不了 object_info 校验，这是环境缺失，
+    # 不是模板回归。app.comfy.ComfyError / httpx.ConnectError / WinError 10061 都算离线。
+    offline_marks = ("ConnectionError", "NewConnectionError", "ConnectError",
+                     "ComfyError", "object_info 失败", "10061")
+    if any(mark in (proc.stderr or "") for mark in offline_marks):
         return item("workflow_matrix", "工作流素材矩阵", SKIP, "ComfyUI 离线，跳过",
                     "起 ComfyUI 后重跑：python scripts/wf_matrix_test.py")
     bad = [ln for ln in lines if ln.startswith("[")]
