@@ -9,7 +9,7 @@
 
 ![织影：每个镜头一张卡，连线表示用了哪张参考图](docs/images/home.webp)
 
-![Version](https://img.shields.io/badge/version-0.2.35-6366f1)
+![Version](https://img.shields.io/badge/version-0.2.39-6366f1)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab)
 ![Runtime deps](https://img.shields.io/badge/runtime%20deps-6-22c55e)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
