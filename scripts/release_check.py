@@ -327,7 +327,7 @@ def check_updater() -> dict:
     placeholder = [u for u in endpoints if "REPLACE-WITH" in u or "example.com" in u]
     if placeholder:
         return item("updater", "自动更新", WARN, f"更新地址仍是占位符：{placeholder[0]}",
-                    "设置页的「更新」已改为打开网盘下载页，不依赖这个地址；"
+                    "设置页的「更新」已改为打开下载客户端页，不依赖这个地址；"
                     "将来要启用静默自动更新，需换成真实地址并配 latest.json")
 
     # 发布版客户端只认 https：tauri-plugin-updater 在非 dev 构建里会直接拒绝 http endpoint，
@@ -411,7 +411,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print("=" * 62)
-        print("  听音 · 发布门禁")
+        print("  织影 · 发布门禁")
         print("=" * 62)
         print(format_text(report))
     return 0 if report["ok"] else 1

@@ -1,5 +1,5 @@
 /*!
- * 侧栏版本行：版本号 + 「网盘下载」入口（取代原来的「检查更新」按钮）。
+ * 侧栏版本行：版本号 + 「下载客户端」入口（取代原来的「检查更新」按钮）。
  *
  * 为什么换：这个位置原来是 `site-update.js` 插的「检查更新」按钮，而本产品的
  * 更新源是 GitHub 上的占位仓库——`/api/update` 稳定返回 `state=no_release`，
@@ -31,7 +31,7 @@
     document.head.appendChild(tag);
   }
 
-  /* 推到 .side-meta 行尾：`v0.2.22 · getway [网盘下载]`。
+  /* 推到 .side-meta 行尾：`v0.2.22 · 零一 [下载客户端]`。
      不动「版本 · 作者」这组既有文案，插在中间会把一对信息拆开。 */
   function hostOf(ver) {
     return (ver.closest && ver.closest('.side-meta')) || ver.parentNode;
@@ -42,7 +42,7 @@
     if (link) return link;
     link = document.createElement('a');
     link.id = 'distLink';
-    link.textContent = '网盘下载';
+    link.textContent = '下载客户端';
     link.href = '#';
     link.target = '_blank';
     link.rel = 'noopener';
@@ -70,7 +70,7 @@
       Promise.resolve(bridge.openExternal(url)).catch(function () {
         /* 打不开系统浏览器至少还能让人把地址带走，而不是点了没反应 */
         try { navigator.clipboard.writeText(url); } catch (e) { /* 老 webview 没有剪贴板 API */ }
-        window.alert('打不开网盘，链接已尝试复制：\n' + url);
+        window.alert('打不开下载页，链接已尝试复制：\n' + url);
       });
     };
   }
@@ -87,7 +87,7 @@
         link.className = 'sd-link';
         link.href = url;
         link.hidden = false;
-        link.title = '网盘下载最新安装包' + (win.passcode ? ' · 提取码 ' + win.passcode : '');
+        link.title = '下载最新安装包' + (win.passcode ? ' · 提取码 ' + win.passcode : '');
         link.addEventListener('click', onClick(url));
       })
       .catch(function () { /* 接口没响应：只剩版本号，不留假链接 */ });

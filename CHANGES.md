@@ -22,9 +22,20 @@
 ## 品牌定位调整（2026-12-03）
 - 产品名改为「织影 · VidWeave」；旧名「零一织影 / ZeroOneWeave」不再出现在产品位。
 - 「零一」只作为本分发版作者署名出现：README 的 byline、`CHANGES.md` 的「本分发版作者」、
-  「关于」栏的「分发版作者」行；不进入产品名、logo 旁文字或页面标题。
+  `app/__init__.py` 的 `__author__`（侧栏版本行与「关于」栏的作者行）；不进入产品名、logo 旁文字或页面标题。
+- 上游作者 `getway` 单独放 `__upstream_author__`，只在「关于」栏的「上游作者」行与归属文档中保留。
 - 保持不变：仓库地址 `zeroone-weave`、MCP 配置 key、导出格式标识、`sourceType='libtv'`、
   `generator.app`、默认目录名，以及上游 `storyboard-canvas-lite contributors` 版权署名。
+
+## 残留旧品牌清理（2026-12-03）
+- 首页页脚、桌面窗口标题、加载页标题、启动器/体检横幅、工作流规范标题、桌面快捷方式
+  （`织影画布.lnk`，与 NSIS 钩子同步）、脚本与测试里的产品名注释：由「听音」改为「织影」。
+- 侧栏作者显示由 `getway` 改为「零一」；「关于」栏新增「上游作者 getway」，来源标注不变。
+- 侧栏下载入口文案由「网盘下载」改为「下载客户端」；实际链接仍只读 `<数据目录>/distribution.json`
+  的 `windows.share_url`，仓库内只有占位地址。要换成自己的链接，改那份用户数据文件即可。
+- 保留不动：「听音」作为动词（听声音）的用法、上游项目名与版权署名、`generator.app` 的值、
+  `TingyinCanvasData` 数据目录名、`TingyinCanvas_` 安装包名前缀、`com.tingyin.canvas` identifier、
+  上游 releases API 地址、第三方声明生成脚本与已生成的法务文件。
 
 ## 改动文件清单
 

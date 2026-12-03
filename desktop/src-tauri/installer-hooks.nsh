@@ -360,25 +360,25 @@ FunctionEnd
 
   ; 模板（CreateOrUpdateDesktopShortcut / ...StartMenuShortcut）建的是英文名
   ; ${PRODUCTNAME}.lnk，本文件的兜底建的是中文名 —— 两份指向同一个 exe，桌面上就是
-  ; 两个同图标的快捷方式（0.2.7 实测：听音画布 + TingyinCa...）。
+  ; 两个同图标的快捷方式（0.2.7 实测：织影画布 + TingyinCa...）。
   ; 保留模板那份（它带 AppUserModelId，任务栏分组才对），覆盖成中文名。
   IfFileExists "$R5\${PRODUCTNAME}.lnk" 0 tyc_sc_desk_merge_done
-    Delete "$R5\听音画布.lnk"
-    Rename "$R5\${PRODUCTNAME}.lnk" "$R5\听音画布.lnk"
+    Delete "$R5\织影画布.lnk"
+    Rename "$R5\${PRODUCTNAME}.lnk" "$R5\织影画布.lnk"
   tyc_sc_desk_merge_done:
 
   IfFileExists "$R7\${PRODUCTNAME}.lnk" 0 tyc_sc_sm_merge_done
-    Delete "$R7\听音画布.lnk"
-    Rename "$R7\${PRODUCTNAME}.lnk" "$R7\听音画布.lnk"
+    Delete "$R7\织影画布.lnk"
+    Rename "$R7\${PRODUCTNAME}.lnk" "$R7\织影画布.lnk"
   tyc_sc_sm_merge_done:
 
-  IfFileExists "$R5\听音画布.lnk" tyc_sc_sm 0
+  IfFileExists "$R5\织影画布.lnk" tyc_sc_sm 0
     DetailPrint "Creating desktop shortcut..."
-    CreateShortcut "$R5\听音画布.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+    CreateShortcut "$R5\织影画布.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
   tyc_sc_sm:
-  IfFileExists "$R7\听音画布.lnk" tyc_sc_done 0
+  IfFileExists "$R7\织影画布.lnk" tyc_sc_done 0
     DetailPrint "Creating start menu shortcut..."
-    CreateShortcut "$R7\听音画布.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
+    CreateShortcut "$R7\织影画布.lnk" "$INSTDIR\${MAINBINARYNAME}.exe"
   tyc_sc_done:
 
   DetailPrint "Data directory: $TYC_DATA_DIR"
@@ -409,7 +409,7 @@ FunctionEnd
   ; （$UpdateMode=1）时不动，否则升级完桌面图标会凭空消失。
   StrCmp $UpdateMode "1" tyc_un_lnk_done
   SetShellVarContext current
-  Delete "$DESKTOP\听音画布.lnk"
-  Delete "$SMPROGRAMS\听音画布.lnk"
+  Delete "$DESKTOP\织影画布.lnk"
+  Delete "$SMPROGRAMS\织影画布.lnk"
   tyc_un_lnk_done:
 !macroend

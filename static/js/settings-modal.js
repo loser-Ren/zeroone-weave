@@ -927,8 +927,8 @@
     }
     var rows = [
       ['版本', 'v' + (s.version || '—')],
-      ['作者', s.author || '—'],
-      ['分发版作者', '零一'],
+      ['作者', s.author || '零一'],
+      ['上游作者', s.upstream_author || 'getway'],
       ['来源', '基于听音 Canvas（© 2026 沈听音）修改'],
       ['静态版本戳', s.asset_version || '—'],
       /* 「数据目录」= 整个家（data / assets / logs 的上一级）。老后端没有
@@ -1091,7 +1091,7 @@
   /* 这里刻意**不判断版本**：桌面版没有可达的版本查询源（Tauri updater 地址是
      编译期写死的占位符，GitHub 仓库也没有 Release），用户机器上的 distribution.json
      只记录「自己这一版」，拿它比大小只会永远显示「已是最新」。所以只做一件事 ——
-     把人带到网盘下载页，版本对照由人自己看。不撒谎、不发注定失败的请求。 */
+     把人带到下载客户端页，版本对照由人自己看。不撒谎、不发注定失败的请求。 */
   var UPD = { current: '', busy: false, message: '' };
 
   function desk() { return window.__TINGYIN_CANVAS_DESKTOP__ || null; }

@@ -29,7 +29,7 @@ def fail(message: str, code: int = 2) -> "NoReturn":  # noqa: F821
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="听音 后端（冻结版）")
+    parser = argparse.ArgumentParser(description="织影 后端（冻结版）")
     parser.add_argument("--port", type=int, default=0)
     # 壳固定带这个参数；冻结版不打开浏览器，接受但忽略，避免参数报错。
     parser.add_argument("--no-browser", action="store_true")
@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
             procutil.kill_pid(pid)
 
     print("=" * 62, flush=True)
-    print("  听音 后端（冻结版）", flush=True)
+    print("  织影 后端（冻结版）", flush=True)
     print(f"  监听: http://{config.HOST}:{config.PORT}/", flush=True)
     print(f"  数据根: {config.HOME_ROOT}", flush=True)
     print(f"  静态资源: {config.STATIC_DIR}", flush=True)

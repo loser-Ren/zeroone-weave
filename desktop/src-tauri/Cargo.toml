@@ -2,7 +2,7 @@
 name = "tingyin-canvas-desktop"
 version = "0.2.39"
 edition = "2021"
-description = "听音 画布 Windows 桌面板：Tauri 2 壳 + 本机 Python 后端"
+description = "织影 画布 Windows 桌面板：Tauri 2 壳 + 本机 Python 后端"
 
 [lib]
 name = "tingyin_canvas_desktop_lib"

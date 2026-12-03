@@ -64,7 +64,9 @@
 
 **产品名只有一个：织影（VidWeave，完整写法「织影 · VidWeave」）。** 只出现在每页 logo 旁的 `.brand-name` / `.h3-side-name`、启动横幅、
 OpenAPI 标题、README / llms.txt 的产品名位置；侧栏短名用「织影」。
-**「零一」是作者署名，不是产品名的一部分**：只写在 README 的 `by 零一`、`CHANGES.md` 的「本分发版作者」和「关于」栏的分发版作者行；
+**「零一」是作者署名，不是产品名的一部分**：写在 README 的 `by 零一`、`CHANGES.md` 的「本分发版作者」、
+`app/__init__.py` 的 `__author__`（侧栏版本行与「关于」栏的作者行）；
+上游作者 `getway` 单独放 `__upstream_author__`，只出现在「关于」栏的「上游作者」行与归属文档里。
 不要拼进 logo 旁文字或任何产品名位。
 
 - 其余用户可见文案只用**功能名**：`分镜台`、`画布管理`、`AI 应用`、`模型应用`、`参数面板`、
@@ -86,8 +88,12 @@ OpenAPI 标题、README / llms.txt 的产品名位置；侧栏短名用「织影
   **不许往侧栏塞 `<img src="/static/images/logo.png">`**。
 - **不随品牌改名**（改了丢数据或破兼容）：`format` 值（`storyboard-canvas`、`storyboard-package`、
   `storyboard-channel-plugin`）、`sourceType='libtv'` / `node.libtv` / `__libtv` 协议字段、
-  导出元数据 `generator.app`、导出 zip 文件名前缀、`SIMPLE_HOME` 默认目录名与 `.env` 里的路径注释、
-  `LICENSE` / `NOTICE` 的 `storyboard-canvas-lite contributors` 版权署名（法务归属，不是品牌）。
+  导出元数据 `generator.app`（值仍是「听音」）、导出 zip 文件名前缀、
+  `SIMPLE_HOME` 默认目录名与 `.env` 里的路径注释、桌面端 `TingyinCanvasData` 数据目录名与
+  `TingyinCanvas_` 安装包名前缀、`tauri.conf.json` 的 `com.tingyin.canvas` identifier、
+  上游 releases API 地址，以及 `LICENSE` / `NOTICE` / `LICENSING.md` /
+  `third_party_notices.py` 生成的法务声明（归属，不是品牌）。
+  「听音」作为动词（听声音）的用法也不改。
 - `AGENTS.md` 历史日志、`tests/功能测试报告.md` 里的旧名属**归档记录**，不追溯改写。
 
 ## 3. 红线

@@ -11975,7 +11975,7 @@ def c184_app_package_roundtrip_e2e():
 
 @case
 def c185_desktop_update_wiring():
-    """桌面版「更新」入口只把人带到网盘下载页，不假装能自动查版本。
+    """桌面版「更新」入口只把人带到下载客户端页，不假装能自动查版本。
 
     0.2.16 的报错是 "error sending request for url
     (https://replace-with-your-host/...)"：Tauri updater 地址写进二进制，没自己的
@@ -13953,11 +13953,11 @@ def c228_side_dropdown_collapsed_by_default():
     hidden = re.search(r"#h3app\.side-drop \.h3-side-nodes[^}]*display:none", src)
     assert hidden is None, "节点列表被隐藏了，违反「默认显示节点信息」"
     assert "max-height:none" in src, "节点区没放开高度，占不满侧栏"
-    # logo 旁要有「听音」汉字：基线 .h3-side-name 就是它，不能再被 hide 组吃掉
+    # logo 旁要有「织影」汉字：基线 .h3-side-name 就是它，不能再被 hide 组吃掉
     assert re.search(r"#h3app\.side-drop \.h3-side-name\{[^}]*display:block", src), \
-        "logo 旁的「听音」字标没显示"
+        "logo 旁的「织影」字标没显示"
     assert not re.search(r"\.h3-side-name,\s*'#h3app\.side-drop \.h3-side-scroll", src), \
-        "「听音」还被列进 display:none 组"
+        "「织影」还被列进 display:none 组"
     # 折叠 / 当前 tab 要落 localStorage，刷新后保持
     assert "h3.sidePanel" in src and "readState()" in src and "saveState(" in src, \
         "侧栏状态没落盘，刷新就丢"
@@ -14115,7 +14115,7 @@ def c228_side_dropdown_collapsed_by_default():
     assert.strictEqual(b.crumb.textContent, '资产库', '刷新后面包屑没跟上资产 tab');
     assert.ok(b.loads()>=1, '刷新直接落在资产 tab 时该主动拉一次数据');
 
-    console.log('libtv 式资源面板 + 听音字标 + tab/面包屑同步 + 状态保持 OK');
+    console.log('libtv 式资源面板 + 织影字标 + tab/面包屑同步 + 状态保持 OK');
     """
     proc = subprocess.run(
         ["node", "-e", script, str(ROOT / "static/js/canvas-side-dropdown.js")],

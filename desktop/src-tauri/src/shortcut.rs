@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 
-/// 快捷方式名。与 `installer-hooks.nsh` 里的 `听音画布.lnk` 必须一致。
-const LNK_NAME: &str = "听音画布.lnk";
+/// 快捷方式名。与 `installer-hooks.nsh` 里的 `织影画布.lnk` 必须一致。
+const LNK_NAME: &str = "织影画布.lnk";
 
 /// Tauri 上游 NSIS 模板自己建的那份，名字是 `productName`（`TingyinCanvas.lnk`）。
 /// 它和 `LNK_NAME` 指向同一个 exe，两份同时在桌面上就是两个同图标的快捷方式
@@ -39,7 +39,7 @@ pub fn ensure_once(app: &AppHandle) {
 
     // 合并英文名那份：不受 MARKER 限制，每次启动都跑（只看两个文件在不在，幂等）。
     // 0.2.7 的现场就是这样长出来的 —— 模板建了 TingyinCanvas.lnk，壳启动时看到
-    // 「听音画布.lnk 不存在」又补了一个，桌面上从此两个。
+    // 「织影画布.lnk 不存在」又补了一个，桌面上从此两个。
     absorb_legacy(app);
 
     // 已经为这个 exe 试过了：不再打扰用户（删图标是用户的选择）。

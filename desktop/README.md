@@ -1,4 +1,4 @@
-# desktop/ — 听音画布 Windows 桌面板
+# desktop/ — 织影画布 Windows 桌面板
 
 Tauri 2 壳，只做「浏览器干不了」的事；画布业务仍全部在 `../app/` 与 `../static/`，本目录**不改它们一行**。
 
@@ -163,7 +163,7 @@ CI 也能发版：推 `v*` tag 走 `.github/workflows/build-winexe.yml`，
   "windows": {
     "share_url": "https://pan.quark.cn/s/xxxxxxxx",
     "passcode": "<你的提取码>",
-    "folder": "听音画布-分享版/windows安装包",
+    "folder": "织影画布-分享版/windows安装包",
     "latest": {
       "version": "0.2.3",
       "file": "TingyinCanvas_0.2.3_x64-setup.exe",
@@ -211,7 +211,7 @@ passive 静默安装
 
 > 一个坑：`endpoints` 是**编译期**写进二进制的。地址定了就别再换；换托管商要走
 > DNS / 反向代理把老地址转到新地址，否则已发出去的客户端永远只认旧地址。
-> 当前设置页的「更新」已改成打开网盘下载页，`tauri.conf.json` 里的 updater 配置保留
+> 当前设置页的「更新」已改成打开下载客户端页，`tauri.conf.json` 里的 updater 配置保留
 > 但未启用；将来要启用静默自动更新，必须先定好地址再重打包，别再把占位地址发给用户。
 
 `endpoints` 默认是占位地址，`release_check.py` 会 warn 提醒；
@@ -516,7 +516,7 @@ Tauri 的 NSIS 模板**默认不建桌面快捷方式**：
 - 该函数开头 `$UpdateMode = 1` 就 `Return` —— **覆盖安装必然没有桌面图标**。
 
 所以在 `NSIS_HOOK_POSTINSTALL` 里幂等补一次：`$DESKTOP` 与 `$SMPROGRAMS` 下的
-`听音画布.lnk`，只在缺失时创建（模板已建的 `TingyinCanvas.lnk` 也算存在，避免两个图标；
+`织影画布.lnk`，只在缺失时创建（模板已建的 `TingyinCanvas.lnk` 也算存在，避免两个图标；
 用户主动删掉的不复活），主程序 exe 不在时不建指向空气的图标。
 
 ### 打不出去时的两个已知坑
@@ -563,21 +563,21 @@ Tauri 的 NSIS 模板**默认不建桌面快捷方式**：
 
 ### 装完桌面上没有图标：360 的「桌面图标保护」（2026-11-22 实测）
 
-安装器的 `NSIS_HOOK_POSTINSTALL` 会建 `听音画布.lnk`，逻辑本身没问题（0.2.3 起就在），但这台装了
+安装器的 `NSIS_HOOK_POSTINSTALL` 会建 `织影画布.lnk`，逻辑本身没问题（0.2.3 起就在），但这台装了
 360 的机器上**静默安装完两个位置都没有**。分开验过：
 
 | 检查 | 结果 |
 |---|---|
 | 安装目录下的探针 `tyc-probe.lnk`（同一次安装、同一个 `CreateShortcut`） | 建成了 |
 | `$INSTDIR` / `$DESKTOP` / `$SMPROGRAMS` 解析 | 全部正确（写进 `tyc-install-debug.txt`） |
-| 桌面 / 开始菜单的 `听音画布.lnk` | 都没有 |
+| 桌面 / 开始菜单的 `织影画布.lnk` | 都没有 |
 
 `CreateShortcut` 失败不返回错误，所以安装器 rc 仍是 0。结论是 360 在拦「程序往桌面放图标」，
 不是脚本或路径问题。
 
 兜底在壳里：`src/shortcut.rs` 在启动时（独立线程）用 `IShellLink` + `IPersistFile` 补建一次。
 **实测有效** —— 用户主动双击启动的进程，360 会放行：装完桌面仍无图标，启动一次程序后桌面与
-开始菜单都出现了 `听音画布.lnk`。同一个 exe 只试一次（标记
+开始菜单都出现了 `织影画布.lnk`。同一个 exe 只试一次（标记
 `%APPDATA%\com.tingyin.canvas\shortcut-tried.txt`），用户手动删掉的图标不会被重新长出来；
 失败也写标记，免得每次启动都去碰安全软件的确认框。
 
@@ -609,7 +609,7 @@ Tauri 的 NSIS 模板**默认不建桌面快捷方式**：
 （通的话顺带报 GPU 与显存）、工作流缺哪些节点、云端渠道有没有配。
 `--json` 给机器读，`--quick` 跳过节点表核对。
 
-验收过的三条：窗口标题「听音 · 画布」、后端日志显示静态资源来自
+验收过的三条：窗口标题「织影 · 画布」、后端日志显示静态资源来自
 `<安装目录>\resources\backend\_internal\static`、关窗后 `tingyin-canvas-desktop.exe` 与
 `tingyin-canvas-backend.exe` 同时消失（Job Object）。
 

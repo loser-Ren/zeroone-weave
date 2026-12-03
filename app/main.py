@@ -25,7 +25,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __author__, __version__
+from . import __author__, __upstream_author__, __version__
 from . import apps, asset_version, assets, auth_guard, canvas_store, clipboard_store, config, depcheck, diag
 from . import live_bridge
 from . import imports, net_config, transfer
@@ -47,6 +47,7 @@ from . import pipeline_runners, pipeline_runs
 
 APP_VERSION = __version__
 APP_AUTHOR = __author__
+UPSTREAM_AUTHOR = __upstream_author__
 config.ensure_dirs()
 imports.init()
 # 实时桥令牌先落地：MCP 脚本 / 连接器安装器在「还没人调过接口」时也要能读到。
@@ -494,6 +495,7 @@ async def status():
     return {
         "version": APP_VERSION,
         "author": APP_AUTHOR,
+        "upstream_author": UPSTREAM_AUTHOR,
         "asset_version": asset_version.stamp(),
         "edition": config.EDITION,
         "features": ["project-transfer", "canvas-transfer", "workflow-registry",

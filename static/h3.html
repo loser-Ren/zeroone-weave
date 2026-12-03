@@ -315,7 +315,7 @@
 <!-- 生成过程预览：把任务轮询里的采样预览帧铺到生成中的节点上（不改基线） -->
 <script src="/static/js/canvas-gen-preview.js" defer></script>
 <script src="/static/js/canvas-asset-bridge.js" defer></script>
-<!-- 听音 追加：站内深色弹窗（替代原生 confirm / 选择列表；不改基线） -->
+<!-- 织影 追加：站内深色弹窗（替代原生 confirm / 选择列表；不改基线） -->
 <script src="/static/js/canvas-dialog.js" defer></script>
 <script src="/static/js/canvas-node-dock.js" defer></script>
 <script src="/static/js/canvas-agent.js" defer></script>
@@ -330,53 +330,53 @@
 <script src="/static/js/canvas-img-context.js" defer></script>
 <script src="/static/js/canvas-version-prompt.js" defer></script>
 <script src="/static/js/canvas-prompt-ai.js" defer></script>
-<!-- 听音 追加：本地媒体工具（图片裁剪 / 旋转 / 翻转，视频截帧；不改基线） -->
+<!-- 织影 追加：本地媒体工具（图片裁剪 / 旋转 / 翻转，视频截帧；不改基线） -->
 <script src="/static/js/canvas-media-tools.js" defer></script>
-<!-- 听音 追加：蒙版工作室（遮罩笔刷 / 蒙版导入 / 扩图画板；走 __mt.derive 落新节点） -->
+<!-- 织影 追加：蒙版工作室（遮罩笔刷 / 蒙版导入 / 扩图画板；走 __mt.derive 落新节点） -->
 <script src="/static/js/canvas-mask-studio.js" defer></script>
 <script src="/static/js/canvas-layout-tidy.js" defer></script>
 <script src="/static/js/canvas-image-crop.js" defer></script>
 <script src="/static/js/canvas-frame-studio.js" defer></script>
-<!-- 听音 追加：音频素材工具（右键菜单 / 灯箱试听 / 裁剪工坊；依赖 __mt.derive，须在其后） -->
+<!-- 织影 追加：音频素材工具（右键菜单 / 灯箱试听 / 裁剪工坊；依赖 __mt.derive，须在其后） -->
 <script src="/static/js/canvas-audio-tools.js" defer></script>
-<!-- 听音 追加：节点生成历史（大图 + 参数详情 + 多版本对比；不改基线） -->
+<!-- 织影 追加：节点生成历史（大图 + 参数详情 + 多版本对比；不改基线） -->
 <script src="/static/js/canvas-gen-history.js" defer></script>
-<!-- 听音 追加：多图节点「叠片」标记（一张卡藏了几张，看边缘就知道；不改基线） -->
+<!-- 织影 追加：多图节点「叠片」标记（一张卡藏了几张，看边缘就知道；不改基线） -->
 <script src="/static/js/canvas-node-stack.js" defer></script>
-<!-- 听音 追加：节点画幅自适应（竖版/横版按素材真实比例排，去掉黑边；不改基线） -->
+<!-- 织影 追加：节点画幅自适应（竖版/横版按素材真实比例排，去掉黑边；不改基线） -->
 <script src="/static/js/canvas-media-fit.js" defer></script>
-<!-- 听音 追加：节点头部的生成时间角标（时间 + 这一轮用时；不改基线） -->
+<!-- 织影 追加：节点头部的生成时间角标（时间 + 这一轮用时；不改基线） -->
 <script src="/static/js/canvas-node-time.js" defer></script>
-<!-- 听音 独有：节点调用「已接入的模型」（见 AGENTS.md 第 2 节） -->
+<!-- 织影 独有：节点调用「已接入的模型」（见 AGENTS.md 第 2 节） -->
 <script src="/static/js/canvas-model-menu.js" defer></script>
-<!-- 听音 独有：版本徽标（见 AGENTS.md 第 2 节；徽标由 topbar-tools 收进隐藏容器，不再占顶栏） -->
+<!-- 织影 独有：版本徽标（见 AGENTS.md 第 2 节；徽标由 topbar-tools 收进隐藏容器，不再占顶栏） -->
 <script src="/static/js/edition-simple.js" defer></script>
-<!-- 听音 独有：工作流互通入口（ComfyUI ⇄ 画布，见 AGENTS.md 5.3） -->
-<!-- 听音 追加：统一侧栏四组重排（见 AGENTS.md 4.4；不改 h3-canvas.js/css 基线） -->
+<!-- 织影 独有：工作流互通入口（ComfyUI ⇄ 画布，见 AGENTS.md 5.3） -->
+<!-- 织影 追加：统一侧栏四组重排（见 AGENTS.md 4.4；不改 h3-canvas.js/css 基线） -->
 <script src="/static/js/canvas-app-nav.js" defer></script>
-<!-- 听音 追加：侧栏默认收起到 logo + 小三角下拉（菜单项不常驻，点开才出；不改 R3 基线） -->
+<!-- 织影 追加：侧栏默认收起到 logo + 小三角下拉（菜单项不常驻，点开才出；不改 R3 基线） -->
 <script src="/static/js/canvas-side-dropdown.js" defer></script>
-<!-- 听音 追加：统一视频模型选择器（见 AGENTS.md 4.4；接管 #modelPill，不改 h3-canvas.js 基线） -->
+<!-- 织影 追加：统一视频模型选择器（见 AGENTS.md 4.4；接管 #modelPill，不改 h3-canvas.js 基线） -->
 <script src="/static/js/canvas-video-models.js" defer></script>
-<!-- 听音 追加：Ctrl+左键框选 / 节点素材批量移动（见 AGENTS.md 4.4；不改基线） -->
+<!-- 织影 追加：Ctrl+左键框选 / 节点素材批量移动（见 AGENTS.md 4.4；不改基线） -->
 <script src="/static/js/canvas-multi-select.js" defer></script>
-<!-- 听音 追加：节点分组（组框 / 组头拖动整组移动 / 整组执行 / 解组，见 AGENTS.md 4.4；不改基线） -->
+<!-- 织影 追加：节点分组（组框 / 组头拖动整组移动 / 整组执行 / 解组，见 AGENTS.md 4.4；不改基线） -->
 <script src="/static/js/canvas-groups.js" defer></script>
-<!-- 听音 追加：选中两张图片的滑动对比（拖分割线擦除，看位移；不改基线） -->
+<!-- 织影 追加：选中两张图片的滑动对比（拖分割线擦除，看位移；不改基线） -->
 <script src="/static/js/canvas-img-compare.js" defer></script>
-<!-- 听音 追加：左侧节点列表搜索（与分类筛选叠加；DOM 后处理，不改基线） -->
+<!-- 织影 追加：左侧节点列表搜索（与分类筛选叠加；DOM 后处理，不改基线） -->
 <script src="/static/js/canvas-side-search.js" defer></script>
-<!-- 听音 追加：生成工具选项 + 全部产物写进画布节点（见 AGENTS.md 4.4；须最后加载，包住任务轮询） -->
+<!-- 织影 追加：生成工具选项 + 全部产物写进画布节点（见 AGENTS.md 4.4；须最后加载，包住任务轮询） -->
 <script src="/static/js/canvas-gen-capture.js" defer></script>
-<!-- 听音 追加：画布节点标准（外部节点角标 + 类型目录，见 AGENTS.md 第 12 节；不改基线） -->
+<!-- 织影 追加：画布节点标准（外部节点角标 + 类型目录，见 AGENTS.md 第 12 节；不改基线） -->
 <script src="/static/js/canvas-node-standard.js" defer></script>
-<!-- 听音 追加：自定义节点的参数区（展示型 / 生成型共用一份字段渲染，见 AGENTS.md 13.9） -->
+<!-- 织影 追加：自定义节点的参数区（展示型 / 生成型共用一份字段渲染，见 AGENTS.md 13.9） -->
 <script src="/static/js/canvas-node-fields.js" defer></script>
-<!-- 听音 追加：自定义节点的界面与执行（按类型声明的 ui / runtime 渲染，见 AGENTS.md 13.9） -->
+<!-- 织影 追加：自定义节点的界面与执行（按类型声明的 ui / runtime 渲染，见 AGENTS.md 13.9） -->
 <script src="/static/js/canvas-custom-node.js" defer></script>
-<!-- 听音 追加：自定义类型上架到「添加节点」菜单 + Markdown 卡片（不改基线，须在最后） -->
+<!-- 织影 追加：自定义类型上架到「添加节点」菜单 + Markdown 卡片（不改基线，须在最后） -->
 <script src="/static/js/canvas-ext-nodes.js" defer></script>
-<!-- 听音 追加：视频合成台卡片的剪映式时间线条 + 一键合成（不改基线，须在 custom-node 之后） -->
+<!-- 织影 追加：视频合成台卡片的剪映式时间线条 + 一键合成（不改基线，须在 custom-node 之后） -->
 <script src="/static/js/canvas-compose-card.js" defer></script>
 <script src="/static/js/canvas-live-bridge.js" defer></script>
 <script src="/static/js/settings-modal.js"></script>

@@ -370,7 +370,7 @@
 
 .side-meta { display: flex; align-items: center; gap: 6px; padding: 6px 9px; font-size: 11px; color: var(--text3); }
 .side-meta-dot { opacity: .6; }
-/* 「网盘下载」胶囊的样式由 side-dist.js 统一注入（.sd-link），各页共用一份 */
+/* 「下载客户端」胶囊的样式由 side-dist.js 统一注入（.sd-link），各页共用一份 */
 
 .kind-badge {
   height: 22px; padding: 0 8px; border-radius: 7px; display: inline-flex;
