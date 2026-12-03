@@ -542,7 +542,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print("=" * 62)
-        print("  零一织影 · 环境体检")
+        print("  织影 · 环境体检")
         print("=" * 62)
         print(format_text(report))
     return 0 if report["ok"] else 1

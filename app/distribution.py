@@ -19,7 +19,7 @@ README、发布记录和人的记忆里，于是每换一次包就要改若干�
       "windows": {
         "share_url": "https://pan.quark.cn/s/xxxxxxxx",
         "passcode": "<你的提取码>",
-        "folder": "零一织影-分享版/windows安装包",
+        "folder": "织影-分享版/windows安装包",
         "latest": {"version": "0.2.3", "file": "TingyinCanvas_0.2.3_x64-setup.exe",
                    "size": 50377163, "sha256": "…", "released_at": "2026-11-22 12:25"},
         "archive": [{"version": "0.2.2", "file": "…", "size": 50379823}],
@@ -52,7 +52,7 @@ DEFAULTS: dict[str, Any] = {
         # 这里只留一个显然不可用的占位地址，开源后不能把作者的网盘链接写进代码里。
         "share_url": "https://pan.quark.cn/s/xxxxxxxx",
         "passcode": "",
-        "folder": "零一织影-分享版/windows安装包",
+        "folder": "织影-分享版/windows安装包",
         # size / sha256 留空表示「未知」：写死在代码里会和真实产物差几十字节
         # （改这几行本身就会改变包内容），于是永远对不上。发版后用
         # `scripts/dist_check.py --write` 把真实值写进 data/distribution.json（用户数据，

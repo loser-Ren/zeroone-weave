@@ -1,4 +1,4 @@
-# CHANGES · 零一织影改造记录
+# CHANGES · 织影改造记录
 
 本文件记录本分发版相对上游项目所做的修改，随分发物一起提供。
 按 Apache License 2.0 第 4(b) 条要求标注改动过的文件。
@@ -7,15 +7,24 @@
 
 - 上游项目：**听音 Canvas**（getway/tingyin-canvas）
 - 上游版权所有：© 2026 沈听音（tingyin-canvas contributors）
-- 本分发版：**零一织影 · ZeroOneWeave**（仓库 zeroone-weave）
+- 本分发版：**织影 · VidWeave**（仓库 zeroone-weave）
+- 本分发版作者：零一（署名；不作为产品名的一部分）
 - 许可：核心 Apache License 2.0；`examples/` 下 MIT。完整条款见 `LICENSE`、`examples/LICENSE`、`LICENSING.md`。
 - 本分发版与上游维护者无隶属、代理或背书关系。
 
 ## 改动摘要
 
-品牌改名与文案中文化：将用户可见的产品名由「听音」改为「零一织影 / ZeroOneWeave」，
-英文技术标识由 `tingyin` / `TingyinCanvas` 改为 `zeroone-weave` / `ZeroOneWeave`。
+品牌改名与文案中文化：将用户可见的产品名由「听音」改为「织影 / VidWeave」
+（初版曾定名「零一织影 / ZeroOneWeave」，同日按「产品名与作者署名分离」的约定改为现名），
+英文技术标识由 `tingyin` / `TingyinCanvas` 改为 `zeroone-weave` / `VidWeave`。
 未改动任何功能逻辑、数据格式、URL 契约或生成链路。
+
+## 品牌定位调整（2026-12-03）
+- 产品名改为「织影 · VidWeave」；旧名「零一织影 / ZeroOneWeave」不再出现在产品位。
+- 「零一」只作为本分发版作者署名出现：README 的 byline、`CHANGES.md` 的「本分发版作者」、
+  「关于」栏的「分发版作者」行；不进入产品名、logo 旁文字或页面标题。
+- 保持不变：仓库地址 `zeroone-weave`、MCP 配置 key、导出格式标识、`sourceType='libtv'`、
+  `generator.app`、默认目录名，以及上游 `storyboard-canvas-lite contributors` 版权署名。
 
 ## 改动文件清单
 
@@ -47,7 +56,7 @@
 
 ## 品牌图形换新（2026-12-03）
 - `scripts/brand_icon_sync.py` — `BRAND_SVG` 从「五根波形柱」改为「织影框」：圆角影像框 +
-  经纬交叉斜线 + 中心镜头点，贴合「零一织影 / ZeroOneWeave」的影像编织意象。
+  经纬交叉斜线 + 中心镜头点，贴合「织影 / VidWeave」的影像编织意象。
   `draw_icon()` 按同一 24 网格几何重画 `static/images/logo.png`（256×256）。
 - 跑 `python scripts/brand_icon_sync.py --icon` 同步 17 个 HTML 页面品牌位与 favicon；
   `--check` 校验 17 页一致。

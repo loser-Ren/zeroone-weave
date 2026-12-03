@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""零一织影 后端入口：无限画布（分镜台）+ 画布管理 + 手动资产库 + 生成通道。
+"""织影 后端入口：无限画布（分镜台）+ 画布管理 + 手动资产库 + 生成通道。
 
 范围：
   页面 / 画布 CRUD 与命名版本 / 单画布 JSON 导入导出 / 全量 zip 导入导出导入任务 /
@@ -52,7 +52,7 @@ imports.init()
 # 实时桥令牌先落地：MCP 脚本 / 连接器安装器在「还没人调过接口」时也要能读到。
 live_bridge.token()
 
-app = FastAPI(title="零一织影", version=APP_VERSION)
+app = FastAPI(title="织影 · VidWeave", version=APP_VERSION)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.ALLOW_ORIGINS,
@@ -107,7 +107,7 @@ _AUTH_SKIP_PATHS = ("/api/mcp", "/mcp")
 
 _AUTH_HTML = (
     '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
-    '<title>需要登录 · 零一织影</title></head>'
+    '<title>需要登录 · 织影</title></head>'
     '<body style="margin:0;display:flex;align-items:center;justify-content:center;'
     'height:100vh;font:15px/1.7 system-ui,-apple-system,Segoe UI,Microsoft YaHei,sans-serif;'
     'background:#111;color:#eee">'

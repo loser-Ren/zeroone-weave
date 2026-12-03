@@ -1,13 +1,13 @@
-# 零一织影 · ZeroOneWeave
+# 织影 · VidWeave
 
-开源的 AI 视频创作无限画布工作台
+**开源的 AI 视频创作无限画布工作台**
 
-*Weave your frames into stories — by 零一*
+*an open-source infinite canvas for AI video workflows — by 零一*
 
 > **上游归属**：本项目基于 [听音 Canvas](https://github.com/getway/tingyin-canvas)（© 2026 沈听音）修改而来。
 > 按 Apache License 2.0 授权，改动清单见 [CHANGES.md](CHANGES.md)。
 
-![零一织影：每个镜头一张卡，连线表示用了哪张参考图](docs/images/home.webp)
+![织影：每个镜头一张卡，连线表示用了哪张参考图](docs/images/home.webp)
 
 ![Version](https://img.shields.io/badge/version-0.2.35-6366f1)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab)
@@ -166,7 +166,7 @@ setx SIMPLE_HOME "%LOCALAPPDATA%\tingyin-canvas"
 | 跑法 | 启动 | 界面 | 适合 |
 | --- | --- | --- | --- |
 | 终端 / 浏览器 | `python run.py` | 系统浏览器 | 开发、局域网、服务器 |
-| 桌面壳 | ZeroOneWeave 安装包（Tauri 2 + WebView2） | 独立窗口 | 交付给不碰命令行的用户 |
+| 桌面壳 | VidWeave 安装包（Tauri 2 + WebView2） | 独立窗口 | 交付给不碰命令行的用户 |
 | Agent / MCP | 设置里打开 MCP 服务 | 无界面 | Claude Desktop、Cursor、WorkBuddy |
 
 三种方式跑的是**同一套后端，只换外壳**：桌面版启动前先探测端口，已有实例在跑就直接复用；关窗口时只回收它自己拉起的进程。桌面版端口固定 `3200`（被占用时在 3200–3209 内顺延），配在 MCP 客户端里的地址不会因为重启或升级失效。安装与升级见 [DESKTOP.md](docs/DESKTOP.md)。
