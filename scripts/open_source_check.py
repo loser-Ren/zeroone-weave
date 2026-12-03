@@ -193,6 +193,9 @@ ROOT_ALLOWED_DIRS = {
     # 版本化的 git hook：master 分支保护（pre-commit / pre-push），
     # 放 .git/hooks 里不进仓库、换台机器就失效，所以单独成目录并入库
     ".githooks",
+    # CI 在仓库根跑 `npm install --no-save @tauri-apps/cli` 装 CLI；它已被 .gitignore
+    # 排除，不会随仓库分发，发布门禁不该因为它把构建卡死。
+    "node_modules",
     ".git", ".venv", ".idea", ".vscode", ".codebuddy",
     # 编辑器/助手的工作区目录（已在 .gitignore 里，属本机元数据，不是仓库内容）
     ".workbuddy",
